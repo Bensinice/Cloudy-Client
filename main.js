@@ -33,6 +33,8 @@ const DEFAULT_REPO = 'Bensinice/Cloudy-Client'; // immer dieselbe Quelle (config
 
 let win;
 const root = path.join(app.getPath('userData'), 'minecraft');
+const fastAssets = require('./lib/fastassets');
+fastAssets.install(require('minecraft-launcher-core/components/handler'));
 const HDR = { headers: { 'User-Agent': 'Cloudy-Launcher/0.9.10 (github.com/cloudy-launcher; contact via launcher)' } };
 const send = (ch, d) => { try { remoteBus(ch, d); } catch {} return win && !win.isDestroyed() && win.webContents.send(ch, d); };
 // Netzwerk: zuerst Chromium (nutzt Windows-Proxy, DNS und Zertifikate des Systems – klappt auch bei Freunden mit Schul-/Firmen-/Antivirus-Netz), sonst Node. Mit Zeitlimit und einem zweiten Versuch.
@@ -349,6 +351,16 @@ async function installMod(project, mc, seen = new Set()) {
   if (top) fastSet(fkey, f.filename);
   return true;
 }
+// Updates legten die neue Mod-Version neben die alte: ältere Fassungen derselben Mod in den Papierkorb (Fabric lädt ohnehin nur die neueste)
+async function dropOldMods(mc, projects) {
+  const dir = modsDir(mc), id = f => { try { return (readJarInfo(path.join(dir, f)) || {}).id; } catch { return null; } };
+  const ids = new Map(fs.readdirSync(dir).filter(f => f.endsWith('.jar')).map(f => [f, id(f)]));
+  for (const p of projects) {
+    const keep = fastGet('md:' + mc + ':' + p, Infinity), kid = keep && ids.get(keep); if (!kid) continue;
+    for (const [f, i] of ids) if (f !== keep && i === kid) await shell.trashItem(path.join(dir, f)).catch(() => {});
+  }
+}
+const modsFresh = (mc, projects) => projects.every(p => { const f = fastGet('md:' + mc + ':' + p, 12 * 3600e3); return f && fs.existsSync(path.join(modsDir(mc), f)); });
 
 const catFacet = c => (/^[\w-]{2,30}$/.test(String(c || '')) ? [[`categories:${c}`]] : []);
 ipcMain.handle('modsSearch', async (_e, { q, version, cat, offset, limit, index }) => {
@@ -2876,7 +2888,7 @@ ipcMain.handle('debugAction', async (_e, name) => {
   if (name === 'openInstances') { shell.openPath(path.join(root, 'instances')); return true; }
   if (name === 'killMc') { try { if (mcProc) { mcProc.kill(); return 'beendet'; } } catch {} return 'läuft nicht'; }
   if (name === 'killServer') { try { if (srvProc) { srvProc.kill(); return 'beendet'; } } catch {} return 'läuft nicht'; }
-  if (name === 'repairLibs') { const n = purgeBrokenJars(path.join(root, 'libraries')) + purgeBrokenJars(path.join(root, 'versions')); dbgStat.t = 0; return n ? n + ' defekte gelöscht' : 'alles ok'; }
+  if (name === 'repairLibs') { fastAssets.reset(root); const n = purgeBrokenJars(path.join(root, 'libraries')) + purgeBrokenJars(path.join(root, 'versions')); dbgStat.t = 0; return n ? n + ' defekte gelöscht' : 'alles ok'; }
   if (name === 'resetBuild') { global.cloudyBuildFail = 0; return 'Sperre aufgehoben'; }
   if (name === 'resetNames') { try { fs.rmSync(namesFile, { force: true }); } catch {} return 'zurückgesetzt'; }
   if (name === 'clearLog') { lastTail = []; return 'geleert'; }
@@ -2902,7 +2914,12 @@ ipcMain.handle('bannerPick', async () => { // Animiertes Banner: GIF, WebP, MP4 
 let launchCancelled = false, lastTail = [];
 ipcMain.handle('launchCancel', () => { launchCancelled = true; try { if (mcProc) mcProc.kill(); } catch {} return true; });
 const modernQP = v => { const m = /^1\.(\d+)/.exec(String(v)); return (m && +m[1] >= 20) || /^\d{2}\./.test(String(v)) || /^2\d/.test(String(v)); };
-ipcMain.handle('launch', async (_e, { username, version, type, ram, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx }) => {
+let launching = false; // Vorbereitung läuft: ein zweiter Klick (Banner, Server, Dock) darf nicht noch ein Minecraft starten
+ipcMain.handle('launch', async (_e, o) => {
+  if (launching) return { ok: false, busy: true, error: launchCancelled ? 'Der abgebrochene Start wird noch beendet. Versuch es gleich noch einmal.' : 'Minecraft wird schon gestartet.' };
+  launching = true; try { return await launchGame(o); } finally { launching = false; }
+});
+async function launchGame({ username, version, type, ram, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx }) {
   if (cfgPatch({}).gateOk !== true) throw new Error('Access code required.');
   if (mcProc) return { ok: false, error: 'Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.' }; // nie zwei Cloudy-Clients gleichzeitig
   if (!currentUser && !offlineMode) return { ok: false, error: 'Bitte zuerst bei Cloudy anmelden.' };
@@ -2910,6 +2927,7 @@ ipcMain.handle('launch', async (_e, { username, version, type, ram, server, fabr
   if (off) { server = null; cheats = false; syncOpts = false; username = /^[A-Za-z0-9_]{3,16}$/.test(String(username || '')) ? username : 'Player'; }
   if (safe >= 1) { fabric = false; perf = false; clientMods = []; cheats = false; } // Sicherer Start: reines Vanilla, ohne Mods und ohne Client
   if (safe >= 2) { syncOpts = false; preset = ''; ram = Math.min(+ram || 4, 4); jvm = (jvm || '').split(/\s+/).filter(a => a && !/ZGC|Shenandoah|Parallel/.test(a)).concat('-XX:+UseG1GC').join(' '); }
+  const plusP = off ? null : plusFresh(true).catch(() => {}); // läuft neben der restlichen Vorbereitung
   if (!safe && !off) await Promise.race([petFresh(), new Promise(r => setTimeout(r, 2500))]); // Pet-Stufen fuer die Mod
   const cosEq = (safe || off) ? {} : equipNow(); // gekaufte Cosmetics, die im Spiel gezeigt werden sollen
   if (cosEq.cape && !clientMods.includes('cape')) clientMods = [...clientMods, 'cape'];
@@ -2924,10 +2942,10 @@ ipcMain.handle('launch', async (_e, { username, version, type, ram, server, fabr
   launcher.on('data', log);
   launcher.on('close', code => {
     try { if (syncOpts !== false) optsSync.snapshot(gameDir(version), sharedDir); } catch {}
-    if (win && !win.isDestroyed()) win.restore();
+    if (win && !win.isDestroyed() && win.isMinimized()) win.restore(); // restore() würde ein maximiertes Fenster verkleinern
     let head = '';
     if (code) try {
-      const d = path.join(gameDir(version), 'crash-reports'), f = fs.readdirSync(d).sort().pop();
+      const d = path.join(gameDir(version), 'crash-reports'), f = fs.readdirSync(d).filter(n => fs.statSync(path.join(d, n)).mtimeMs >= t0 - 5000).sort().pop(); // nur Berichte von diesem Start, keinen alten Absturz zeigen
       if (f) head = fs.readFileSync(path.join(d, f), 'utf8').split('\n').slice(0, 30).join('\n') + '\n\n--- Launcher-Log ---\n';
     } catch {}
     let hs = null; // Absturzbericht der Java-Laufzeit (hs_err_pid*.log): Problemstelle auslesen
@@ -2966,13 +2984,15 @@ ipcMain.handle('launch', async (_e, { username, version, type, ram, server, fabr
           try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|lithium|ferritecore|ferrite-core|entityculling|modernfix|iris|trender)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {}
           if (perf) send('status', 'Neue Version: Leistungs-Mods werden zur Sicherheit übersprungen …');
         }
-        const mrOk = (perf || clientMods.length > 0) ? await modrinthUp() : true;
+        const wantMods = ['fabric-api', ...(perf && perfOk ? (gfx === 'vulkan' ? PERF_VK : PERF).slice(1) : [])];
+        const mrOk = (perf || clientMods.length > 0) && !modsFresh(version, wantMods) ? await modrinthUp() : true; // alles frisch geprüft: keine Netzabfrage nötig
         if (!mrOk) send('status', 'Modrinth ist nicht erreichbar – Mod-Downloads werden übersprungen, Minecraft startet trotzdem.');
         if (perf && mrOk) {
           const vk = gfx === 'vulkan' && perfOk;
           if (vk) { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|immediatelyfast|iris)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {} send('status', 'Vulkan-Modus (VulkanMod, experimentell) …'); }
           else { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar.disabled') && /^(sodium|immediatelyfast)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f.slice(0, -9))); } catch {} try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^vulkanmod/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {} }
-          for (const m of (perfOk ? (vk ? PERF_VK : PERF) : ['fabric-api'])) { send('status', `Installiere ${m} …`); await installMod(m, version).catch(() => {}); }
+          send('status', 'Prüfe Leistungs-Mods …'); await installMod(wantMods[0], version).catch(() => {}); await Promise.all(wantMods.slice(1).map(m => installMod(m, version).catch(() => {}))); // Fabric API zuerst, weil andere sie als Abhängigkeit laden
+          await dropOldMods(version, wantMods).catch(() => {});
           try { // Pruefen, ob die Leistungs-Mods wirklich da sind, und es sichtbar sagen (statt still ohne sie zu starten)
             const have = fs.readdirSync(modsDir(version)).filter(f => f.endsWith('.jar')).map(f => f.toLowerCase());
             const miss = (perfOk ? (vk ? PERF_VK : PERF) : []).filter(m => m !== 'fabric-api' && !have.some(f => f.includes(m.replace('-', '')) || f.includes(m)));
@@ -3008,10 +3028,11 @@ ipcMain.handle('launch', async (_e, { username, version, type, ram, server, fabr
     if (minimize && win) win.minimize();
     if (launchCancelled) throw new Error('Start abgebrochen.');
     try { const n = purgeBrokenJars(path.join(root, 'libraries')) + purgeBrokenJars(path.join(root, 'versions')); if (n) send('status', `${n} beschädigte Bibliothek(en) werden neu geladen …`); } catch {}
+    if (safe) fastAssets.reset(root); // Sicherer Start prüft jede Spieldatei neu
     const auth = await authP;
     let newClasses = null; // 26.x: eigenen Classpath verwenden
     if (custom && !/^1\./.test(bv(version))) { try { send('status', 'Bibliotheken werden geprüft …'); const cp = await buildClasspath(custom, bv(version)); if (cp.some(f => /fabric-loader/.test(f))) newClasses = cp; } catch (e) { send('status', 'Eigener Classpath nicht möglich: ' + e.message); } }
-    try { await plusFresh(true); if (currentUser) shopWrite(() => ({}), true); } catch {} // Cloudy+-Items fuers Spiel freischalten (oder wieder sperren)
+    try { await plusP; if (currentUser) shopWrite(() => ({}), true); } catch {} // Cloudy+-Items fuers Spiel freischalten (oder wieder sperren)
     try { if (!fs.existsSync(cosFile)) fs.writeFileSync(cosFile, JSON.stringify({ user: '', equip: {}, owned: [] })); } catch {} // ohne Datei laedt die Mod keine Cosmetics-Anzeige (auch nicht die der anderen)
     const proc = await launcher.launch({
       authorization: auth,
@@ -3032,7 +3053,7 @@ ipcMain.handle('launch', async (_e, { username, version, type, ram, server, fabr
   } catch (err) {
     return { ok: false, error: err.message };
   }
-});
+}
 
 // Portable-Update: Die neu geladene Datei kopiert sich über die alte (sobald diese frei ist) und startet sie – ohne Batch-Skript
 async function replacePortable() {

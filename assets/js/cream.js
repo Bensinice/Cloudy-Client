@@ -13,6 +13,7 @@
     const url = b.base + encodeURIComponent(f).replace(/%2F/g, '/');
     try { const a = (cache[url] = cache[url] || new Audio(url)).cloneNode(); a.volume = Math.max(0, Math.min(1, k === 'kb' ? s.kbVol : s.msVol)); a.play().catch(() => {}); } catch {}
   }
+  window.cloudyMouseSound = () => { const s = D && D.settings; return !!(s && s.enabled && s.launcher && s.msOn && bank('ms')); };
   document.addEventListener('keydown', e => { if (!e.repeat) play('kb', e.code); }, true);
   document.addEventListener('mousedown', e => play('ms', e.button === 0 ? 'MouseLeft' : e.button === 2 ? 'MouseRight' : 'MouseMiddle'), true);
 

@@ -233,7 +233,6 @@ $('#pver').onchange = e => { pver = e.target.value; $('#pmres').innerHTML = ''; 
 $('#pq').oninput = e => { pq = e.target.value; paintPacks(pdata); };
 $('#pfolder').onclick = () => pver && window.cloudy.packFolder(pver, ptype);
 $('#pmsearch').onclick = () => searchPacks(0); $('#pmq').onkeydown = e => { if (e.key === 'Enter') searchPacks(0); };
-$('#pmq').onkeydown = e => { if (e.key === 'Enter') searchPacks(); };
 
 // ---------- Screenshot-Manager ----------
 let sver = '';

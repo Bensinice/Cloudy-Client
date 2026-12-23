@@ -1,0 +1,80 @@
+/* Cloudy – Feinschliff: Knöpfe, Schalter, Wolkenhimmel, Lesbarkeit. Farben nur aus themes.css. */
+
+/* Logo: Wolke in Akzentfarbe, Name in Textfarbe (vorher Weiß auf Weiß) */
+.brand,.lgbrand{color:var(--ink);text-shadow:none}
+.brand .blogo path:not(.bplus){fill:var(--accent)}
+
+/* Knöpfe: klare Rangfolge – Hauptknopf leuchtet, Nebenknopf ist getönt und auf hellem Glas gut zu sehen */
+.btn,.play{position:relative;overflow:hidden;--edge:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.1);transition:transform .35s var(--ease),box-shadow .3s,filter .2s,background .2s}
+:root:not([data-ui="2"]) .btn:not(.ghost){background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 45%,var(--accent)),var(--accent));box-shadow:var(--edge),0 10px 22px -10px var(--accent)}
+:root:not([data-ui="2"]) .btn.ghost{background:color-mix(in srgb,var(--accent) 13%,var(--chip));color:color-mix(in srgb,var(--accent) 32%,var(--ink));border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+:root:not([data-ui="2"]) .btn.ghost:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
+.btn:hover,.play:hover{transform:translateY(-1px)}
+.btn:active,.play:active,.chip:active,.shtab:active{transform:scale(.955);transition-duration:.08s}
+.nav:active{transform:scale(.975);transition-duration:.08s}
+.btn:disabled{opacity:.62}
+/* Lichtpunkt unter der Maus (Position setzt feel.js) */
+.btn::after,:root .play::after,:root .hero .play::after,html[data-ui="2"] .play::after{content:"";display:block;position:absolute;inset:0;left:0;right:0;top:0;height:auto;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(90px circle at var(--mx,50%) var(--my,0),color-mix(in srgb,currentColor 34%,transparent),transparent 70%)}
+.btn:hover::after,:root .play:hover::after,:root .hero .play:hover::after,html[data-ui="2"] .play:hover::after{opacity:1}
+.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,0),color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%)}
+.tile:hover::after{opacity:1}
+.btn:disabled::after,.play:disabled::after{display:none!important}
+.play:not(:disabled):hover::before{animation:nudge .5s var(--ease)}
+@keyframes nudge{40%{transform:translateX(4px)}}
+
+/* Schalter: jede normale Checkbox wird zum kleinen Schiebeschalter */
+input[type=checkbox]:not(.sw input){-webkit-appearance:none;appearance:none;flex:none;position:relative;width:36px;height:22px;margin:0;border-radius:99px;cursor:pointer;background:color-mix(in srgb,var(--ink) 18%,transparent);transition:background .25s}
+input[type=checkbox]:not(.sw input)::before{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .35s var(--ease),width .2s}
+input[type=checkbox]:not(.sw input):checked{background:var(--accent)}
+input[type=checkbox]:not(.sw input):checked::before{transform:translateX(14px)}
+input[type=checkbox]:not(.sw input):active::before{width:22px}
+input[type=checkbox]:not(.sw input):checked:active::before{transform:translateX(10px)}
+input[type=checkbox]:not(.sw input):disabled{opacity:.5;cursor:default}
+
+/* Navigation: gleitende Markierung */
+.side>*{position:relative}
+.side>.navglide{position:absolute;z-index:0;pointer-events:none}
+.nav{z-index:1}
+.nav.gliding{background:none!important;box-shadow:none!important}
+
+/* Spielen-Leiste: Inhalt läuft weich aus, statt durchzuscheinen */
+.page{-webkit-mask-image:linear-gradient(#000 calc(100% - 92px),transparent calc(100% - 40px));mask-image:linear-gradient(#000 calc(100% - 92px),transparent calc(100% - 40px))}
+.dock{background:color-mix(in srgb,var(--glass-tint) 90%,transparent)}
+:root[data-theme="glass"] .dock{background:color-mix(in srgb,var(--bg3) 82%,transparent)}
+
+.setcats .chip{display:inline-flex;align-items:center;gap:7px}
+.setcats .chip svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Wolkenhimmel */
+#heroSky,.skyscrim{position:absolute!important;inset:0;width:100%;height:100%;z-index:0!important;pointer-events:none;border-radius:inherit}
+.skyscrim{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 62%,rgba(8,20,50,.55)),color-mix(in srgb,var(--accent) 30%,transparent) 48%,transparent 74%);opacity:.8;transition:opacity .8s}
+.hero.sky3d .orb,.hero.sky3d .cloud,.hero.sky3d::before{display:none!important}
+.hero.sky3d{isolation:isolate}
+.hero.sky3d h1{text-shadow:0 2px 24px rgba(0,20,60,.35)}
+.hero.sky3d p,.hero.sky3d .quote,.hero.sky3d .hclock{text-shadow:0 1px 12px rgba(0,20,60,.4)}
+.hero.sky3d .chip,.hero.sky3d .hxb,.hero.sky3d .hstat{background:rgba(255,255,255,.2)}
+.hero .play{color:color-mix(in srgb,var(--accent) 82%,#000)}
+html[data-ui="2"] .hero .play{color:#111114}
+
+/* Abflug */
+.flight{position:absolute!important;left:44px;right:44px;bottom:40px;display:grid;gap:12px;color:#fff;opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .5s,transform .8s var(--ease),visibility .5s;text-shadow:0 2px 16px rgba(0,20,60,.45)}
+.flight b{font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1.05}
+.flight small{font-size:15px;font-weight:600;min-height:20px}
+.fbar{height:6px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden}
+.fbar i{display:block;height:100%;border-radius:inherit;background:#fff;transition:width .3s}
+.hero.sky3d>*:not(#heroSky):not(.skyscrim):not(.flight):not(#heroSkin){transition:opacity .4s,transform .7s var(--ease)}
+.hero.sky3d.fly>*:not(#heroSky):not(.skyscrim):not(.flight):not(#heroSkin){opacity:0;transform:translateY(-14px);pointer-events:none}
+.hero.sky3d.fly .skyscrim{opacity:.35}
+.hero.sky3d.fly .flight{opacity:1;visibility:visible;transform:none;transition-delay:.25s}
+#heroSkin{transition:rotate 1.4s var(--ease),translate 1.4s var(--ease)}
+.hero.sky3d.fly #heroSkin{rotate:10deg;translate:-40px -16px}
+
+/* Kacheln kommen nacheinander herein */
+.page.on .qa .tile,.page.on .row .tile{animation:rise .5s var(--ease) backwards}
+.tile:nth-child(2){animation-delay:.04s!important}.tile:nth-child(3){animation-delay:.08s!important}.tile:nth-child(4){animation-delay:.12s!important}.tile:nth-child(5){animation-delay:.16s!important}.tile:nth-child(n+6){animation-delay:.2s!important}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+html.perf .tile{animation:none!important}
+html.perf .hero.sky3d .chip{background:rgba(255,255,255,.2)}
+@media (max-width:900px){.flight{left:28px;right:28px;bottom:28px}.flight b{font-size:32px}}
+.hero .eyebrow:empty{display:none!important}
+.hero.sky3d .chip,html[data-ui="2"] .hero.sky3d .chip{color:#fff}

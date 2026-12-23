@@ -4,7 +4,10 @@
   const DEF = { title: '{gruss}, {name}!', sub: '', eyebrow: 'Minecraft Launcher', tint: 'default', color: '#4aa3ff', img: '', size: 'normal', cloud: true, b: { ver: true, mods: true, upd: true }, s: { qa: true, sys: true, srv: true } };
   const TINTS = { default: null, sunset: ['#ffb36b', '#ff4f8b'], forest: ['#5be4a0', '#1b8f6a'], night: ['#6f7dff', '#2a2f6f'], mono: ['#9fb2c8', '#53647a'] };
   const TG = { versions: ['Versionen', 'Version wählen', '🧊'], lib: ['Bibliothek', 'Versionen & Mods verwalten', '📚'], servers: ['Server', 'Beitreten & hosten', '🖥️'], friends: ['Freunde', 'Chat & hinzufügen', '👥'], mods: ['Mods', 'Fabric & Modrinth', '📦'], packs: ['Ressourcen', 'Packs & Shader', '🎨'], skins: ['Skins', 'Skin wählen', '🧍'], shop: ['Shop', 'Cosmetics kaufen', '🛒'], settings: ['Einstellungen', 'Konto, Themes, Sound', '⚙️'], shots: ['Screenshots', 'Deine Bilder', '📷'] };
-  const DEF_TILES = [{ t: 'lib' }, { t: 'mods' }, { t: 'packs' }, { t: 'settings', n: 'Themes', d: '8 Farbwelten', e: '🎨' }];
+  // Linien-Icons wie in der Seitenleiste; ein selbst gewähltes Symbol (t.e) hat Vorrang
+  const ICO = {versions:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5',lib:'M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.8-1 3 15-3.8 1z',servers:'M5 4h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM5 13h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM7 7.5h.01M7 16.5h.01',friends:'M12.500 8a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0zM2 20a7 7 0 0 1 14 0M16 4.500a3.500 3.500 0 0 1 0 7M18 14a7 7 0 0 1 4 6',mods:'M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7',packs:'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM11 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM21 15l-5-5L5 21',skins:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 8 0 0 1 16 0',shop:'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2',settings:'M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM11 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',shots:'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',theme:'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11zM12 17a3 3 0 0 0 3-3'};
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
+  const DEF_TILES = [{ t: 'lib' }, { t: 'mods' }, { t: 'packs' }, { t: 'settings', n: 'Themes', d: '18 Farbwelten', i: 'theme' }];
   const h3s = () => [...document.querySelectorAll('#p-settings h3')].filter(h => h.firstChild && h.firstChild.textContent.trim());
   const secs = () => h3s().map((h, i) => [String(i), h.firstChild.textContent.trim()]);
   const tinfo = t => { const k = t.t || 'settings', base = TG[k.split('#')[0]] || TG.settings, sec = k.includes('#') ? k.split('#')[1] : '', sn = /^\d+$/.test(sec) ? ((h3s()[+sec] || {}).firstChild || {}).textContent : sec; return { n: t.n || (sn && sn.trim()) || base[0], d: t.d || (sec ? 'Einstellungen' : base[1]), e: t.e || base[2] }; };
@@ -32,11 +35,12 @@
       hero.style.background = 'transparent'; hero.querySelectorAll('.orb').forEach(o => o.style.display = 'none');
     }
     hero.style.minHeight = h.size === 'compact' ? '200px' : h.size === 'big' ? '400px' : '';
+    if (window.cloudySky) window.cloudySky(h.cloud && !h.img && !(h.anim && h.anim.url), pair);
     const cl = hero.querySelector('.cloud'); if (cl) cl.style.display = h.cloud ? '' : 'none';
     hero.querySelectorAll('.orb').forEach(o => o.style.display = h.img ? 'none' : '');
     const chips = hero.querySelectorAll('.act .chip'); [h.b.ver, h.b.mods, h.b.upd].forEach((on, i) => { if (chips[i]) chips[i].style.display = on ? '' : 'none'; });
     const hide = (el, on) => { if (el) el.style.display = on ? '' : 'none'; };
-    const qa = $('.qa'), tl = h.tiles || DEF_TILES; if (qa) { qa.innerHTML = tl.map((t, i) => { const x = tinfo(t); return `<button class="glass tile" data-ti="${i}"><span class="ic" style="font-size:22px">${esc(x.e)}</span><b>${esc(L(x.n))}</b><span class="muted">${esc(L(x.d))}</span></button>`; }).join(''); qa.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => goTile(tl[+b.dataset.ti])); }
+    const qa = $('.qa'), tl = h.tiles || DEF_TILES; if (qa) { qa.innerHTML = tl.map((t, i) => { const x = tinfo(t); return `<button class="glass tile" data-ti="${i}"><span class="ic" style="font-size:22px">${t.e ? esc(t.e) : svg(ICO[t.i] ? t.i : ICO[String(t.t).split('#')[0]] ? t.t.split('#')[0] : 'settings')}</span><b>${esc(L(x.n))}</b><span class="muted">${esc(L(x.d))}</span></button>`; }).join(''); qa.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => goTile(tl[+b.dataset.ti])); }
     hide($('.qa'), h.s.qa); hide($('#sysCard'), h.s.sys); hide($('#sysCard') && $('#sysCard').previousElementSibling, h.s.sys); hide($('#homeSrv'), h.s.srv); hide($('#homeSrv') && $('#homeSrv').previousElementSibling, h.s.srv);
   };
 

@@ -34,7 +34,7 @@
   if (cb && rc) cb.onclick = () => { const on = rc.style.display === 'none'; rc.style.display = on ? '' : 'none'; cb.classList.toggle('tagon', on); if (on) setTimeout(() => { const i = $('#rdCode'); if (i) i.focus(); }, 30); };
 
   // ---- Einstellungen: Bereiche + Suche ----
-  const CATS = [['all', '✦ Alles', '✦ All'], ['acc', '👤 Konto', '👤 Account'], ['game', '🎮 Spiel', '🎮 Game'], ['look', '🎨 Aussehen', '🎨 Look'], ['sound', '🔊 Sound & Musik', '🔊 Sound & music'], ['conn', '🔗 Verbindungen', '🔗 Connections'], ['upd', '⬆ Updates & Wartung', '⬆ Updates & tools']];
+  const CATS = [['all', 'Alles', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'], ['acc', 'Konto', 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 8 0 0 1 16 0'], ['game', 'Spiel', 'M7 7h10a5 5 0 0 1 5 5v1a4 4 0 0 1-7 2.600H9A4 4 0 0 1 2 13v-1a5 5 0 0 1 5-5zM8 10v4M6 12h4M16 11h.01M18 13h.01'], ['look', 'Aussehen', 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z'], ['sound', 'Sound & Musik', 'M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11'], ['conn', 'Verbindungen', 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 6 6l1-1'], ['upd', 'Updates & Wartung', 'M12 16V4M7 9l5-5 5 5M4 20h16']];
   const RULES = [['acc', /^(Konto|Account)\b/i], ['upd', /Update|Wartung|Maintenance/i], ['sound', /Creamkeys|Musik|Music|Spotify|Sound|Klang/i], ['look', /Darstellung|Appearance|Theme|Design|Intro|Sprache|Language/i], ['conn', /Discord|Streaming|Handy|Phone|Remote|Server-Status|Server status|Konto-Server/i], ['game', /Spiel|Game|HUD|Minecraft|Mods|Java|Leistung|Performance/i]];
   let scat = 'all'; try { scat = localStorage.getItem('cloudy.setCat') || 'all'; } catch {}
   const catOf = card => { if (card.dataset.sc) return card.dataset.sc; const h = card.querySelector('h3'), t = h ? h.textContent.trim() : ''; const r = RULES.find(([, re]) => re.test(t)); return (card.dataset.sc = r ? r[0] : 'game'); };
@@ -48,7 +48,7 @@
     const tabs = $('#setTabs'); if (!tabs || $('#setCats')) return;
     const g = tabs.querySelector('[data-st="gen"]'); if (g) g.style.display = 'none';
     const row = document.createElement('div'); row.id = 'setCats'; row.className = 'setcats';
-    row.innerHTML = CATS.map(([k, de]) => `<button class="chip" data-sc2="${k}">${de}</button>`).join('') + `<input class="field" id="setQ" placeholder="🔎 Einstellung suchen …" autocomplete="off" spellcheck="false">`;
+    row.innerHTML = CATS.map(([k, de, d]) => `<button class="chip" data-sc2="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${de.replace('&', '&amp;')}</button>`).join('') + `<input class="field" id="setQ" placeholder="Einstellung suchen …" autocomplete="off" spellcheck="false">`;
     tabs.insertBefore(row, tabs.firstChild);
     row.querySelectorAll('[data-sc2]').forEach(b => b.onclick = () => setCat(b.dataset.sc2));
     const q = row.querySelector('#setQ'); q.oninput = () => { if (q.value && scat !== 'all') { scat = 'all'; } const gg = $('#setTabs [data-st="gen"]'); if (q.value && gg && $('#p-settings').dataset.tab === 'adm') gg.click(); filterSettings(); };

@@ -1,5 +1,14 @@
 // Cloudy – zusätzliche englische Texte (werden von i18n.js zu EN dazugemischt). Format: "Deutsch": "English"
 window.CLOUDY_EN_EXTRA = {
+  "Klänge der Oberfläche": "Interface sounds",
+  "Weiche Töne für Knöpfe, Schalter und Seiten. Beim Spielstart hebt Cloudy hörbar ab. Im Spiel bleibt es still.": "Soft tones for buttons, switches and pages. When you start the game you can hear Cloudy take off. It stays quiet while you play.",
+  "Knopfklänge an": "Button sounds on",
+  "Klick": "Click", "Seite": "Page", "Abflug": "Take-off", "18 Farbwelten": "18 colour worlds",
+  "Lebender Wolkenhimmel im Banner (3D)": "Living cloud sky in the banner (3D)",
+  "Alles": "All", "Konto": "Account", "Spiel": "Game", "Aussehen": "Look", "Sound & Musik": "Sound & music", "Verbindungen": "Connections", "Updates & Wartung": "Updates & tools", "Einstellung suchen …": "Search settings …",
+  "Minecraft wird schon gestartet.": "Minecraft is already starting.",
+  "Der abgebrochene Start wird noch beendet. Versuch es gleich noch einmal.": "The cancelled start is still finishing. Try again in a moment.",
+  "Prüfe Leistungs-Mods …": "Checking performance mods …",
   "Dunkles Inventar (schont die Augen)": "Dark inventory (easier on the eyes)",
   "Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.": "Minecraft is already running. Close it before starting it a second time.",
   "Pet-Emotes – im Spiel: Taste B, dann Tab": "Pet emotes – in game: press B, then Tab",
