@@ -1,5 +1,24 @@
 [
  {
+  "v": "0.9.141",
+  "date": "2026-12-23",
+  "added": [
+   "Neuer Look: lebender 3D-Wolkenhimmel im Banner in den Farben deines Themes (Einstellungen → Aussehen, abschaltbar)",
+   "Abflug: Beim Spielstart fliegst du durch die Wolken und siehst groß, wie weit Minecraft geladen ist",
+   "Weiche Klänge für Knöpfe, Schalter und Seiten (Einstellungen → Sound & Musik, abschaltbar)",
+   "Klarere Knöpfe, Schiebeschalter und Linien-Icons",
+   "Minecraft startet schneller: Spieldateien werden nur noch einmal komplett geprüft"
+  ],
+  "fixed": [
+   "„Spielen“ blieb nach einem Fehler auf „Lädt …“ hängen",
+   "Ein Doppelklick konnte Minecraft zweimal starten",
+   "Alte Mod-Versionen blieben neben den neuen liegen – sie kommen jetzt in den Papierkorb",
+   "Ein maximiertes Fenster wurde nach dem Spielen kleiner",
+   "Nach einem Absturz konnte ein alter Absturzbericht erscheinen",
+   "„Cloudy“ war im hellen Theme kaum lesbar"
+  ]
+ },
+ {
   "v": "0.9.140",
   "date": "2026-11-17",
   "added": [],

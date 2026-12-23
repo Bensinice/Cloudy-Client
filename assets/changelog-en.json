@@ -1,4 +1,17 @@
 {
+  "0.9.141": [
+    "New look: living 3D cloud sky in the banner in your theme colours (Settings → Look, can be turned off)",
+    "Take-off: fly through the clouds while Minecraft loads and see the progress in large",
+    "Soft sounds for buttons, switches and pages (Settings → Sound & music, can be turned off)",
+    "Clearer buttons, sliding switches and line icons",
+    "Minecraft starts faster: game files are only fully checked once",
+    "Fixed: Play stayed stuck on loading after an error",
+    "Fixed: a double click could start Minecraft twice",
+    "Fixed: old mod versions stayed next to the new ones, they now go to the recycle bin",
+    "Fixed: a maximized window shrank after playing",
+    "Fixed: an old crash report could show up after a crash",
+    "Fixed: the Cloudy name was hard to read in the light theme"
+  ],
   "0.9.140": [
     "Fixed: shields now show the real 3D shield in your hand instead of a stretched texture"
   ],
