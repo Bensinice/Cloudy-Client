@@ -24,7 +24,14 @@ s.listen(0, async () => {
   const px = async eq => p.evaluate(async e => { const h = document.getElementById('h'); await Glb3d.mount(h, { equip: e, skin: null, slim: false, angle: () => 180 }); h._apply(); const c = h.querySelector('canvas'), t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const g = t.getContext('2d'); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, t.width, t.height).data; let nz = 0, gold = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20) { nz++; } return nz; }, eq);
   const base = await px({}), withAll = await px({ hat: 'hat-g3wizard', cape: 'cape-g3nebula', wings: 'wings-g3seraph' }), wings = await px({ wings: 'wings-g3void' });
   ok(base > 5000 && withAll > base * 1.1 && wings > base, `echtes Rendern: Figur ${base}px, mit Hut+Umhang+Fluegel ${withAll}px`);
-  ok(await p.evaluate(() => Glb3d.usesGlb({ hat: 'hat-g3wizard' }) && !Glb3d.usesGlb({ hat: 'hat-top' }) && !Glb3d.usesGlb({})), 'usesGlb erkennt nur GLB-Items');
+  ok(await p.evaluate(() => Glb3d.usesGlb({ hat: 'hat-g3wizard' }) && Glb3d.usesGlb({ hat: 'hat-top' }) && !Glb3d.usesGlb({ shield: 'shield-sun' }) && !Glb3d.usesGlb({})), 'usesGlb erkennt nur GLB-Items');
+  { // neu modellierte Klassiker: Datei in Launcher und Mod gleich, gültiges Raster, nahtlose Drehung, gleiche ids in GLB.java
+    const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), java = fs.readFileSync(path.join(R, 'client-src/src/main/java/app/cloudy/client/GLB.java'), 'utf8'); let bad = [];
+    const L = await p.evaluate(() => Object.entries(Glb3d.MODELS).map(([id, m]) => [id, m.file])); const CL = L.slice(L.findIndex(x => x[0] === 'cape-cloud'));
+    for (const [id, file] of CL) { const a = fs.readFileSync(path.join(R, 'assets/cosmetics3d', file)), b = fs.readFileSync(path.join(R, 'client-src/src/main/resources/cloudy-cos/glb', file)), j = JSON.parse(a.slice(20, 20 + a.readUInt32LE(12))); const pic = fs.existsSync(path.join(R, 'client-src/src/main/resources/cloudy-cos/ico-' + id + '.png'));
+      if (!a.equals(b) || !pic || !java.includes('FILES.put("' + id + '", "' + file + '")') || a.length > 1.2e6 || j.nodes.some(n => n.mesh !== undefined && (n.extras.cloudyAnim.frames !== 16 || (n.extras.cloudyMove && n.extras.cloudyMove.spin % 1)))) bad.push(id); }
+    ok(CL.length === 30 && !bad.length, '30 neu modellierte Items: Launcher und Mod gleich ' + bad.join(' '));
+  }
   const icon = await p.evaluate(() => Glb3d.iconOf('wings-g3seraph', 128)); ok(/^data:image\/png/.test(icon) && icon.length > 2000, 'Vorschaubild kann aus dem Modell gerendert werden');
   ok(!errs.length, 'keine JS-Fehler ' + errs.join(';')); await b.close(); s.close(); console.log(bad ? 'GLB3D FEHLER' : `GLB3D OK – ${n} Prüfungen`); process.exit(bad ? 1 : 0);
 });

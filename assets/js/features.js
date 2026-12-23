@@ -787,7 +787,11 @@ window.cloudyTags = tags => (tags || []).map(k => { const m = /^clan:([A-Z0-9]{1
 (function () {
   const cb = document.getElementById('ui2On'), st = document.getElementById('ui2St'), root = document.documentElement;
   const show = on => { if (cb) cb.checked = on; if (st) { st.textContent = document.documentElement.lang === 'de' ? (on ? 'AN' : 'AUS') : (on ? 'ON' : 'OFF'); st.classList.toggle('on', on); } };
+  // Am PC ist Cloudy 2.0 der lebende Himmel (himmel.js, wird beim Laden eingerichtet); im Handy-Fernzugriff bleibt die schlanke Fassung (ui2.css)
+  const isOn = () => !!root.dataset.sky || root.dataset.ui === '2';
   const set = on => {
+    if (!window.__remote && on !== !!root.dataset.sky) { try { localStorage.setItem('cloudy.ui2', on ? '1' : '0'); } catch {} location.reload(); return; }
+    if (root.dataset.sky) { show(true); return; }
     if (on) root.dataset.ui = '2'; else delete root.dataset.ui;
     try { localStorage.setItem('cloudy.ui2', on ? '1' : '0'); } catch {}
     let lay = 'cloudy'; try { lay = localStorage.getItem('cloudy.layout') || 'cloudy'; } catch {}
@@ -801,7 +805,7 @@ window.cloudyTags = tags => (tags || []).map(k => { const m = /^clan:([A-Z0-9]{1
   const lock = ok => {
     allowed = ok; if (cb) cb.disabled = !ok;
     const note = document.getElementById('ui2Note'); if (note) note.style.display = ok ? 'none' : '';
-    if (!ok && root.dataset.ui === '2') set(false);
+    if (!ok && isOn()) set(false);
   };
   const check = async () => {
     try {
@@ -809,7 +813,7 @@ window.cloudyTags = tags => (tags || []).map(k => { const m = /^clan:([A-Z0-9]{1
       if (r && r.ok) lock(!!r.plus || !!admTabOn);
     } catch {}
   };
-  set(root.dataset.ui === '2');
+  set(isOn());
   if (cb) { cb.disabled = true; cb.onchange = () => { if (!allowed) { cb.checked = false; return; } set(cb.checked); }; }
   check(); setInterval(check, 120000); window.addEventListener('cloudy-plus', check);
 })();

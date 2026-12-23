@@ -128,6 +128,37 @@ public final class GLB {
 		FILES.put("cape-g7comic", "comic_cape.glb");
 		FILES.put("wings-g7comic", "comic_wings.glb");
 		FILES.put("hat-g7comic", "comic_headband_hat.glb");
+		/* neu modellierte Klassiker (scripts/build-cosmetics.js) */
+		FILES.put("cape-cloud", "sky_voyage_cape.glb");
+		FILES.put("cape-aurora", "aurora_veil_cape.glb");
+		FILES.put("cape-sunset", "sunset_coast_cape.glb");
+		FILES.put("cape-galaxy", "spiral_arm_cape.glb");
+		FILES.put("cape-fire", "emberheart_cape.glb");
+		FILES.put("cape-ocean", "deep_tide_cape.glb");
+		FILES.put("cape-sakura", "blossom_wind_cape.glb");
+		FILES.put("cape-nebula", "crystal_nebula_cape.glb");
+		FILES.put("cape-emerald", "emerald_scale_cape.glb");
+		FILES.put("cape-royal", "kings_mantle_cape.glb");
+		FILES.put("hat-wizard", "starweaver_hat.glb");
+		FILES.put("hat-zzv", "violet_oracle_hat.glb");
+		FILES.put("hat-zsh", "shadow_seer_hat.glb");
+		FILES.put("hat-zif", "frost_mage_hat.glb");
+		FILES.put("hat-witch", "pumpkin_witch_hat.glb");
+		FILES.put("hat-santa", "winter_magic_hat.glb");
+		FILES.put("hat-top", "magician_hat.glb");
+		FILES.put("hat-zzb", "thunder_hat.glb");
+		FILES.put("hat-gold", "clockwork_hat.glb");
+		FILES.put("hat-crown", "sun_crown.glb");
+		FILES.put("hat-frost", "ice_spire_crown.glb");
+		FILES.put("hat-party", "confetti_hat.glb");
+		FILES.put("hat-halo", "seraph_halo_hat.glb");
+		FILES.put("hat-haloblack", "shattered_halo_hat.glb");
+		FILES.put("wings-angel", "archangel_wings.glb");
+		FILES.put("wings-neon", "neon_blade_wings.glb");
+		FILES.put("wings-fire", "inferno_plume_wings.glb");
+		FILES.put("wings-bat", "bloodmoon_bat_wings.glb");
+		FILES.put("wings-crystal", "prismatic_crystal_wings.glb");
+		FILES.put("wings-shadow", "phantom_veil_wings.glb");
 	}
 
 	// Platzierung (glTF-Raum, Ursprung = Halsgelenk). Gleiche Zahlen wie PLACE in assets/js/glb3d.js.
@@ -381,12 +412,22 @@ public final class GLB {
 		ms.pop();
 	}
 
+	/** Teile zeichnen; schwebende und kreisende Teile (extras.cloudyMove) bewegen sich wie in glb3d.js. */
+	private static void moving(MatrixStack ms, VertexConsumerProvider vcp, int light, int ov, Model m) {
+		long now = System.currentTimeMillis();
+		for (Part p : m.parts) {
+			ms.push();
+			if (!p.cm || move(ms, p, now)) drawPart(ms, vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(m.tex(p))), light, ov, p, p.tx, p.ty, p.tz, p.yaw);
+			ms.pop();
+		}
+	}
+
 	/** Hut/Krone: am Kopf, Ursprung = Halsgelenk (Aufruf nach head.rotate). */
 	public static void hat(MatrixStack ms, VertexConsumerProvider vcp, int light, int ov, String id) {
 		Model m = model(id);
 		if (m == null) return;
 		begin(ms);
-		for (Part p : m.parts) drawPart(ms, vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(m.tex(p))), light, ov, p, p.tx, p.ty, p.tz, p.yaw);
+		moving(ms, vcp, light, ov, m);
 		ms.pop();
 	}
 
@@ -399,7 +440,7 @@ public final class GLB {
 		float tilt = CAPE_TILT + 0.03f * (float) Math.sin(System.currentTimeMillis() / 900.0) + Math.max(0f, ph[0]) * 0.32f + Math.min(1f, limb) * 0.08f;
 		ms.translate(0f, 0f, -CAPE_Z);
 		ms.multiply(new Quaternionf().rotationX(tilt).rotateZ(ph[1] * 0.12f));
-		for (Part p : m.parts) drawPart(ms, vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(m.tex(p))), light, ov, p, p.tx, p.ty, p.tz, p.yaw);
+		moving(ms, vcp, light, ov, m);
 		ms.pop();
 	}
 

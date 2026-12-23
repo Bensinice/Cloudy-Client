@@ -1,9 +1,8 @@
 // Cloudy Himmel – das ganze Fenster ist ein Ort: jede Seite liegt auf einer eigenen Höhe, die Sonne ist der Startknopf, beim Laden geht es bis ins All.
-// Schalter: Einstellungen → Darstellung. Zeichnet höchstens 30 Bilder/s, passt die Auflösung an die Grafikkarte an und steht still, sobald das Spiel läuft.
+// Schalter: Cloudy 2.0 (Einstellungen → Darstellung). Zeichnet höchstens 30 Bilder/s, passt die Auflösung an die Grafikkarte an und steht still, sobald das Spiel läuft.
 (function () {
   const root = document.documentElement, $ = s => document.querySelector(s), ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const T = s => (window.t ? window.t(s) : s);
-  const sw = $('#skyUi'); if (sw) { sw.checked = !!root.dataset.sky; sw.onchange = () => { put('cloudy.skyui', sw.checked ? '1' : '0'); location.reload(); }; }
   if (!root.dataset.sky) return;
   root.dataset.layout = 'cloudy';
 
@@ -146,21 +145,26 @@ void main(){
   const hero = $('.hero'), sunB = $('#heroPlay'), numB = hero.querySelector('[data-go=versions]'), play = $('#play'); sunB.classList.add('hzsun'); numB.classList.add('hznum');
   const fl = document.createElement('div'); fl.className = 'hzfl'; fl.setAttribute('role', 'status'); fl.innerHTML = '<b></b><span></span>'; hero.append(fl);
   const tc = document.createElement('canvas'); tc.width = 2048; tc.height = 512; let word = '', ratio = 4; const D0 = 5.4, geo = { sun: [0, 0], r: .2, c: [0, 0], h: [1, .25] };
+  // Sucht im gezeichneten Schriftzug die breiteste ebene Fläche ganz oben (z. B. das Dach der 1 oder 4): dort steht der Skin. Ergebnis: Mitte und Breite in Textur-Pixeln
+  function spot(g, wd) {
+    const W = Math.ceil(wd), d = g.getImageData(0, 0, W, 512).data, top = new Int16Array(W).fill(999); for (let x = 0; x < W; x += 2) for (let y0 = 0; y0 < 512; y0 += 2) if (d[(y0 * W + x) * 4 + 3] > 128) { top[x] = top[x + 1] = y0; break; }
+    const min = Math.min(...top); let best = null, from = -1; for (let x = 0; x <= W; x++) { const flat = x < W && top[x] <= min + 8; if (flat && from < 0) from = x; if (!flat && from >= 0) { const w = x - from; if (!best || w > best.w * 1.15) best = { x: from + w / 2, w, y: min }; from = -1; } } return best;
+  }
   function layout() {
     const w = innerWidth, hh = innerHeight, narrow = w < 900 || ls('cloudy.layout', '') === 'compact', left = narrow ? 96 : 236, v = intro >= 0 ? 'Cloudy' : String((typeof version !== 'undefined' && version) || 'Cloudy');
-    if (v !== word && ok) { word = v; const g = tc.getContext('2d'); g.clearRect(0, 0, 2048, 512); g.font = '800 400px Unbounded'; g.letterSpacing = '-14px'; const m = g.measureText(v), k = Math.min(1, 1960 / m.width); g.font = `800 ${400 * k}px Unbounded`; g.letterSpacing = -14 * k + 'px'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; const wd = g.measureText(v).width; g.fillText(v, 0, 440); ratio = wd / (300 * k); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); tc.k = k; tc.w = wd; }
+    if (v !== word && ok) { word = v; const g = tc.getContext('2d'); g.clearRect(0, 0, 2048, 512); g.font = '800 400px Unbounded'; g.letterSpacing = '-14px'; const m = g.measureText(v), k = Math.min(1, 1960 / m.width); g.font = `800 ${400 * k}px Unbounded`; g.letterSpacing = -14 * k + 'px'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; const wd = g.measureText(v).width; g.fillText(v, 0, 440); ratio = wd / (300 * k); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); tc.k = k; tc.w = wd; tc.spot = spot(g, wd); }
     root.classList.toggle('hzrail', narrow);
     const px = Math.min(w - left - 40, hh * .3 * ratio), cap = px / ratio, base = hh * .755, d = Math.min(150, hh * .175), sx = left + (w - left) * .74, sy = hh * .31; // px = Breite der Zahl, cap = Höhe der Ziffern
     const ux = x => (x * 2 - w) / hh, uy = q => (hh - q * 2) / hh, F = 1.9, s = px / (tc.w || px);
     geo.sun = [ux(sx), uy(sy)]; geo.r = d / hh; const cx = left + 1024 * s, cy = base + (256 - 440) * s;
     geo.c = [ux(cx) * D0 / F, (uy(cy) + PITCH[0]) * D0 / F + CAM[0]]; geo.h = [2048 * s / hh * D0 / F, 512 * s / hh * D0 / F];
     const st = root.style; st.setProperty('--sx', sx + 'px'); st.setProperty('--sy', sy + 'px'); st.setProperty('--sd', d + 'px'); st.setProperty('--nx', left + 'px'); st.setProperty('--ny', base - cap + 'px'); st.setProperty('--nw', px + 'px'); st.setProperty('--nh', cap + 'px');
-    st.setProperty('--sk', Math.max(.22, Math.min(.75, (base - cap - 190) / 375)).toFixed(3)); numB.dataset.tip = T('Version wechseln'); numB.dataset.v = v; foot(); wake();
+    const sp = tc.spot || { x: px / s / 4, w: 200, y: 140 }, feet = 74; /* Fußbreite der Figur bei Größe 1 */ st.setProperty('--fx', left + sp.x * s + 'px'); st.setProperty('--fy', base + (sp.y - 440) * s + 'px'); st.setProperty('--sk', Math.max(.2, Math.min(.75, (base - cap - 190) / 375, sp.w * s * .92 / feet)).toFixed(3)); numB.dataset.tip = T('Version wechseln'); numB.dataset.v = v; foot(); wake();
   }
 
   // Skin mit den Füßen genau auf die Oberkante der Zahl stellen (Figur und Cosmetics sind unterschiedlich hoch)
   const skin = $('#heroSkin'); let footT = 0;
-  function foot() { clearTimeout(footT); footT = setTimeout(() => { if (!skin || !skin.offsetParent || up) return; root.style.setProperty('--so', '0px'); const b = [...skin.querySelectorAll('*')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).reduce((a, r) => Math.max(a, r.bottom), 0); if (b) root.style.setProperty('--so', Math.round(parseFloat(root.style.getPropertyValue('--ny')) - b + 3) + 'px'); }, 120); }
+  function foot() { clearTimeout(footT); footT = setTimeout(() => { if (!skin || !skin.offsetParent || up) return; root.style.setProperty('--so', '0px'); const cv3 = skin.querySelector('canvas'), cr = cv3 && cv3.getBoundingClientRect(); const b = cr ? cr.top + cr.height * (skin._feet || .93) : [...skin.querySelectorAll('*')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).reduce((a, r) => Math.max(a, r.bottom), 0); if (b) root.style.setProperty('--so', Math.round(parseFloat(root.style.getPropertyValue('--fy')) - b + 2) + 'px'); }, 120); }
   if (skin) new MutationObserver(foot).observe(skin, { childList: true });
 
   // ---------- Bildschleife ----------
@@ -252,7 +256,6 @@ void main(){
   const pv = window.paintVersion; if (pv) window.paintVersion = function () { const r = pv.apply(this, arguments); layout(); return r; }; new MutationObserver(layout).observe($('#vchip'), { childList: true, characterData: true, subtree: true });
   // ---------- Einstellungen, die hier anders wirken ----------
   const lay = $('#layout'); if (lay) { [...lay.options].forEach(o => { if (!['cloudy', 'compact'].includes(o.value)) o.remove(); else o.textContent = T(o.value === 'compact' ? 'Höhenmesser nur mit Symbolen' : 'Höhenmesser mit Namen'); }); lay.value = ls('cloudy.layout', '') === 'compact' ? 'compact' : 'cloudy'; lay.onchange = () => { put('cloudy.layout', lay.value); layout(); fly(true); }; }
-  const u2 = $('#ui2On'); if (u2) u2.addEventListener('change', () => { if (u2.checked) { put('cloudy.skyui', '0'); put('cloudy.ui2', '1'); location.reload(); } }); // Cloudy 2.0 und Himmel schließen sich aus
   const bannerSky = $('#skyOn'); if (bannerSky) bannerSky.closest('label').remove();
   new MutationObserver(light).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); const ac = $('#accCol'); if (ac) ac.addEventListener('input', () => setTimeout(light));
   // Eigenes Banner (Bild, GIF, Video) füllt auf der Startseite das ganze Fenster, beim Abflug übernimmt der Himmel

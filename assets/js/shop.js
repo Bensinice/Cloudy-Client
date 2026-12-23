@@ -23,18 +23,18 @@
     part(40, 8, 8, 8, 3.6, -0.4, 8.8);
   }
   const ITEMS = {
-    'cape-cloud': { b: [0, 8, 16, 24], c: ['#d6edff', '#3d8fee'] }, 'cape-aurora': { b: [0, 8, 16, 24], c: ['#27e1a0', '#7c5cff'] },
-    'wings-angel': { b: [-9, 0, 34, 24], c: ['#ffffff', '#bcd9ff'] }, 'wings-neon': { b: [-9, 0, 34, 24], c: ['#00e5ff', '#ff3dd0'] },
+    'cape-cloud': { b: [0, 8, 16, 24], c: ['#d6edff', '#3d8fee'], img: 'assets/cosmetics3d/icons/cape-cloud.png', ar: 1, glb: true }, 'cape-aurora': { b: [0, 8, 16, 24], c: ['#27e1a0', '#7c5cff'], img: 'assets/cosmetics3d/icons/cape-aurora.png', ar: 1, glb: true },
+    'wings-angel': { b: [-9, 0, 34, 24], c: ['#ffffff', '#bcd9ff'], img: 'assets/cosmetics3d/icons/wings-angel.png', ar: 1, glb: true }, 'wings-neon': { b: [-9, 0, 34, 24], c: ['#00e5ff', '#ff3dd0'], img: 'assets/cosmetics3d/icons/wings-neon.png', ar: 1, glb: true },
     'shield-cloud': { b: [-7, 10, 12, 18], c: ['#9bd2ff', '#2f7fe0'] }, 'shield-sun': { b: [-7, 10, 12, 18], c: ['#ffd24a', '#e8741a'] },
-    'hat-top': { b: [1, -9, 14, 11], c: ['#2a2a3c', '#4aa3ff'] }, 'hat-wizard': { b: [0, -12, 16, 14], c: ['#8b5cf6', '#ffd24a'] },
-    'cape-sunset': { b: [0, 8, 16, 24], c: ['#ffb36b', '#ff4f8b'] }, 'cape-galaxy': { b: [0, 8, 16, 24], c: ['#3a2a9b', '#0a0a2a'] }, 'cape-fire': { b: [0, 8, 16, 24], c: ['#ffd23a', '#e23b1a'] },
-    'wings-fire': { b: [-9, 0, 34, 24], c: ['#ffd23a', '#e23b1a'] }, 'wings-bat': { b: [-9, 0, 34, 24], c: ['#4a2a6a', '#14081f'] },
+    'hat-top': { b: [1, -9, 14, 11], c: ['#2a2a3c', '#4aa3ff'], img: 'assets/cosmetics3d/icons/hat-top.png', ar: 1, glb: true }, 'hat-wizard': { b: [0, -12, 16, 14], c: ['#8b5cf6', '#ffd24a'], img: 'assets/cosmetics3d/icons/hat-wizard.png', ar: 1, glb: true },
+    'cape-sunset': { b: [0, 8, 16, 24], c: ['#ffb36b', '#ff4f8b'], img: 'assets/cosmetics3d/icons/cape-sunset.png', ar: 1, glb: true }, 'cape-galaxy': { b: [0, 8, 16, 24], c: ['#3a2a9b', '#0a0a2a'], img: 'assets/cosmetics3d/icons/cape-galaxy.png', ar: 1, glb: true }, 'cape-fire': { b: [0, 8, 16, 24], c: ['#ffd23a', '#e23b1a'], img: 'assets/cosmetics3d/icons/cape-fire.png', ar: 1, glb: true },
+    'wings-fire': { b: [-9, 0, 34, 24], c: ['#ffd23a', '#e23b1a'], img: 'assets/cosmetics3d/icons/wings-fire.png', ar: 1, glb: true }, 'wings-bat': { b: [-9, 0, 34, 24], c: ['#4a2a6a', '#14081f'], img: 'assets/cosmetics3d/icons/wings-bat.png', ar: 1, glb: true },
     'shield-dragon': { b: [-7, 10, 12, 18], c: ['#e23b3b', '#3a0a0a'] }, 'shield-forest': { b: [-7, 10, 12, 18], c: ['#5bd98a', '#1b6a45'] },
-    'hat-gold': { b: [1, -9, 14, 11], c: ['#f4c430', '#e23b3b'] }, 'hat-santa': { b: [0, -12, 16, 14], c: ['#e0262e', '#ffffff'], brim: '#ffffff' }, 'hat-witch': { b: [0, -12, 16, 14], c: ['#2b2b38', '#ff8a1f'] },
-    'cape-ocean': { b: [0, 8, 16, 24], c: ['#5ee7ff', '#0a4fa3'] }, 'cape-sakura': { b: [0, 8, 16, 24], c: ['#ffd1e3', '#e0577f'] },
-    'wings-crystal': { b: [-9, 0, 34, 24], c: ['#b9f6ff', '#6a7bff'] }, 'wings-shadow': { b: [-9, 0, 34, 24], c: ['#3b2a55', '#07050d'] },
-    'shield-ice': { b: [-7, 10, 12, 18], c: ['#d9f6ff', '#4aa8d8'] }, 'hat-party': { b: [0, -12, 16, 14], c: ['#ff4fa3', '#ffe14a'] }, 'hat-frost': { b: [0, -12, 16, 14], c: ['#8fe3ff', '#ffffff'], brim: '#ffffff' },
-    'cape-nebula': { b: [0, 8, 16, 24], c: ['#b06bff', '#2a0b6b'] }, 'cape-emerald': { b: [0, 8, 16, 24], c: ['#6dffb0', '#0b6b45'] }, 'cape-royal': { b: [0, 8, 16, 24], c: ['#ffd24a', '#7a1fb3'] },
+    'hat-gold': { b: [1, -9, 14, 11], c: ['#f4c430', '#e23b3b'], img: 'assets/cosmetics3d/icons/hat-gold.png', ar: 1, glb: true }, 'hat-santa': { b: [0, -12, 16, 14], c: ['#e0262e', '#ffffff'], img: 'assets/cosmetics3d/icons/hat-santa.png', ar: 1, glb: true }, 'hat-witch': { b: [0, -12, 16, 14], c: ['#2b2b38', '#ff8a1f'], img: 'assets/cosmetics3d/icons/hat-witch.png', ar: 1, glb: true },
+    'cape-ocean': { b: [0, 8, 16, 24], c: ['#5ee7ff', '#0a4fa3'], img: 'assets/cosmetics3d/icons/cape-ocean.png', ar: 1, glb: true }, 'cape-sakura': { b: [0, 8, 16, 24], c: ['#ffd1e3', '#e0577f'], img: 'assets/cosmetics3d/icons/cape-sakura.png', ar: 1, glb: true },
+    'wings-crystal': { b: [-9, 0, 34, 24], c: ['#b9f6ff', '#6a7bff'], img: 'assets/cosmetics3d/icons/wings-crystal.png', ar: 1, glb: true }, 'wings-shadow': { b: [-9, 0, 34, 24], c: ['#3b2a55', '#07050d'], img: 'assets/cosmetics3d/icons/wings-shadow.png', ar: 1, glb: true },
+    'shield-ice': { b: [-7, 10, 12, 18], c: ['#d9f6ff', '#4aa8d8'] }, 'hat-party': { b: [0, -12, 16, 14], c: ['#ff4fa3', '#ffe14a'], img: 'assets/cosmetics3d/icons/hat-party.png', ar: 1, glb: true }, 'hat-frost': { b: [0, -12, 16, 14], c: ['#8fe3ff', '#ffffff'], img: 'assets/cosmetics3d/icons/hat-frost.png', ar: 1, glb: true },
+    'cape-nebula': { b: [0, 8, 16, 24], c: ['#b06bff', '#2a0b6b'], img: 'assets/cosmetics3d/icons/cape-nebula.png', ar: 1, glb: true }, 'cape-emerald': { b: [0, 8, 16, 24], c: ['#6dffb0', '#0b6b45'], img: 'assets/cosmetics3d/icons/cape-emerald.png', ar: 1, glb: true }, 'cape-royal': { b: [0, 8, 16, 24], c: ['#ffd24a', '#7a1fb3'], img: 'assets/cosmetics3d/icons/cape-royal.png', ar: 1, glb: true },
 
     'totem-zz': { b: [0, 0, 16, 16], c: ['#e8c34a', '#5a3b0a'], tot: 'assets/cosmetics/totem-zz.png' }, 'hotbar-zz': { b: [0, 0, 16, 16], c: ['#5aa2f5', '#0de1e5'], hb: 'assets/cosmetics/hotbar-zz.png' },
     'sky-sunset': { b: [0, 0, 16, 16], c: ['#ff8a5c', '#ffd9a0'], sky: 1 }, 'sky-aurora': { b: [0, 0, 16, 16], c: ['#0b1f3a', '#2fe6a8'], sky: 1 }, 'sky-galaxy': { b: [0, 0, 16, 16], c: ['#12062e', '#a055ff'], sky: 1 },
@@ -47,7 +47,7 @@
     'cape-zz5': { b: [0, 8, 16, 24], c: ['#ff4a4a','#ffd24a'], img: 'assets/cosmetics/zz-zz5-cape.png', ar: 336 / 200 }, 'wings-zz5': { b: [-9, 0, 34, 24], c: ['#ff4a4a','#ffd24a'], img: 'assets/cosmetics/zz-zz5-wings.png', ar: 340 / 520 }, 'shield-zz5': { b: [-7, 10, 12, 18], c: ['#ff4a4a','#ffd24a'], img: 'assets/cosmetics/zz-zz5-shield.png', ar: 1.0240 },
     'cape-zk5': { b: [0, 8, 16, 24], c: ['#ffffff','#9aa0b0'], img: 'assets/cosmetics/zz-zk5-cape.png', ar: 336 / 200 }, 'wings-zk5': { b: [-9, 0, 34, 24], c: ['#ffffff','#9aa0b0'], img: 'assets/cosmetics/zz-zk5-wings.png', ar: 340 / 520 },
     'cape-yy': { b: [0, 8, 16, 24], c: ['#f2f2f2', '#14141a'], img: 'assets/cosmetics/zz-yy-cape.png', ar: 336 / 200 }, 'shield-yy': { b: [-7, 10, 12, 18], c: ['#f2f2f2', '#14141a'], img: 'assets/cosmetics/zz-yy-shield.png', ar: 1 },
-    'hat-zzv': { b: [0, -12, 16, 14], c: ['#6d28d9', '#e9d5ff'] }, 'hat-zzb': { b: [1, -9, 14, 11], c: ['#1d4ed8', '#60a5fa'] }, 'hat-zsh': { b: [0, -12, 16, 14], c: ['#1b1030', '#b07cff'] }, 'hat-zif': { b: [0, -12, 16, 14], c: ['#bfeaff', '#ffffff'] },
+    'hat-zzv': { b: [0, -12, 16, 14], c: ['#6d28d9', '#e9d5ff'], img: 'assets/cosmetics3d/icons/hat-zzv.png', ar: 1, glb: true }, 'hat-zzb': { b: [1, -9, 14, 11], c: ['#1d4ed8', '#60a5fa'], img: 'assets/cosmetics3d/icons/hat-zzb.png', ar: 1, glb: true }, 'hat-zsh': { b: [0, -12, 16, 14], c: ['#1b1030', '#b07cff'], img: 'assets/cosmetics3d/icons/hat-zsh.png', ar: 1, glb: true }, 'hat-zif': { b: [0, -12, 16, 14], c: ['#bfeaff', '#ffffff'], img: 'assets/cosmetics3d/icons/hat-zif.png', ar: 1, glb: true },
     'hat-g3wizard': { b: [0, -12, 16, 14], c: ['#2a3f9a', '#ffd24a'], img: 'assets/cosmetics3d/icons/hat-g3wizard.png', ar: 1, glb: true },
     'hat-g3crown': { b: [0, -12, 16, 14], c: ['#ffd24a', '#c42a2a'], img: 'assets/cosmetics3d/icons/hat-g3crown.png', ar: 1, glb: true },
     'cape-g3nebula': { b: [0, 8, 16, 24], c: ['#7a3cff', '#0a0a2a'], img: 'assets/cosmetics3d/icons/cape-g3nebula.png', ar: 1, glb: true },
@@ -165,7 +165,7 @@
     'hat-owarcane': { b: [0, -12, 16, 14], c: ['#ff3b5c', '#1a0610'], img: 'assets/cosmetics3d/icons/hat-owarcane.png', ar: 1, glb: true },
     'hat-owcrystal': { b: [0, -12, 16, 14], c: ['#ff3b5c', '#1a0610'], img: 'assets/cosmetics3d/icons/hat-owcrystal.png', ar: 1, glb: true },
     'hat-adhalo': { b: [0, -12, 16, 14], c: ['#ff3b5c', '#1a0610'], img: 'assets/cosmetics3d/icons/hat-adhalo.png', ar: 1, glb: true },
-    'hat-crown': { b: [3, -6, 10, 6], c: ['#ffd24a', '#e23b3b'] }, 'hat-halo': { b: [3, -9, 10, 5], c: ['#fff7b0', '#ffd24a'] }, 'hat-haloblack': { b: [3, -9, 10, 5], c: ['#7c5cff', '#0b0b12'] }
+    'hat-crown': { b: [3, -6, 10, 6], c: ['#ffd24a', '#e23b3b'], img: 'assets/cosmetics3d/icons/hat-crown.png', ar: 1, glb: true }, 'hat-halo': { b: [3, -9, 10, 5], c: ['#fff7b0', '#ffd24a'], img: 'assets/cosmetics3d/icons/hat-halo.png', ar: 1, glb: true }, 'hat-haloblack': { b: [3, -9, 10, 5], c: ['#7c5cff', '#0b0b12'], img: 'assets/cosmetics3d/icons/hat-haloblack.png', ar: 1, glb: true }
   };
   const lt = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = c => Math.round(c + (255 - c) * k); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(f).map(x => x.toString(16).padStart(2, '0')).join(''); };
   const grad = (ctx, x0, y0, x1, y1, c) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); return g; };
@@ -584,15 +584,19 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     const t = {}; for (const id of ids) { const c = shop.catalog.find(x => x.id === id); if (c) t[c.cat] = id; }
     if (t.cape || t.wings) ang3 = 200; // Umhang/Fluegel: mit dem Ruecken zur Kamera anfangen
     if (t.emote) ang3 = 20; // Emote: von vorne
-    tryOn = Object.keys(t).length ? t : null; paint3d(eqView()); tryBar();
-    try { $('#shop3d').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {}
+    tryOn = Object.keys(t).length ? t : null; paint3d(eqView()); tryBar(); stageLight(ids[0]);
+    $$('#p-shop [data-card]').forEach(c => c.classList.toggle('trying', ids.includes(c.dataset.card)));
+    try { $('#shop3d').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
   }
+  const stageLight = id => { const c = (ITEMS[id] || {}).c, st1 = $('.shp'); if (st1) { st1.style.setProperty('--c1', c ? c[0] : 'var(--accent2)'); st1.style.setProperty('--c2', c ? c[1] : 'var(--accent)'); } }; // Bühne leuchtet in den Farben des Items
   function tryBar() {
     let bar = $('#tryBar'); if (!tryOn) { if (bar) bar.remove(); return; }
-    if (!bar) { bar = document.createElement('div'); bar.id = 'tryBar'; bar.className = 'tools trybar'; const box = $('#shopItems'); box.parentNode.insertBefore(bar, box); }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'tryBar'; bar.className = 'tools trybar'; $('#shop3d').insertAdjacentElement('afterend', bar); }
     const nm = id => ((shop.catalog.find(c => c.id === id) || {}).name || id);
-    bar.innerHTML = `<span>👁 ${L('Anprobe')}: <b>${Object.values(tryOn).map(i => escL(nm(i))).join(' · ')}</b></span><button class="btn ghost" id="tryOff">${L('Zurücksetzen')}</button>`;
-    $('#tryOff').onclick = () => { tryOn = null; paint3d(eqView()); tryBar(); };
+    const ids = Object.values(tryOn), act1 = ids.length === 1 && document.querySelector(`#p-shop [data-card="${ids[0]}"] > .btn`);
+    bar.innerHTML = `<span><small class="muted">${L('Anprobe')}</small><b>${ids.map(i => escL(nm(i))).join(' · ')}</b></span>${act1 && !act1.disabled ? `<button class="btn" id="tryGo">${escL(act1.textContent)}</button>` : ''}<button class="btn ghost" id="tryOff">${L('Zurücksetzen')}</button>`;
+    if ($('#tryGo')) $('#tryGo').onclick = () => { act1.click(); tryOn = null; tryBar(); };
+    $('#tryOff').onclick = () => { tryOn = null; paint3d(eqView()); tryBar(); stageLight(); $$('#p-shop .trying').forEach(c => c.classList.remove('trying')); };
   }
   // ---- Phase 3: Effekte-Reiter, Tagesangebote, Pet-Stufen, Färben ----
   const FX_CATS = ['trail', 'winfx', 'foot'];
@@ -623,7 +627,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   function dealsHtml() {
     const r = shop.rotation; if (!r || !r.offers || !r.offers.length) return '';
     const items = r.offers.map(o => shop.catalog.find(c => c.id === o.id)).filter(Boolean); if (!items.length) return '';
-    return `<div class="deals"><div class="dealh"><b>🔥 ${L('Tagesangebote')}</b><small class="muted">${L('Für alle gleich · wechseln in')} <span id="dealCd" data-end="${r.ends}"></span></small></div><div class="row shrow">${items.map(i => window.__shopCard(i, i.cat)).join('')}</div></div>`;
+    return `<div class="deals"><div class="dealh"><b>${L('Tagesangebote')}</b><small class="muted">${L('Für alle gleich · wechseln in')} <span id="dealCd" data-end="${r.ends}"></span></small></div><div class="row shrow">${items.map(i => window.__shopCard(i, i.cat)).join('')}</div></div>`;
   }
   let cdT = 0; function cd() { const e = $('#dealCd'); if (!e) return; const ms = Math.max(0, +e.dataset.end - Date.now()), h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60; e.textContent = `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; if (ms <= 0 && !cd.re) { cd.re = 1; setTimeout(async () => { cd.re = 0; try { shop = await window.cloudy.shopState(); paintShop(); } catch {} }, 4000); } }
   function dyeBox(id) {
@@ -645,6 +649,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     d.querySelector('#dySave').onclick = async () => { const r = await window.cloudy.shopDye({ id, c: val.c, g: val.g }); if (r && r.ok) { if (r.state) shop = r.state; done(); paintShop(); } else d.querySelector('#dyMsg').textContent = L((r && r.error) || 'Fehler'); };
     prev();
   }
+  { const pg = $('#p-shop'), h = pg && pg.querySelector('h2'), c = $('.coin'); if (h && c) { const hd = document.createElement('div'), l = document.createElement('div'), t = c.parentNode; hd.className = 'shhead'; h.before(hd); l.append(h, pg.querySelector('.shintro')); t.classList.add('shacts'); hd.append(l, t); hd.after($('#redeemCard')); const mini = document.createElement('div'); mini.className = 'shmini'; mini.append($('#shopPerf'), $('#shopFriends')); $('.shp').append(mini); } }
   function paintShop() {
     paintCoins(); paintCl(); const box = $('#shopItems'); if (!box || !shop) return; regCustom(); window.__shopAdmin = !!shop.admin; window.shopCatalog = shop.catalog;
     const adm = $('#shopAdmin'); if (adm) adm.style.display = shop.admin ? '' : 'none';
@@ -652,7 +657,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     // ---- Outfits (unter der 3D-Vorschau): anziehen, aktuelles Aussehen speichern, umbenennen, löschen ----
     { const host = $('#shop3d') && $('#shop3d').parentNode; if (host) { let ob = $('#shopOutfits'); if (!ob) { ob = document.createElement('div'); ob.id = 'shopOutfits'; ob.className = 'outfits'; host.appendChild(ob); }
       const of = shop.outfits || [], eqNow = JSON.stringify(['cape', 'hat', 'wings', 'shield', 'pet'].map(k => shop.equip[k] || ''));
-      ob.innerHTML = `<div class="ofh"><b>👕 Outfits</b><small class="muted">${L('Speichern = dein aktuelles Aussehen')}</small></div><div class="ofl">${[0, 1, 2, 3, 4].map(i => { const o = of[i]; const on = o && JSON.stringify(['cape', 'hat', 'wings', 'shield', 'pet'].map(k => o.equip[k] || '')) === eqNow;
+      ob.innerHTML = `<div class="ofh"><b>Outfits</b><small class="muted">${L('Speichern = dein aktuelles Aussehen')}</small></div><div class="ofl">${[0, 1, 2, 3, 4].map(i => { const o = of[i]; const on = o && JSON.stringify(['cape', 'hat', 'wings', 'shield', 'pet'].map(k => o.equip[k] || '')) === eqNow;
         return `<div class="ofc ${o ? '' : 'empty'} ${on ? 'on' : ''}"><span class="ofn" ${o ? `data-ofr="${i}" title="${L('Klicken zum Umbenennen')}"` : ''}>${o ? escL(o.name) : L('Leer')}</span><span class="ofb">${o ? `<button class="btn" data-ofw="${i}">${on ? '✓' : L('Anziehen')}</button>` : ''}<button class="btn ghost" data-ofs="${i}" title="${L('Aktuelles Aussehen hier speichern')}">💾</button>${o ? `<button class="btn ghost" data-ofd="${i}" title="${L('Löschen')}">✕</button>` : ''}</span></div>`; }).join('')}</div>`;
       const after = async r => { await act(Promise.resolve(r || { ok: false })); try { paint3d(eqView()); } catch {} };
       ob.querySelectorAll('[data-ofw]').forEach(b => b.onclick = async () => after(await window.cloudy.outfitWear(+b.dataset.ofw)));
@@ -661,26 +666,33 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
       ob.querySelectorAll('[data-ofr]').forEach(sp => sp.onclick = () => { const i = +sp.dataset.ofr, inp = document.createElement('input'); inp.className = 'field ofi'; inp.maxLength = 24; inp.value = sp.textContent; sp.replaceWith(inp); inp.focus(); inp.select(); let done = false; const fin = async ok => { if (done) return; done = true; if (ok) after(await window.cloudy.outfitRename({ i, name: inp.value })); else paintShop(); }; inp.onkeydown = e => { if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); }; inp.onblur = () => fin(true); });
     } }
     // ---- Navigation: eine Kategorie auf einmal (statt alles untereinander), Suche, Filter ----
-    let nav = $('#shopNav'); if (!nav) { nav = document.createElement('div'); nav.id = 'shopNav'; box.parentNode.insertBefore(nav, box); }
-    const TABS = [['cape', '🧥 ' + L('Umhänge')], ['wings', '🪽 ' + L('Flügel')], ['hat', '🎩 ' + L('Hüte')], ['shield', '🛡 ' + L('Schilde')], ['pet', '🐾 Pets'], ['emote', '💃 Emotes'], ['fx', '✨ ' + L('Effekte')], ['bundles', '🎁 ' + L('Pakete')], ['lim', '⏳ Limited'], ['plus', '✨ Cloudy+'], ['skins', '👤 Skins'], ['quests', '🎯 Quests']].concat(shop.admin ? [['owner', '👑 Owner']] : []);
+    let nav = $('#shopNav'); if (!nav) { nav = document.createElement('div'); nav.id = 'shopNav'; $('.shtop').before(nav); }
+    const TI = {cape:'M7 3h10l3 17c-3-2-5 1-8 1s-5-3-8-1z',wings:'M12 20V9M12 9C9 4 5 3 2 4c0 6 4 10 10 11M12 9c3-5 7-6 10-5 0 6-4 10-10 11',hat:'M3 18c3 2.5 15 2.5 18 0M6 17l2-11h8l2 11',shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',pet:'M12 13c-3 0-5 2.5-5 5 0 3 10 3 10 0 0-2.5-2-5-5-5zM5 9.5h.01M9 6h.01M15 6h.01M19 9.5h.01',emote:'M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 7l7 3 7-4M12 10v5M12 15l-4 6M12 15l5 5',fx:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v4M17 18h4',bundles:'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S9 2.5 7 4.5 12 7 12 7s3-4.5 5-2.5S12 7 12 7',lim:'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9',plus:'M12 5v14M5 12h14',skins:'M8 3h8v6H8zM6 9h12v7h-3v5H9v-5H6z',quests:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 12h.01',owner:'M4 18h16M4 15l-1-9 5 4 4-6 4 6 5-4-1 9z'};
+    const TABS = [['cape', L('Umhänge')], ['wings', L('Flügel')], ['hat', L('Hüte')], ['shield', L('Schilde')], ['pet', 'Pets'], ['emote', 'Emotes'], ['fx', L('Effekte')], ['bundles', L('Pakete')], ['lim', 'Limited'], ['plus', 'Cloudy+'], ['skins', 'Skins'], ['quests', 'Quests']].concat(shop.admin ? [['owner', 'Owner']] : []);
     if (!TABS.some(t => t[0] === shopTab)) shopTab = 'cape';
     const itemTab = ['cape', 'wings', 'hat', 'shield', 'pet', 'emote', 'fx', 'owner'].includes(shopTab), side = ['plus', 'skins', 'quests'].includes(shopTab);
-    nav.innerHTML = `<div class="shnav">${TABS.map(([k, l]) => `<button class="shtab ${k === shopTab ? 'on' : ''}" data-stab="${k}">${l}</button>`).join('')}</div>` +
-      (itemTab ? `<div class="shsub"><div class="seg">${[['all', L('Alle')], ['new', L('Nicht gekauft')], ['own', L('Gekauft')]].map(([k, l]) => `<button class="${shopFilt === k ? 'on' : ''}" data-sf2="${k}">${l}</button>`).join('')}</div><input class="field shq" id="shopQ" placeholder="🔎 ${L('Suchen …')}" value="${escL(shopQ)}" autocomplete="off" spellcheck="false"></div>` : '');
+    nav.innerHTML = `<div class="shnav">${TABS.map(([k, l]) => `<button class="shtab ${k === shopTab ? 'on' : ''}" data-stab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TI[k]}"/></svg><span>${l}</span></button>`).join('')}</div>`; const sub = $('#shopSub') || Object.assign(document.createElement('div'), { id: 'shopSub' }); if (!sub.isConnected) box.before(sub); sub.innerHTML =
+      (itemTab ? `<div class="shsub"><div class="seg">${[['all', L('Alle')], ['new', L('Nicht gekauft')], ['own', L('Gekauft')]].map(([k, l]) => `<button class="${shopFilt === k ? 'on' : ''}" data-sf2="${k}">${l}</button>`).join('')}</div><input class="field shq" id="shopQ" placeholder="${L('Suchen …')}" value="${escL(shopQ)}" autocomplete="off" spellcheck="false"></div>` : '');
     nav.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => { shopTab = b.dataset.stab; try { localStorage.setItem('cloudy.shopTab', shopTab); } catch {} paintShop(); });
-    nav.querySelectorAll('[data-sf2]').forEach(b => b.onclick = () => { shopFilt = b.dataset.sf2; try { localStorage.setItem('cloudy.shopFilt', shopFilt); } catch {} paintShop(); });
-    { const q = nav.querySelector('#shopQ'); if (q) { q.oninput = () => { shopQ = q.value; clearTimeout(q._t); q._t = setTimeout(() => { paintShop(); const n = $('#shopQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 180); }; } }
+    sub.querySelectorAll('[data-sf2]').forEach(b => b.onclick = () => { shopFilt = b.dataset.sf2; try { localStorage.setItem('cloudy.shopFilt', shopFilt); } catch {} paintShop(); });
+    { const q = sub.querySelector('#shopQ'); if (q) { q.oninput = () => { shopQ = q.value; clearTimeout(q._t); q._t = setTimeout(() => { paintShop(); const n = $('#shopQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 180); }; } }
     try { window.shopOpenTab && window.shopOpenTab(side ? shopTab : null); } catch {}
     if (shopFilt !== 'all' && shopFilt !== 'new' && shopFilt !== 'own') shopFilt = 'all';
     const qq = shopQ.trim().toLowerCase();
     const fl = cat => shop.catalog.filter(i => (cat === 'owner' ? i.owner : (cat === 'fx' ? FX_CATS.includes(i.cat) : i.cat === cat) && !i.plus && !i.owner) && (shopFilt === 'all' || (shopFilt === 'own') === shop.owned.includes(i.id)) && (!qq || String(i.name).toLowerCase().includes(qq)));
     const card = (i, cat) => {
       const own = shop.owned.includes(i.id), on = shop.equip[cat] === i.id;
-      return `<div class="glass shi ${on ? 'sel' : ''}"><div class="i3h" data-i3="${i.id}"></div><b ${shop.admin ? `contenteditable="plaintext-only" spellcheck="false" title="Admin: Namen anklicken und ändern" data-rn="${i.id}"` : ''}>${i.name}</b><small>${i.owner ? '👑 Owner' : i.plus ? '✨ ' + L('Mit Cloudy+ inklusive') : i.cat === 'emote' && !i.price ? L('Für alle kostenlos') : shop.admin ? `<span contenteditable="plaintext-only" spellcheck="false" title="Admin: Preis anklicken und ändern (leer = Standardpreis)" data-pr="${i.id}" style="border-bottom:1px dashed currentColor;padding:0 2px">${i.was || i.price}</span> CC · gratis (Admin)` : i.excl && !own ? (i.excl === 'weekly' ? '🏆 ' + L('Belohnung der Wochenaufgabe') : '✨ ' + L('Cloudy+-Monatsitem')) : i.deal && !own ? `<s class="muted">${i.was}</s> <b>${cc(i.price)}</b> <span class="dealtag">−${i.deal}%</span>` : cc(i.price)}</small>${FX_INFO[i.cat] ? `<small class="muted">${L(FX_INFO[i.cat])}</small>` : ''}${i.cat === 'pet' && own ? petLvHtml(i.id) : ''}
-        ${shop.admin && !i.plus && !i.owner ? `<button class="btn ghost ${i.hidden ? 'tagon' : ''}" data-hide="${i.id}|${i.hidden ? 0 : 1}" title="Admin: ${i.hidden ? 'Wieder im Shop anzeigen' : 'Im Shop verstecken (niemand kann es mehr kaufen)'}">${i.hidden ? '🙈 Versteckt – zeigen' : '👁 Verstecken'}</button>` : ''}        ${shop.admin && i.custom ? `<button class="btn ghost" data-ci-del="${i.id}">Löschen</button>` : ''}${own && i.cat === 'emote' ? `<button class="btn ghost" disabled title="${L('Im Spiel B gedrückt halten und das Emote wählen')}">🎮 ${L('Im Spiel: Taste B')}</button><button class="btn ghost" data-try="${i.id}">▶ ${L('Ansehen')}</button>` : own ? `<button class="btn ${on ? 'ghost' : ''}" data-eq="${i.id}" data-cat="${i.cat}">${on ? 'Ablegen' : 'Anlegen'}</button>${i.dye ? `<button class="btn ghost" data-dye="${i.id}">🎨 ${L('Färben')}</button>` : ''}${!shop.admin && !i.custom && !i.plus && !i.owner ? `<button class="btn ghost" data-gift="${i.id}">🎁 Verschenken</button>` : ''}` : i.excl ? `<button class="btn ghost" disabled>${i.excl === 'weekly' ? '🏆 ' + L('Nur als Belohnung') : '✨ ' + L('Nur mit Cloudy+')}</button><button class="btn ghost" data-try="${i.id}">👁 ${L('Anprobieren')}</button>` : i.plus || i.owner ? `<button class="btn ghost" disabled>${i.plus ? '✨ ' + L('Kommt mit Cloudy+') : '👑 Owner'}</button><button class="btn ghost" data-try="${i.id}">👁 ${L('Anprobieren')}</button>` : (canPay(i.price) ? `<button class="btn" data-buy="${i.id}">Kaufen</button>` : `<button class="btn ghost" disabled>${L('Dir fehlen')} ${i.price - shop.coins} CC</button>`) + `<button class="btn ghost" data-try="${i.id}">👁 ${L('Anprobieren')}</button>`}</div>`;
+      const col = (ITEMS[i.id] || {}).c || ['#7fb8ff', '#2a4a8a'], anim = window.Glb3d && Glb3d.isAnimated && Glb3d.isAnimated(i.id);
+      const price = i.owner ? 'Owner' : i.plus ? L('Mit Cloudy+ inklusive') : i.cat === 'emote' && !i.price ? L('Für alle kostenlos') : shop.admin ? `<span contenteditable="plaintext-only" spellcheck="false" title="Admin: Preis anklicken und ändern (leer = Standardpreis)" data-pr="${i.id}" class="admprice">${i.was || i.price}</span> CC · gratis (Admin)` : i.excl && !own ? (i.excl === 'weekly' ? L('Belohnung der Wochenaufgabe') : L('Cloudy+-Monatsitem')) : own ? L('Gekauft') : i.deal ? `<s>${i.was}</s> <b class="pr">${cc(i.price)}</b>` : `<b class="pr">${cc(i.price)}</b>`;
+      const main = own && i.cat === 'emote' ? `<button class="btn ghost" disabled title="${L('Im Spiel B gedrückt halten und das Emote wählen')}">${L('Im Spiel: Taste B')}</button>` : own ? `<button class="btn ${on ? 'ghost' : ''}" data-eq="${i.id}" data-cat="${i.cat}">${on ? 'Ablegen' : 'Anlegen'}</button>` : i.excl ? `<button class="btn ghost" disabled>${i.excl === 'weekly' ? L('Nur als Belohnung') : L('Nur mit Cloudy+')}</button>` : i.plus || i.owner ? `<button class="btn ghost" disabled>${i.plus ? L('Kommt mit Cloudy+') : 'Owner'}</button>` : canPay(i.price) ? `<button class="btn" data-buy="${i.id}">Kaufen</button>` : `<button class="btn ghost" disabled>${L('Dir fehlen')} ${i.price - shop.coins} CC</button>`;
+      const ic = (attr, label, d) => `<button class="shic" ${attr} title="${label}" aria-label="${label}: ${escL(i.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+      const tools = ic(`data-try="${i.id}"`, i.cat === 'emote' ? L('Ansehen') : L('Anprobieren'), 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z') + (own && i.dye ? ic(`data-dye="${i.id}"`, L('Färben'), 'M12 3c4 5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2-6 6-11z') : '') + (own && i.cat !== 'emote' && !shop.admin && !i.custom && !i.plus && !i.owner ? ic(`data-gift="${i.id}"`, L('Verschenken'), 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S9 2.5 7 4.5 12 7 12 7s3-4.5 5-2.5S12 7 12 7') : '');
+      return `<div class="glass shi ${on ? 'sel' : ''} ${own ? 'own' : ''}" data-card="${i.id}" style="--c1:${col[0]};--c2:${col[1]}"><div class="shtags">${i.deal && !own ? `<span class="dealtag">−${i.deal}%</span>` : ''}${on ? `<span class="shtag on">${L('Angelegt')}</span>` : ''}${anim ? `<span class="shtag">${L('Animiert')}</span>` : ''}</div><div class="shtools">${tools}</div><div class="i3h" data-i3="${i.id}"></div>
+        <div class="shinfo"><b ${shop.admin ? `contenteditable="plaintext-only" spellcheck="false" title="Admin: Namen anklicken und ändern" data-rn="${i.id}"` : `title="${escL(i.name)}"`}>${i.name}</b><small>${price}</small>${FX_INFO[i.cat] ? `<small class="muted">${L(FX_INFO[i.cat])}</small>` : ''}${i.cat === 'pet' && own ? petLvHtml(i.id) : ''}</div>${main}
+        ${shop.admin && !i.plus && !i.owner ? `<button class="btn ghost adm ${i.hidden ? 'tagon' : ''}" data-hide="${i.id}|${i.hidden ? 0 : 1}" title="Admin: ${i.hidden ? 'Wieder im Shop anzeigen' : 'Im Shop verstecken (niemand kann es mehr kaufen)'}">${i.hidden ? 'Versteckt – zeigen' : 'Verstecken'}</button>` : ''}${shop.admin && i.custom ? `<button class="btn ghost adm" data-ci-del="${i.id}">Löschen</button>` : ''}</div>`;
     };
     window.__shopCard = card;
-    { let dl = $('#shopDeals'); if (!dl) { dl = document.createElement('div'); dl.id = 'shopDeals'; nav.parentNode.insertBefore(dl, nav); } dl.innerHTML = itemTab || shopTab === 'bundles' ? dealsHtml() : ''; cd(); clearInterval(cdT); if (dl.innerHTML) cdT = setInterval(() => { if (!document.hidden && $('#dealCd')) cd(); else if (!$('#dealCd')) clearInterval(cdT); }, 1000); }
+    { let dl = $('#shopDeals'); if (!dl) { dl = document.createElement('div'); dl.id = 'shopDeals'; sub.before(dl); } dl.innerHTML = itemTab || shopTab === 'bundles' ? dealsHtml() : ''; cd(); clearInterval(cdT); if (dl.innerHTML) cdT = setInterval(() => { if (!document.hidden && $('#dealCd')) cd(); else if (!$('#dealCd')) clearInterval(cdT); }, 1000); }
     if (itemTab) { const L0 = fl(shopTab); box.innerHTML = L0.length ? `<div class="row shrow">${L0.map(i => card(i, i.cat)).join('')}</div>` : `<p class="muted shempty">${qq ? L('Nichts gefunden.') : shopFilt === 'own' ? L('Hier besitzt du noch nichts.') : shopFilt === 'new' ? L('Du hast schon alles aus dieser Kategorie 🎉') : L('Hier gibt es gerade nichts.')}</p>`; }
     else if (shopTab === 'bundles') box.innerHTML = bundlesHtml() || `<p class="muted shempty">${L('Gerade gibt es keine Pakete.')}</p>`;
     else if (shopTab === 'lim') box.innerHTML = limHtml();
@@ -706,6 +718,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     });
     $$('[data-buy]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; const r = await act(window.cloudy.shopBuy(b.dataset.buy)); if (r && r.ok) buySound(); });
     $$('[data-try]').forEach(b => b.onclick = () => startTry([b.dataset.try]));
+    $$('#p-shop [data-card]').forEach(c => c.onclick = e => { if (!e.target.closest('button,[contenteditable]')) startTry([c.dataset.card]); });
     $$('[data-dye]').forEach(b => b.onclick = () => dyeBox(b.dataset.dye));
     $$('[data-eq]').forEach(b => b.onclick = () => equip(b.dataset.cat, shop.equip[b.dataset.cat] === b.dataset.eq ? null : b.dataset.eq));
     if (window.setLang) window.setLang(document.documentElement.lang || 'de');
@@ -734,14 +747,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     buildLog = r.ok ? '' : (r.error + '\n' + (r.log || '')); paintCl();
   }
   window.cloudy.on('clientBuild', d => { if (d.status) buildStatus = d.status; if (d.line) buildLog = d.line; paintCl(); });
-  function buySound() { // sauberer Kauf-Klang: drei weiche Glockentöne + leises Klimpern, komplett synthetisch
-    try {
-      const A = new (window.AudioContext || window.webkitAudioContext)(), t = A.currentTime, out = A.createGain(); out.gain.value = .9; out.connect(A.destination);
-      [[880, 0], [1318.5, .08], [1760, .17]].forEach(([f, d]) => { const o = A.createOscillator(), g = A.createGain(), o2 = A.createOscillator(); o.type = 'sine'; o.frequency.value = f; o2.type = 'triangle'; o2.frequency.value = f * 2; o2.detune.value = 4;
-        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.15, t + d + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d + .5); const g2 = A.createGain(); g2.gain.value = .12; o2.connect(g2).connect(g); o.connect(g).connect(out); o.start(t + d); o2.start(t + d); o.stop(t + d + .55); o2.stop(t + d + .55); });
-      setTimeout(() => { try { A.close(); } catch {} }, 1400);
-    } catch {}
-  }
+  function buySound() { if (window.cloudySnd) window.cloudySnd('buy'); }
   async function act(p) { const r = await p; if (r.state) { shop = r.state; window.shopCatalog = shop.catalog; } $('#shopMsg').textContent = r.ok ? '' : L(r.error); paintShop(); return r; }
   async function equip(cat, id) {
     const r = await act(window.cloudy.shopEquip({ cat, id }));

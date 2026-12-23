@@ -1,5 +1,7 @@
 // Cloudy – zusätzliche englische Texte (werden von i18n.js zu EN dazugemischt). Format: "Deutsch": "English"
 window.CLOUDY_EN_EXTRA = {
+  "Animiert": "Animated", "Angelegt": "Equipped", "Gekauft": "Owned", "Verschenken": "Gift", "Code einlösen": "Redeem code",
+  "Das ganze Fenster wird zum lebenden Himmel, mit Start-Animationen und Flug zwischen den Seiten. Alle Funktionen bleiben gleich. AUS = bisheriges Cloudy-Design.": "The whole window becomes a living sky, with launch animations and flights between pages. All features stay the same. OFF = classic Cloudy design.",
   "Echte Tastenklicks für Knöpfe und Schalter. Wind, Portal und Donner kommen aus deinem installierten Minecraft. Im Spiel bleibt es still.": "Real key clicks for buttons and switches. Wind, portal and thunder come from your installed Minecraft. It stays quiet while you play.",
   "Start-Animation": "Launch animation", "Zufällig": "Random", "Weltall": "Space", "Portal": "Portal", "Gewitter": "Thunderstorm", "Ansehen": "Preview", "Vorschau der Start-Animation": "Launch animation preview", "Blöcke": "blocks",
   "Höhenmesser mit Namen": "Altimeter with names", "Höhenmesser nur mit Symbolen": "Altimeter with icons only",

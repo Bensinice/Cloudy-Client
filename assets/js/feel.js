@@ -35,6 +35,7 @@
     thunder: () => one('thunder', .4, .95),
     ready: () => { one('jump', .34, .72); at(800, () => one('done', .24)); setTimeout(() => stop(1.6), 1100); },
     intro: () => { at(200, () => one('elytra', .3, .8, { loop: 1, in: 2, lp: 3500 })); at(1200, () => one('swoop', .22, .85, { lp: 4000 })); at(3400, () => fade(0, 2.2)); },
+    buy: () => { key(.32, .7); at(90, () => one('done', .26)); },
     error: () => { one('error', .3); key(.3, .6); }
   };
   function snd(k, i) { if (k === 'stop') return stop(.9); if (!on || !vol || (root.classList.contains('gaming') && k !== 'ready')) return; try { SND[k](i); } catch {} }

@@ -97,6 +97,37 @@
     'hat-adhalo': { file: 'admin_halo_hat.glb', kind: 'hat', name: 'Admin-Heiligenschein', view: 'front' },
     'hat-owcrystal': { file: 'owner_crystal_crown_hat.glb', kind: 'hat', name: 'Kristallkrone (animiert)', view: 'front' },
     'cape-g6galaxy': { file: 'spiral_galaxy_cape_animated.glb', kind: 'cape', name: 'Spiralgalaxie-Umhang (animiert)', view: 'back' },
+    // neu modellierte Klassiker (scripts/build-cosmetics.js): gleiche ids wie die alten Quader-Items
+    'cape-cloud': { file: 'sky_voyage_cape.glb', kind: 'cape', name: 'Wolkenflug-Umhang', view: 'back' },
+    'cape-aurora': { file: 'aurora_veil_cape.glb', kind: 'cape', name: 'Polarlicht-Umhang', view: 'back' },
+    'cape-sunset': { file: 'sunset_coast_cape.glb', kind: 'cape', name: 'Küstenabend-Umhang', view: 'back' },
+    'cape-galaxy': { file: 'spiral_arm_cape.glb', kind: 'cape', name: 'Spiralarm-Umhang', view: 'back' },
+    'cape-fire': { file: 'emberheart_cape.glb', kind: 'cape', name: 'Glutherz-Umhang', view: 'back' },
+    'cape-ocean': { file: 'deep_tide_cape.glb', kind: 'cape', name: 'Tiefsee-Umhang', view: 'back' },
+    'cape-sakura': { file: 'blossom_wind_cape.glb', kind: 'cape', name: 'Kirschblüten-Umhang', view: 'back' },
+    'cape-nebula': { file: 'crystal_nebula_cape.glb', kind: 'cape', name: 'Kristallnebel-Umhang', view: 'back' },
+    'cape-emerald': { file: 'emerald_scale_cape.glb', kind: 'cape', name: 'Smaragdschuppen-Umhang', view: 'back' },
+    'cape-royal': { file: 'kings_mantle_cape.glb', kind: 'cape', name: 'Königsmantel', view: 'back' },
+    'hat-wizard': { file: 'starweaver_hat.glb', kind: 'hat', name: 'Sternenweiser-Hut', view: 'front' },
+    'hat-zzv': { file: 'violet_oracle_hat.glb', kind: 'hat', name: 'Violetter Orakelhut', view: 'front' },
+    'hat-zsh': { file: 'shadow_seer_hat.glb', kind: 'hat', name: 'Schattenseher-Hut', view: 'front' },
+    'hat-zif': { file: 'frost_mage_hat.glb', kind: 'hat', name: 'Frostmagier-Hut', view: 'front' },
+    'hat-witch': { file: 'pumpkin_witch_hat.glb', kind: 'hat', name: 'Kürbishexen-Hut', view: 'front' },
+    'hat-santa': { file: 'winter_magic_hat.glb', kind: 'hat', name: 'Winterzauber-Mütze', view: 'front' },
+    'hat-top': { file: 'magician_hat.glb', kind: 'hat', name: 'Magier-Zylinder', view: 'front' },
+    'hat-zzb': { file: 'thunder_hat.glb', kind: 'hat', name: 'Blitz-Zylinder', view: 'front' },
+    'hat-gold': { file: 'clockwork_hat.glb', kind: 'hat', name: 'Uhrwerk-Zylinder', view: 'front' },
+    'hat-crown': { file: 'sun_crown.glb', kind: 'hat', name: 'Sonnenkrone', view: 'front' },
+    'hat-frost': { file: 'ice_spire_crown.glb', kind: 'hat', name: 'Eiszackenkrone', view: 'front' },
+    'hat-party': { file: 'confetti_hat.glb', kind: 'hat', name: 'Konfetti-Hut', view: 'front' },
+    'hat-halo': { file: 'seraph_halo_hat.glb', kind: 'hat', name: 'Seraphim-Heiligenschein', view: 'front' },
+    'hat-haloblack': { file: 'shattered_halo_hat.glb', kind: 'hat', name: 'Zerbrochener Dunkelschein', view: 'front' },
+    'wings-angel': { file: 'archangel_wings.glb', kind: 'wings', name: 'Erzengel-Flügel', view: 'back' },
+    'wings-neon': { file: 'neon_blade_wings.glb', kind: 'wings', name: 'Neonklingen-Flügel', view: 'back' },
+    'wings-fire': { file: 'inferno_plume_wings.glb', kind: 'wings', name: 'Infernoschwingen', view: 'back' },
+    'wings-bat': { file: 'bloodmoon_bat_wings.glb', kind: 'wings', name: 'Blutmond-Schwingen', view: 'back' },
+    'wings-crystal': { file: 'prismatic_crystal_wings.glb', kind: 'wings', name: 'Prismakristall-Flügel', view: 'back' },
+    'wings-shadow': { file: 'phantom_veil_wings.glb', kind: 'wings', name: 'Phantomschleier-Flügel', view: 'back' },
   };
   // Platzierung relativ zum Koerper (Block-Einheiten, Y oben, +Z vorne). Hut am Kopf, Umhang/Fluegel am Koerper (Ursprung = Hals).
   const PLACE = {
@@ -188,6 +219,8 @@
         if (mt === 'shoulder') g.position.set(PLACE.shoulder.pos[0], PLACE.shoulder.pos[1], PLACE.shoulder.pos[2]);
         else if (mt === 'arm_left') { if (parts.armL) { parts.armL.add(g); g.position.set(off[0], off[1], off[2]); } else g.position.set(PLACE.armL[0] + off[0], PLACE.armL[1] + off[1], PLACE.armL[2] + off[2]); } // am Arm-Gelenk: geht bei Emotes mit
         if (parts.tex) { const st = parts.tex.clone(); st.flipY = false; st.needsUpdate = true; m.traverse(o => { if (o.userData && o.userData.cloudySkin) o.traverse(x => { if (x.isMesh) { x.material = x.material.clone(); x.material.map = st; x.material.alphaTest = 0.5; } }); }); } // glTF-UVs: Bild nicht spiegeln
+      }
+      if (k !== 'wings') { // auch Hüte und Umhänge: schwebende, kreisende Teile
         // Bewegung je Teil (cloudyMove) + Pet-Emotes (cloudyEmotes am Wurzelknoten, cloudyEmoteOnly-Effekte) – wie GLB.java. Start über window.cloudyPetEmote(id)
         const L = [], EM = {}, san = n => THREE.PropertyBinding.sanitizeNodeName(n);
         m.traverse(o => { const u = o.userData || {}; if (u.cloudyEmotes) u.cloudyEmotes.forEach(e => { const mv = {}; for (const k in e.moves || {}) mv[san(k)] = e.moves[k]; EM[e.id] = Object.assign({}, e, { moves: mv }); }); if (u.cloudyMove || u.cloudyEmoteOnly) { o.matrixAutoUpdate = false; L.push(o); } });
@@ -230,6 +263,8 @@
     const scene = new THREE.Scene(), pl = buildPlayer(o.skin, o.slim); scene.add(pl.root);
     const cam = new THREE.PerspectiveCamera(30, w / h, 0.1, 50); cam.position.set(0, 1.12, 5.3); cam.lookAt(0, 1.06, 0); // Figur so gross wie in der normalen Vorschau (vorher viel zu weit weg)
     if ((o.equip || {}).pet) { cam.position.set(0.3, 1.2, 6.9); cam.lookAt(0.3, 1.12, 0); } // mit Pet etwas weiter weg, damit es ganz zu sehen ist
+    else if ((o.equip || {}).hat) { cam.position.set(0, 1.28, 6.2); cam.lookAt(0, 1.24, 0); } // hohe Hüte ganz im Bild
+    cam.updateMatrixWorld(); host._feet = (1 - new THREE.Vector3(0, 0, 0).project(cam).y) / 2; // Höhe der Füße im Bild (0 oben, 1 unten), damit die Startseite die Figur aufstellen kann
     let tick = () => {}; try { tick = await dress(pl, o.equip || {}); } catch (e) { console.warn('GLB-Vorschau:', e); }
     let tick2 = () => {}; if (o.extra) try { tick2 = (await o.extra(pl, o.equip || {})) || tick2; } catch (e) { console.warn('Vorschau (Nicht-3D-Items):', e); } // Items ohne .glb (z. B. Heiligenschein) zusaetzlich zeichnen
     if (my !== G.token) return;
@@ -250,9 +285,11 @@
       if (M.kind === 'wings') m.traverse(o => { if (o.name && /wing/i.test(o.name) && o.position.x !== 0) o.rotation.y = o.rotation.y * 0.35; }); // fuer das Bild etwas weiter geoeffnet/flacher
       const box = new THREE.Box3().setFromObject(g), ctr = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), span = Math.max(sz.x, sz.y) * 0.56 + 0.02;
       const cam = new THREE.OrthographicCamera(-span, span, span, -span, 0.01, 50), back = M.view === 'back';
-      cam.position.set(ctr.x + (M.kind === 'hat' ? 0.9 : 0), ctr.y + (M.kind === 'hat' ? 0.45 : 0), ctr.z + (back ? -6 : 6)); cam.lookAt(ctr); if (M.kind === 'hat') cam.position.x = ctr.x + 1.2 * (back ? -1 : 1);
+      cam.position.set(ctr.x + (M.kind === 'hat' ? 0.9 : 0), ctr.y + (M.kind === 'hat' ? 0.45 : 0), ctr.z + (back ? -6 : 6)); cam.lookAt(ctr); if (M.kind === 'hat') { cam.position.x = ctr.x + 1.2 * (back ? -1 : 1); cam.lookAt(ctr); }
       r.render(s, cam); const url = c.toDataURL('image/png'); r.dispose(); return url;
     }).catch(() => ''); icons.set(key, p); return p;
   }
-  window.Glb3d = { MODELS, PLACE, has, usesGlb, mount, iconOf, buildPlayer, dress, load };
+  const CLASSIC = new Set(Object.keys(MODELS).slice(Object.keys(MODELS).indexOf('cape-cloud')));
+  const isAnimated = id => !!MODELS[id] && (/animated/.test(MODELS[id].file) || /animiert/.test(MODELS[id].name) || CLASSIC.has(id));
+  window.Glb3d = { MODELS, isAnimated, PLACE, has, usesGlb, mount, iconOf, buildPlayer, dress, load };
 })();
