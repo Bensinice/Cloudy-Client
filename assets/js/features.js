@@ -423,6 +423,7 @@ function askChoice(q, opts) {
 }
 const fmtLeft = ms => { const m = Math.ceil(ms / 60000); return m >= 1440 ? Math.ceil(m / 1440) + ' d' : m >= 60 ? Math.ceil(m / 60) + ' h' : m + ' min'; };
 async function paintAdmin(on) {
+  if (on && !admTabOn) setTimeout(() => window.dispatchEvent(new Event('cloudy-plus'))); /* Admin erkannt: Cloudy-2.0-Schalter sofort freigeben */
   admTabOn = !!on; { const t = $('#admTab'); if (t) t.style.display = on ? '' : 'none'; } if (!on) setSetTab('gen');
   { const sc = $('#srvCard'); if (sc) sc.style.display = on ? '' : 'none'; } if (!on) return;
   const box = $('#admList'); box.textContent = L('Lade …');
@@ -810,7 +811,9 @@ window.cloudyTags = tags => (tags || []).map(k => { const m = /^clan:([A-Z0-9]{1
   const check = async () => {
     try {
       const r = await window.cloudy.passState();
-      if (r && r.ok) lock(!!r.plus || !!admTabOn);
+      if (!r || !r.ok) return; if (r.plus || admTabOn) return lock(true);
+      const a = await window.cloudy.authState().catch(() => null); // beim Start ist der Admin-Reiter noch nicht da: Rechte direkt erfragen, sonst schaltet sich 2.0 bei Admins selbst ab
+      if (a && a.user) lock(!!a.admin || !!admTabOn);
     } catch {}
   };
   set(isOn());
