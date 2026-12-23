@@ -1,5 +1,14 @@
 [
  {
+  "v": "0.9.143",
+  "date": "2026-12-23",
+  "added": [],
+  "fixed": [
+   "Cloudy 2.0 schaltete sich bei Admins ohne Cloudy+ beim Start selbst wieder aus",
+   "Der Cloudy-2.0-Schalter war bei Admins nach dem Start bis zu zwei Minuten gesperrt"
+  ]
+ },
+ {
   "v": "0.9.142",
   "date": "2026-12-23",
   "added": [

@@ -1,4 +1,8 @@
 {
+  "0.9.143": [
+    "Fixed: Cloudy 2.0 turned itself off at startup for admins without Cloudy+",
+    "Fixed: the Cloudy 2.0 switch stayed locked for admins for up to two minutes after startup"
+  ],
   "0.9.142": [
     "Cloudy 2.0 is all new: the whole window is a living sky and every page has its own altitude (Cloudy+, Settings → Look)",
     "Three launch animations in Cloudy 2.0: space, portal and thunderstorm (selectable, can be turned off)",
