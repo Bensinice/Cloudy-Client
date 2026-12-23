@@ -148,7 +148,7 @@ void main(){
   // Sucht im gezeichneten Schriftzug die breiteste ebene Fläche ganz oben (z. B. das Dach der 1 oder 4): dort steht der Skin. Ergebnis: Mitte und Breite in Textur-Pixeln
   function spot(g, wd) {
     const W = Math.ceil(wd), d = g.getImageData(0, 0, W, 512).data, top = new Int16Array(W).fill(999); for (let x = 0; x < W; x += 2) for (let y0 = 0; y0 < 512; y0 += 2) if (d[(y0 * W + x) * 4 + 3] > 128) { top[x] = top[x + 1] = y0; break; }
-    const min = Math.min(...top); let best = null, from = -1; for (let x = 0; x <= W; x++) { const flat = x < W && top[x] <= min + 8; if (flat && from < 0) from = x; if (!flat && from >= 0) { const w = x - from; if (!best || w > best.w * 1.15) best = { x: from + w / 2, w, y: min }; from = -1; } } return best;
+    const min = Math.min(...top); const flat = []; let from = 0; for (let x = 1; x <= W; x++) { if (x < W && Math.abs(top[x] - top[from]) <= 1) continue; const w = x - from; if (top[from] <= min + 16) flat.push({ x: from + w / 2, w, y: top[from] }); from = x; } const wide = Math.max(...flat.map(f => f.w)); return flat.find(f => f.w > wide * .55); // die erste, die breit genug ist: links, weg von der Sonne
   }
   function layout() {
     const w = innerWidth, hh = innerHeight, narrow = w < 900 || ls('cloudy.layout', '') === 'compact', left = narrow ? 96 : 236, v = intro >= 0 ? 'Cloudy' : String((typeof version !== 'undefined' && version) || 'Cloudy');
@@ -164,7 +164,9 @@ void main(){
 
   // Skin mit den Füßen genau auf die Oberkante der Zahl stellen (Figur und Cosmetics sind unterschiedlich hoch)
   const skin = $('#heroSkin'); let footT = 0;
-  function foot() { clearTimeout(footT); footT = setTimeout(() => { if (!skin || !skin.offsetParent || up) return; root.style.setProperty('--so', '0px'); const cv3 = skin.querySelector('canvas'), cr = cv3 && cv3.getBoundingClientRect(); const b = cr ? cr.top + cr.height * (skin._feet || .93) : [...skin.querySelectorAll('*')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).reduce((a, r) => Math.max(a, r.bottom), 0); if (b) root.style.setProperty('--so', Math.round(parseFloat(root.style.getPropertyValue('--fy')) - b + 2) + 'px'); }, 120); }
+  function foot() { // Fußpunkt der Figur in ihrem 230×330-Kasten: rein relativ gemessen, also unabhängig von Seitenwechsel, Fenstergröße und Animation
+    clearTimeout(footT); footT = setTimeout(() => { if (!skin) return; const st = root.style; if (skin.querySelector('canvas')) { st.setProperty('--ft', (skin._feet || .93) * 330 + 'px'); st.setProperty('--fcx', (skin._cx || .5) * 230 + 'px'); return; }
+      const k = skin.getBoundingClientRect(), b = [...skin.querySelectorAll('*')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).reduce((a, r) => Math.max(a, r.bottom), 0); st.setProperty('--fcx', '115px'); if (k.height && b && !up) st.setProperty('--ft', (b - k.top) / k.height * 330 - 3 + 'px'); }, 60); }
   if (skin) new MutationObserver(foot).observe(skin, { childList: true });
 
   // ---------- Bildschleife ----------
@@ -221,7 +223,7 @@ void main(){
   function fly(first) {
     const i = navs.findIndex(n => n.classList.contains('on')); root.classList.toggle('hzhome', $('#p-home').classList.contains('on')); if (i < 0) return;
     if (!first && i !== level) { root.style.setProperty('--dir', i > level ? 1 : -1); if (window.cloudySnd) window.cloudySnd('wind', Math.abs(i - level)); }
-    level = i; const n = navs[i]; mark.style.transform = altEl.style.transform = `translateY(${n.offsetTop + n.offsetHeight / 2}px)`; if (!ok) alt = ALT[i]; gauge(); wake();
+    level = i; if (root.classList.contains('hzhome')) foot(); const n = navs[i]; mark.style.transform = altEl.style.transform = `translateY(${n.offsetTop + n.offsetHeight / 2}px)`; if (!ok) alt = ALT[i]; gauge(); wake();
   }
   const mo = new MutationObserver(() => fly()); navs.forEach(n => mo.observe(n, { attributes: true, attributeFilter: ['class'] })); mo.observe($('#p-home'), { attributes: true, attributeFilter: ['class'] });
 

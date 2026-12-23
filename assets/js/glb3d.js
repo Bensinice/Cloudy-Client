@@ -264,7 +264,7 @@
     const cam = new THREE.PerspectiveCamera(30, w / h, 0.1, 50); cam.position.set(0, 1.12, 5.3); cam.lookAt(0, 1.06, 0); // Figur so gross wie in der normalen Vorschau (vorher viel zu weit weg)
     if ((o.equip || {}).pet) { cam.position.set(0.3, 1.2, 6.9); cam.lookAt(0.3, 1.12, 0); } // mit Pet etwas weiter weg, damit es ganz zu sehen ist
     else if ((o.equip || {}).hat) { cam.position.set(0, 1.28, 6.2); cam.lookAt(0, 1.24, 0); } // hohe Hüte ganz im Bild
-    cam.updateMatrixWorld(); host._feet = (1 - new THREE.Vector3(0, 0, 0).project(cam).y) / 2; // Höhe der Füße im Bild (0 oben, 1 unten), damit die Startseite die Figur aufstellen kann
+    cam.updateMatrixWorld(); const base0 = new THREE.Vector3(0, 0, 0).project(cam); host._feet = (1 - base0.y) / 2; host._cx = (1 + base0.x) / 2; host.style.setProperty('--floor', host._feet * 100 + '%'); host.style.setProperty('--mid', host._cx * 100 + '%'); // Höhe der Füße im Bild (0 oben, 1 unten), damit die Startseite die Figur aufstellen kann
     let tick = () => {}; try { tick = await dress(pl, o.equip || {}); } catch (e) { console.warn('GLB-Vorschau:', e); }
     let tick2 = () => {}; if (o.extra) try { tick2 = (await o.extra(pl, o.equip || {})) || tick2; } catch (e) { console.warn('Vorschau (Nicht-3D-Items):', e); } // Items ohne .glb (z. B. Heiligenschein) zusaetzlich zeichnen
     if (my !== G.token) return;

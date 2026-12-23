@@ -54,7 +54,7 @@ html[data-sky]:not(#x){
   /* Startseite */
   .hero{position:static;overflow:visible;isolation:auto;min-height:0!important;height:calc(100vh - 78px);margin:0;padding:0;border-radius:0;background:none!important;box-shadow:none!important;display:block}
   #p-home{padding:0 6px 118px;-webkit-mask-image:linear-gradient(#000 calc(100% - 92px),transparent calc(100% - 54px));mask-image:linear-gradient(#000 calc(100% - 92px),transparent calc(100% - 54px))}
-  .hero>div:not(.hzfl){position:static!important}
+  .hero>div:not(.hzfl,#heroSkin){position:static!important}
   .hero .eyebrow,.hero #heroVer,.hclock{display:none!important}
     --hl:32px;.hero h1{position:absolute!important;left:var(--hl);top:62px;font:400 clamp(20px,2.5vw,30px)/1.15 var(--big);letter-spacing:-.05em;max-width:14em;text-shadow:none}
   .hero{--t:calc(62px + clamp(20px,2.5vw,30px)*1.15)}
@@ -82,14 +82,14 @@ html[data-sky]:not(#x){
 
 
   /* Dein Skin steht auf der Zahl */
-  .hero #heroSkin{position:absolute;right:auto;bottom:auto;left:calc(var(--fx) - 204px - 115px);top:calc(var(--ny) - 279px);width:230px;height:330px;opacity:1;transform-origin:50% 279px;transform:scale(var(--sk,.41));z-index:2;translate:0 var(--so,0);transition:opacity .8s}
-  .hero #heroSkin::before{content:"";position:absolute;left:50%;top:calc(279px - var(--so,0px)/var(--sk,.4) - 7px);width:104px;height:15px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--deep) 62%,transparent),transparent)}
+  .hero #heroSkin{position:absolute;right:auto;bottom:auto;left:calc(var(--fx) - 204px - 115px);margin-left:calc(115px - var(--fcx,115px));top:calc(var(--fy) - var(--ft,307px));width:230px;height:330px;opacity:1;transform-origin:var(--fcx,115px) var(--ft,307px);transform:scale(var(--sk,.41));z-index:2;translate:0 0;transition:opacity .8s}
+  .hero #heroSkin::before{content:"";position:absolute;left:var(--fcx,115px);top:calc(var(--ft,307px) - 8px);width:104px;height:15px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--deep) 62%,transparent),transparent)}
   &.hzup .hero #heroSkin::before{opacity:0}
   &.hzup .hero #heroSkin{transition:translate 1.6s cubic-bezier(.6,0,.9,.4),opacity .8s .5s}
   &.hzup .hero #heroSkin{translate:0 -120vh;opacity:0}
 
   /* Wegweiser unten auf der Startseite: Text am Horizont statt Kartenraster */
-  #p-home .qa{position:relative;margin:-46px 0 130px;display:flex;gap:34px;flex-wrap:wrap}
+  #p-home .qa{position:relative;margin:-46px 0 130px;padding-right:250px;display:flex;gap:10px clamp(14px,2.6vw,34px);flex-wrap:wrap}
   #p-home .qa .tile{flex:none;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:6px 0;display:grid;grid-template-columns:auto auto;column-gap:11px;align-items:center;border-radius:4px;animation:none;overflow:visible}
   #p-home .qa .tile::after,#p-home .qa .muted{display:none}
   #p-home .qa .ic{width:22px;height:22px;background:none;box-shadow:none;border-radius:0;color:var(--sun);font-size:19px!important}
@@ -199,8 +199,8 @@ html[data-sky].hzup:not([data-launch=off]) #hz{animation:hzkick .95s .4s linear}
 html[data-sky].hzup:not([data-launch=off]):not(#x) .hero .hzsun{animation:hzpress .9s cubic-bezier(.3,1.5,.5,1)}
 @keyframes hzpress{0%{scale:1}38%{scale:.93}62%{scale:1.05}100%{scale:1}}
 html[data-sky].hzup:not([data-launch=off]):not(#x) .hero #heroSkin{animation:hzleap 2s .05s cubic-bezier(.45,0,.75,.5) forwards;transition:none}
-@keyframes hzleap{0%{translate:0 var(--so,0);scale:1;rotate:0deg}17%{translate:0 var(--so,0);scale:1.12 .8;rotate:0deg}30%{translate:14px calc(var(--so,0px) - 70px);scale:.94 1.1;rotate:8deg}52%{translate:calc((var(--sx) - var(--nx))*.3) calc(var(--so,0px) - 150px);scale:.85;rotate:58deg;opacity:1}
-  92%{opacity:1}100%{translate:calc(var(--sx) - var(--fx)) calc(var(--so,0px) + var(--sy) - var(--ny));scale:.03;rotate:84deg;opacity:0}}
+@keyframes hzleap{0%{translate:0 0;scale:1;rotate:0deg}17%{translate:0 0;scale:1.12 .8;rotate:0deg}30%{translate:14px calc(0px - 70px);scale:.94 1.1;rotate:8deg}52%{translate:calc((var(--sx) - var(--nx))*.3) calc(0px - 150px);scale:.85;rotate:58deg;opacity:1}
+  92%{opacity:1}100%{translate:calc(var(--sx) - var(--fx)) calc(var(--sy) - var(--ny));scale:.03;rotate:84deg;opacity:0}}
 html[data-sky].hzfin:not(#x) :is(.hzfl,.hero .hzsun){opacity:0!important;transition:opacity .5s}
 html:not([data-sky]) .skyonly{display:none}
 html[data-sky]:not(#x) #cdIntro.hzintro{background:none}
