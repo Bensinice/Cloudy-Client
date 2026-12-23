@@ -199,7 +199,7 @@ html[data-sky].hzup:not([data-launch=off]) #hz{animation:hzkick .95s .4s linear}
 html[data-sky].hzup:not([data-launch=off]):not(#x) .hero .hzsun{animation:hzpress .9s cubic-bezier(.3,1.5,.5,1)}
 @keyframes hzpress{0%{scale:1}38%{scale:.93}62%{scale:1.05}100%{scale:1}}
 html[data-sky].hzup:not([data-launch=off]):not(#x) .hero #heroSkin{animation:hzleap 2s .05s cubic-bezier(.45,0,.75,.5) forwards;transition:none}
-@keyframes hzleap{0%{translate:0 0;scale:1;rotate:0deg}17%{translate:0 0;scale:1.12 .8;rotate:0deg}30%{translate:14px calc(0px - 70px);scale:.94 1.1;rotate:8deg}52%{translate:calc((var(--sx) - var(--nx))*.3) calc(0px - 150px);scale:.85;rotate:58deg;opacity:1}
+@keyframes hzleap{0%{opacity:1;translate:0 0;scale:1;rotate:0deg}17%{translate:0 0;scale:1.12 .8;rotate:0deg}30%{translate:14px calc(0px - 70px);scale:.94 1.1;rotate:8deg}52%{translate:calc((var(--sx) - var(--nx))*.3) calc(0px - 150px);scale:.85;rotate:58deg;opacity:1}
   92%{opacity:1}100%{translate:calc(var(--sx) - var(--fx)) calc(var(--sy) - var(--ny));scale:.03;rotate:84deg;opacity:0}}
 html[data-sky].hzfin:not(#x) :is(.hzfl,.hero .hzsun){opacity:0!important;transition:opacity .5s}
 html:not([data-sky]) .skyonly{display:none}
