@@ -1,5 +1,7 @@
 // Cloudy – zusätzliche englische Texte (werden von i18n.js zu EN dazugemischt). Format: "Deutsch": "English"
 window.CLOUDY_EN_EXTRA = {
+  "Cloudy Himmel: das ganze Fenster ist ein lebender Himmel": "Cloudy Sky: the whole window is a living sky",
+  "Licht": "Light", "Uhrzeit": "Time of day", "Morgen": "Morning", "Tag": "Day", "Abend": "Evening", "Nacht": "Night", "Version wechseln": "Change version",
   "Klänge der Oberfläche": "Interface sounds",
   "Weiche Töne für Knöpfe, Schalter und Seiten. Beim Spielstart hebt Cloudy hörbar ab. Im Spiel bleibt es still.": "Soft tones for buttons, switches and pages. When you start the game you can hear Cloudy take off. It stays quiet while you play.",
   "Knopfklänge an": "Button sounds on",

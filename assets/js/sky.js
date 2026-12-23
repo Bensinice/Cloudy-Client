@@ -87,7 +87,7 @@ void main(){
     draw(now); if (!still()) raf = requestAnimationFrame(frame);
   }
   function wake() { if (!raf && visible()) raf = requestAnimationFrame(frame); }
-  function apply() { const a = on && shown && ok; hero.classList.toggle('sky3d', a); if (a) { if (!cv.isConnected) { hero.prepend(scrim); hero.prepend(cv); } colors(); wake(); } else { cv.remove(); scrim.remove(); } }
+  function apply() { const a = on && shown && ok && !root.dataset.sky; /* Cloudy Himmel zeichnet selbst */ hero.classList.toggle('sky3d', a); if (a) { if (!cv.isConnected) { hero.prepend(scrim); hero.prepend(cv); } colors(); wake(); } else { cv.remove(); scrim.remove(); } }
 
   // ---- Abflug: solange Minecraft lädt, zeigt das Banner den Stand aus der Spielen-Leiste groß an ----
   const fl = document.createElement('div'); fl.className = 'flight'; fl.innerHTML = '<b></b><div class="fbar"><i></i></div><small></small>'; hero.appendChild(fl);

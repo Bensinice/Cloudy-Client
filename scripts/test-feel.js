@@ -6,7 +6,7 @@ const s = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split
 s.listen(0, async () => {
   const b = await chromium.launch({ args: ['--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1040, height: 700 } })).newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack)));
   await p.addInitScript(() => {
-    localStorage.setItem('version', '"1.21.4"'); window.__osc = 0; window.__launch = 0; window.__cb = {};
+    localStorage.setItem('version', '"1.21.4"'); localStorage.setItem('cloudy.skyui', '0'); window.__osc = 0; window.__launch = 0; window.__cb = {};
     const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { window.__osc++; return o.call(this); };
     const tgt = { gate: async () => ({ ok: true }), libList: async () => [], versions: async () => [{ id: '1.21.4', type: 'release', releaseTime: '2024-12-03' }], accountGet: async () => ({ ms: false }), on: (k, f) => { (window.__cb[k] = window.__cb[k] || []).push(f); }, launch: () => { window.__launch++; return new Promise((a, rej) => { window.__rej = rej; }); } };
     window.cloudy = new Proxy(tgt, { get: (t, k) => k in t ? t[k] : k === 'then' ? undefined : async () => null });

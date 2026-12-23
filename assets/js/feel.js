@@ -21,8 +21,10 @@
     ready: t => { [659.25, 987.77, 1318.5].forEach((f, i) => bell(f, t + i * .09, .15, .9)); },
     error: t => { tone(233, t, .22, .3, 196, 'triangle'); tone(185, t + .14, .34, .28, 147, 'triangle'); }
   };
+  SND.wind = (t, i) => { const l = .7 + Math.min(i, 6) * .12; air(t, l, .3, 260, 900 + i * 180); air(t + l * .35, l, .18, 1100, 320); };
   function snd(k, i) { if (!on || !vol || root.classList.contains('gaming')) return; try { SND[k](ctx(), i); } catch {} }
 
+  window.cloudySnd = snd;
   const nav = () => [...document.querySelectorAll('.nav')];
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button,.tile,.srv.clk,[role=button]'); if (!b || b.disabled || b.id === 'play' || b.id === 'heroPlay') return;
@@ -43,7 +45,7 @@
   // ---- Markierung gleitet zum neuen Eintrag, statt zu springen (klappt in jedem Layout, weil sie das Aussehen des Eintrags übernimmt) ----
   const side = $('.side'), calm = matchMedia('(prefers-reduced-motion: reduce)'); let cur = $('.nav.on'), ghost = null;
   function glide() {
-    const n = $('.nav.on'); if (!n || n === cur) return; const old = cur; cur = n; if (!old || calm.matches || root.classList.contains('perf')) return;
+    const n = $('.nav.on'); if (!n || n === cur) return; const old = cur; cur = n; if (!old || root.dataset.sky || calm.matches || root.classList.contains('perf')) return;
     if (ghost) ghost.finish();
     const s = side.getBoundingClientRect(), a = old.getBoundingClientRect(), b = n.getBoundingClientRect(), g = document.createElement('i'); n.style.transition = 'none'; const c = getComputedStyle(n); if (!a.width || !b.width) { n.style.transition = ''; return; }
     g.className = 'navglide'; g.style.cssText = `left:${b.left - s.left + side.scrollLeft - side.clientLeft}px;top:${b.top - s.top + side.scrollTop - side.clientTop}px;width:${b.width}px;height:${b.height}px;border-radius:${c.borderRadius};background:${c.background};box-shadow:${c.boxShadow}`;
