@@ -10,13 +10,14 @@
     if (q('#cdIntro')) return Promise.resolve();
     return new Promise(res => {
       const el = document.createElement('div'); el.id = 'cdIntro';
-      el.innerHTML = '<div class="ci-blob b1"></div><div class="ci-blob b2"></div><div class="ci-box"><svg width="84" height="84" viewBox="0 0 32 32"><path d="M9 24a6 6 0 0 1-.6-12A8 8 0 0 1 24 10a7 7 0 0 1-1 14z" fill="currentColor"/></svg><div class="ci-word">' + [...'Cloudy'].map((c, i) => '<span style="animation-delay:' + (0.55 + i * 0.07) + 's">' + c + '</span>').join('') + '</div><div class="ci-bar"><i></i></div></div><button class="ci-skip">Überspringen</button>';
+      el.innerHTML = '<div class="ci-blob b1"></div><div class="ci-blob b2"></div><div class="ci-box"><svg width="84" height="84" viewBox="0 0 32 32"><path class="cl" d="M24.5 25.200H10.200a6.3 6.3 0 0 1-1-12.500A8.7 8.7 0 0 1 25 10.3" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/><circle class="cs" cx="23.6" cy="17.8" r="3.5" fill="var(--sun,#ffb27a)"/></svg><div class="ci-word">' + [...'Cloudy'].map((c, i) => '<span style="animation-delay:' + (0.55 + i * 0.07) + 's">' + c + '</span>').join('') + '</div><div class="ci-bar"><i></i></div></div><button class="ci-skip">Überspringen</button>';
       const sk = document.createElement('div'); sk.className = 'ci-skip'; sk.innerHTML = '<button type="button" data-k="1">' + (window.t ? window.t('Überspringen') : 'Überspringen') + '</button><button type="button" data-k="2">' + (window.t ? window.t('Nicht mehr zeigen') : 'Nicht mehr zeigen') + '</button>'; el.appendChild(sk);
-      document.body.appendChild(el);
+      const sky = window.cloudySkyIntro && window.cloudySkyIntro.ok() ? window.cloudySkyIntro : null; if (sky) { el.classList.add('hzintro'); el.querySelectorAll('.ci-blob,.ci-box').forEach(x => x.remove()); }
+      document.body.appendChild(el); if (sky) sky.start();
       let done = false;
-      const end = () => { if (done) return; done = true; el.classList.add('out'); document.removeEventListener('keydown', key); setTimeout(() => { el.remove(); res(); }, 420); };
+      const end = () => { if (done) return; done = true; el.classList.add('out'); if (sky) sky.end(); document.removeEventListener('keydown', key); setTimeout(() => { el.remove(); res(); }, 420); };
       const key = e => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') end(); };
-      document.addEventListener('keydown', key); el.onclick = e => { const k = e.target.closest && e.target.closest('[data-k]'); if (k && k.dataset.k === '2') { set('introOn', false); const cb = q('#introOn'); if (cb) cb.checked = true; } end(); }; setTimeout(end, 2300);
+      document.addEventListener('keydown', key); el.onclick = e => { const k = e.target.closest && e.target.closest('[data-k]'); if (k && k.dataset.k === '2') { set('introOn', false); const cb = q('#introOn'); if (cb) cb.checked = true; } end(); }; setTimeout(end, sky ? 6200 : 2300);
     });
   }
 

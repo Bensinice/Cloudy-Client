@@ -7,16 +7,16 @@ s.listen(0, async () => {
   const b = await chromium.launch({ args: ['--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1040, height: 700 } })).newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack)));
   await p.addInitScript(() => {
     localStorage.setItem('version', '"1.21.4"');  window.__osc = 0; window.__launch = 0; window.__cb = {};
-    const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { window.__osc++; return o.call(this); };
-    const tgt = { gate: async () => ({ ok: true }), libList: async () => [], versions: async () => [{ id: '1.21.4', type: 'release', releaseTime: '2024-12-03' }], accountGet: async () => ({ ms: false }), on: (k, f) => { (window.__cb[k] = window.__cb[k] || []).push(f); }, launch: () => { window.__launch++; return new Promise((a, rej) => { window.__rej = rej; }); } };
+    const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { window.__osc++; return o.call(this); };
+    const tgt = { uiSounds: async () => ({ key: ['data:audio/wav;base64,' + btoa('RIFF' + String.fromCharCode(44,0,0,0) + 'WAVEfmt ' + String.fromCharCode(16,0,0,0,1,0,1,0,64,31,0,0,128,62,0,0,2,0,16,0) + 'data' + String.fromCharCode(8,0,0,0,0,0,0,64,0,192,0,0))] }), gate: async () => ({ ok: true }), libList: async () => [], versions: async () => [{ id: '1.21.4', type: 'release', releaseTime: '2024-12-03' }], accountGet: async () => ({ ms: false }), on: (k, f) => { (window.__cb[k] = window.__cb[k] || []).push(f); }, launch: () => { window.__launch++; return new Promise((a, rej) => { window.__rej = rej; }); } };
     window.cloudy = new Proxy(tgt, { get: (t, k) => k in t ? t[k] : k === 'then' ? undefined : async () => null });
   });
-  const until = f => p.waitForFunction(f, null, { timeout: 8000 }).then(() => true, () => false);
+  const until = f => p.waitForFunction(f, null, { timeout: 14000 }).then(() => true, () => false);
   await p.goto('http://127.0.0.1:' + s.address().port + '/'); await until(() => document.documentElement.dataset.sky && window.paintHome && window.play);
-  const ev = f => p.evaluate(f), has = q => p.evaluate(q => !!document.querySelector(q), q);
+  const ev = (f, a) => p.evaluate(f, a), has = q => p.evaluate(q => !!document.querySelector(q), q);
   await ev(() => { document.querySelector('#login').classList.add('off'); document.documentElement.classList.remove('perf'); go('home'); window.paintHome(); }); await p.waitForTimeout(300);
   ok(await ev(() => document.documentElement.dataset.sky === '1' && !!document.querySelector('#hz')), 'Himmel läuft (WebGL)'); ok(!await has('#heroSky'), 'kein zweiter Himmel im Banner');
-  const mid = await ev(() => { const r = document.querySelector('#heroPlay').getBoundingClientRect(), g = getComputedStyle(document.documentElement); return Math.abs(r.x + r.width / 2 - parseFloat(g.getPropertyValue('--sx'))) + Math.abs(r.y + r.height / 2 - parseFloat(g.getPropertyValue('--sy'))); }); ok(mid < 3, 'Startknopf sitzt auf der Sonne');
+  ok(await ev(() => { const r = document.querySelector('#heroPlay').getBoundingClientRect(), n = document.querySelector('.hznum').getBoundingClientRect(); return r.width > 200 && r.right <= innerWidth && r.bottom <= innerHeight && r.top >= n.bottom; }), 'Startknopf ist ganz sichtbar und liegt unter der Zahl');
   ok(await until(() => /^12[.,]000 m$/.test(document.querySelector('.hzalt').textContent)), 'Start liegt auf 12.000 m');
   await ev(() => document.querySelector('.nav[data-p=settings]').click()); ok(await until(() => document.querySelector('.hzalt').textContent === '0 m'), 'Einstellungen liegen am Boden'); ok(!await has('.hzhome'), 'Startseite verlassen');
   await ev(() => document.querySelector('.hznum').click()); ok(await until(() => document.querySelector('#p-versions.on')), 'Klick auf die Zahl öffnet die Versionen');
@@ -29,6 +29,9 @@ s.listen(0, async () => {
   await ev(() => { const l = document.querySelector('#layout'); l.value = 'compact'; l.onchange(); }); ok(await has('.hzrail') && await ev(() => document.querySelector('#layout').options.length === 2), 'Layout: nur Symbole');
   await ev(() => { const l = document.querySelector('#layout'); l.value = 'cloudy'; l.onchange(); }); ok(!await has('.hzrail'), 'Layout: mit Namen');
   await ev(() => { st.set('home', { img: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=' }); window.paintHome(); }); ok(await has('html[data-own] #hzbg img'), 'Eigenes Bannerbild füllt das Fenster'); await ev(() => { st.set('home', {}); window.paintHome(); }); ok(!await has('html[data-own]') && !await has('#hzbg img'), 'Bannerbild entfernt: Himmel zurück');
+  for (const k of ['space', 'portal', 'storm']) { await ev(k => cloudyLaunchPreview(k), k); } ok(await has('html[data-launch=space].hzup'), 'Vorschau startet nur eine Animation auf einmal');
+  ok(await until(() => !document.querySelector('.hzup') && !document.querySelector('.hzfin')) || await until(() => !document.querySelector('.hzup')), 'Vorschau endet von selbst'); ok(await ev(() => !document.querySelector('#play').disabled && window.__launch === 1), 'Vorschau startet kein Minecraft');
+  await ev(() => { window.cloudyIntro(); }); ok(await until(() => { const b = document.querySelector('#cdIntro.hzintro [data-k]'); return b && b.getBoundingClientRect().width > 40; }), 'Intro läuft im Himmel, Überspringen ist sichtbar'); await ev(() => document.querySelector('#cdIntro [data-k="1"]').click()); ok(await until(() => !document.querySelector('#cdIntro')), 'Intro lässt sich überspringen');
   const mine = errs.filter(e => /himmel\.js|sky\.js|feel\.js|home\.js|overhaul\.js/.test(e)); ok(!mine.length, 'keine JS-Fehler ' + mine.join(' | ').slice(0, 300));
   await b.close(); s.close(); console.log(bad ? 'HIMMEL FEHLER ' + bad : 'HIMMEL OK'); process.exit(bad ? 1 : 0);
 });

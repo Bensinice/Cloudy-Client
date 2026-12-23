@@ -1,28 +1,44 @@
-// Cloudy – Klang und Gefühl der Oberfläche: weiche Knopfklänge (live erzeugt, keine Dateien), gleitende Markierung in der Navigation, Lichtpunkt unter der Maus
+// Cloudy – Klang und Gefühl der Oberfläche: Knopfklänge aus echten Aufnahmen, gleitende Markierung in der Navigation, Lichtpunkt unter der Maus
 (function () {
   const root = document.documentElement, $ = s => document.querySelector(s);
   let on = true, vol = .4; try { on = localStorage.getItem('cloudy.uiSnd') !== '0'; vol = +(localStorage.getItem('cloudy.uiVol') ?? .4); } catch {}
-  let ac = null, out = null, idle = 0;
+  // Nur echte Aufnahmen: Tasten aus dem mitgelieferten NK-Cream-Paket und Klänge aus deinem installierten Minecraft (werden dort nur gelesen, nicht mitgeliefert).
+  // Jede Aufnahme wird auf gleiche Spitzenlautstärke gebracht, sonst wäre der Donner zehnmal lauter als ein Klick.
+  let ac = null, out = null, raw = null, idle = 0; const buf = {}, live = new Set(), later = [], rnd = l => l[Math.random() * l.length | 0];
+  const load = () => raw || (raw = Promise.resolve().then(() => window.cloudy.uiSounds()).then(r => r || {}).catch(() => ({})));
   function ctx() {
-    if (!ac) { ac = new AudioContext(); out = ac.createGain(); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; out.connect(lp).connect(ac.destination); }
-    if (ac.state === 'suspended') ac.resume(); clearTimeout(idle); idle = setTimeout(() => ac.suspend(), 4000); // Tongerät wieder freigeben
-    out.gain.value = vol; return ac.currentTime + .005;
+    if (!ac) { ac = new AudioContext(); out = ac.createGain(); const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume(); clearTimeout(idle); idle = setTimeout(function rest() { if (live.size) idle = setTimeout(rest, 4000); else ac.suspend(); }, 9000); out.gain.value = vol * 1.6; return ac; // Tongerät nach kurzer Ruhe wieder freigeben
   }
-  function tone(f, t, len, g, to = f, type = 'sine') { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .004); a.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(a).connect(out); o.start(t); o.stop(t + len + .02); }
-  function air(t, len, g, f0, f1) { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const bp = ac.createBiquadFilter(), a = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = .8; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + len); a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(g, t + len * .35); a.gain.exponentialRampToValueAtTime(.0001, t + len); n.connect(bp).connect(a).connect(out); n.start(t); }
-  const bell = (f, t, g, len = .5) => { tone(f, t, len, g); tone(f * 2.01, t, len * .5, g * .28); };
-  const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5]; // jede Seite hat ihren eigenen Ton, alle passen zusammen
+  const get = n => buf[n] || (buf[n] = load().then(r => Promise.all((r[n] || []).map(async u => { const b = await ac.decodeAudioData(Uint8Array.from(atob(u.split(',')[1]), c => c.charCodeAt(0)).buffer), d = b.getChannelData(0); let p = .01; for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i])); return { b, k: 1 / p }; }))).catch(() => []));
+  let run = 0; // Zähler: ein Klang, der noch lädt, darf nach „Stopp“ nicht mehr losgehen
+  async function one(n, g, rate = 1, o = {}) {
+    const c = ctx(), r = run, l = await get(n); if (!l.length || (o.loop && r !== run)) return; const x = rnd(l), s = c.createBufferSource(), a = c.createGain(), lp = c.createBiquadFilter();
+    s.buffer = x.b; s.loop = !!o.loop; s.playbackRate.value = rate * (o.loop ? 1 : .96 + Math.random() * .08); lp.type = 'lowpass'; lp.frequency.value = o.lp || 18000; a.gain.value = o.in ? 0 : g * x.k; if (o.in) a.gain.setTargetAtTime(g * x.k, c.currentTime, o.in / 3); s.connect(lp).connect(a).connect(out); s.start();
+    const v = { s, a }; if (o.loop || x.b.duration > 3) live.add(v); s.onended = () => live.delete(v);
+  }
+  const key = (g, rate) => one('key', g, rate, { lp: 5200 }), at = (ms, f) => later.push(setTimeout(f, ms));
+  const fade = (k, sec) => live.forEach(v => { const t = ac.currentTime; v.a.gain.cancelScheduledValues(t); v.a.gain.setTargetAtTime(v.a.gain.value * k, t, sec / 3); if (!k) { try { v.s.stop(t + sec * 1.6); } catch {} } });
+  const stop = sec => { run++; later.splice(0).forEach(clearTimeout); if (ac) fade(0, sec); };
   const SND = {
-    tap: t => { tone(430, t, .07, .32, 210); air(t, .035, .1, 2600, 1400); },
-    nav: (t, i) => { tone(300, t, .05, .16, 200); bell(PENTA[i % PENTA.length], t + .015, .17, .42); },
-    on: t => { bell(587.33, t, .16, .16); bell(880, t + .07, .2, .34); },
-    off: t => { bell(783.99, t, .14, .14); bell(523.25, t + .07, .15, .26); },
-    launch: t => { air(t, 1.7, .5, 220, 3400); [261.63, 392, 523.25, 659.25, 987.77].forEach((f, i) => bell(f, t + .06 + i * .085, .17, 1.5)); tone(65.4, t, 1.3, .4, 130.8); },
-    ready: t => { [659.25, 987.77, 1318.5].forEach((f, i) => bell(f, t + i * .09, .15, .9)); },
-    error: t => { tone(233, t, .22, .3, 196, 'triangle'); tone(185, t + .14, .34, .28, 147, 'triangle'); }
+    tap: () => key(.3, .92),
+    nav: () => key(.34, .78),
+    on: () => key(.3, 1.14),
+    off: () => key(.28, .76),
+    wind: i => one('flap', .16 + Math.min(i, 6) * .025, .8, { lp: 2600 }),
+    launch: k => {
+      stop(.3); if (k === 'off') { key(.4, .7); return; } one('burst', .34, .8);
+      if (k === 'portal') { at(250, () => one('portal', .3)); at(2300, () => one('travel', .2, 1, { loop: 1, in: 1.6 })); }
+      else if (k === 'storm') { at(300, () => one('jump', .3, .8)); at(500, () => { one('rain', .3, 1, { loop: 1, in: 1.8 }); one('elytra', .22, .8, { loop: 1, in: 1.8 }); }); }
+      else { at(300, () => one('rocket', .4, .9)); at(420, () => one('elytra', .42, 1, { loop: 1, in: 1.4 })); at(7000, () => fade(.35, 3)); }
+    },
+    thunder: () => one('thunder', .4, .95),
+    ready: () => { one('jump', .34, .72); at(800, () => one('done', .24)); setTimeout(() => stop(1.6), 1100); },
+    intro: () => { at(200, () => one('elytra', .3, .8, { loop: 1, in: 2, lp: 3500 })); at(1200, () => one('swoop', .22, .85, { lp: 4000 })); at(3400, () => fade(0, 2.2)); },
+    error: () => { one('error', .3); key(.3, .6); }
   };
-  SND.wind = (t, i) => { const l = .7 + Math.min(i, 6) * .12; air(t, l, .3, 260, 900 + i * 180); air(t + l * .35, l, .18, 1100, 320); };
-  function snd(k, i) { if (!on || !vol || root.classList.contains('gaming')) return; try { SND[k](ctx(), i); } catch {} }
+  function snd(k, i) { if (k === 'stop') return stop(.9); if (!on || !vol || (root.classList.contains('gaming') && k !== 'ready')) return; try { SND[k](i); } catch {} }
+  document.addEventListener('pointerdown', () => { ctx(); Object.keys(buf).length || ['key', 'flap', 'burst'].forEach(get); }, { once: true, capture: true }); // vorladen, damit der erste Klick sofort klingt
 
   window.cloudySnd = snd;
   const nav = () => [...document.querySelectorAll('.nav')];
@@ -31,15 +47,15 @@
     if (b.classList.contains('nav')) snd('nav', nav().indexOf(b)); else if (!(window.cloudyMouseSound && window.cloudyMouseSound())) snd('tap'); // Creamkeys-Mausklang aktiv: nicht doppelt klicken
   }, true);
   document.addEventListener('change', e => { if (e.isTrusted && e.target.type === 'checkbox') snd(e.target.checked ? 'on' : 'off'); }, true);
-  const play = $('#play'); if (play) new MutationObserver(() => { if (play.disabled) snd('launch'); }).observe(play, { attributes: true, attributeFilter: ['disabled'] });
-  window.cloudy.on('gameStart', () => snd('ready')); window.cloudy.on('closed', r => { if (r && r.code && Date.now() - (window.__cancelAt || 0) > 10000) setTimeout(() => snd('error'), 50); });
+  const play = $('#play'); if (play) new MutationObserver(() => { if (play.disabled && !root.dataset.sky) snd('launch', 'space'); /* Cloudy Himmel ruft selbst, je nach Animation */ }).observe(play, { attributes: true, attributeFilter: ['disabled'] });
+  window.cloudy.on('gameStart', () => { if (!root.dataset.sky) snd('ready'); }); window.cloudy.on('closed', r => { if (r && r.code && Date.now() - (window.__cancelAt || 0) > 10000) setTimeout(() => snd('error'), 50); });
 
   // Einstellungen → Sound & Musik
   const cb = $('#uiSndOn'), vr = $('#uiSndVol'), save = () => { try { localStorage.setItem('cloudy.uiSnd', on ? '1' : '0'); localStorage.setItem('cloudy.uiVol', vol); } catch {} };
   if (cb && vr) {
     cb.checked = on; vr.value = Math.round(vol * 100); cb.addEventListener('change', () => { on = cb.checked; save(); if (on) snd('on'); });
     vr.onchange = () => { vol = vr.value / 100; save(); snd('tap'); };
-    document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); snd(b.dataset.snd, 4); }));
+    document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); snd(b.dataset.snd, b.dataset.snd === 'launch' ? 'space' : 4); if (b.dataset.snd === 'launch') setTimeout(() => snd('stop'), 4500); }));
   }
 
   // ---- Markierung gleitet zum neuen Eintrag, statt zu springen (klappt in jedem Layout, weil sie das Aussehen des Eintrags übernimmt) ----

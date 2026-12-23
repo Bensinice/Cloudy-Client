@@ -401,12 +401,12 @@
   function themedIcon() {
     try {
       if (!window.cloudy.setAppIcon) return;
-      const cs = getComputedStyle(document.documentElement), rgb = v => { const t = document.createElement('i'); t.style.color = v; document.body.appendChild(t); const o = getComputedStyle(t).color; t.remove(); return o; }, c1 = rgb((cs.getPropertyValue('--accent') || '').trim() || '#5aa2f5'), c2 = rgb((cs.getPropertyValue('--accent2') || '').trim() || c1);
+      const cs = getComputedStyle(document.documentElement), rgb = v => { const t = document.createElement('i'); t.style.color = v; document.body.appendChild(t); const o = getComputedStyle(t).color; t.remove(); return o; }, c1 = rgb((cs.getPropertyValue('--icon1') || cs.getPropertyValue('--accent') || '').trim() || '#5aa2f5'), c2 = rgb((cs.getPropertyValue('--icon2') || cs.getPropertyValue('--accent2') || '').trim() || c1);
       if (c1 + c2 === iconKey) return; iconKey = c1 + c2;
       const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
       const r = 56, x = 8, y = 8, w = 240; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + w, r); g.arcTo(x + w, y + w, x, y + w, r); g.arcTo(x, y + w, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
       const gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fill();
-      g.save(); g.translate(48, 56); g.scale(5, 5); g.fillStyle = '#fff'; g.fill(new Path2D('M9 24a6 6 0 0 1-.6-12A8 8 0 0 1 24 10a7 7 0 0 1-1 14z')); g.restore();
+      g.save(); g.translate(35, 28); g.scale(5.9, 5.9); g.strokeStyle = '#fff'; g.lineWidth = 4.6; g.lineCap = 'round'; g.stroke(new Path2D('M24.5 25.200H10.200a6.3 6.3 0 0 1-1-12.500A8.7 8.7 0 0 1 25 10.3')); g.fillStyle = '#fff1c9'; g.beginPath(); g.arc(23.6, 17.8, 3.5, 0, 7); g.fill(); g.restore();
       window.cloudy.setAppIcon(cv.toDataURL('image/png'));
     } catch {}
   }

@@ -7,8 +7,8 @@ s.listen(0, async () => {
   const b = await chromium.launch({ args: ['--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1040, height: 700 } })).newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack)));
   await p.addInitScript(() => {
     localStorage.setItem('version', '"1.21.4"'); localStorage.setItem('cloudy.skyui', '0'); window.__osc = 0; window.__launch = 0; window.__cb = {};
-    const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { window.__osc++; return o.call(this); };
-    const tgt = { gate: async () => ({ ok: true }), libList: async () => [], versions: async () => [{ id: '1.21.4', type: 'release', releaseTime: '2024-12-03' }], accountGet: async () => ({ ms: false }), on: (k, f) => { (window.__cb[k] = window.__cb[k] || []).push(f); }, launch: () => { window.__launch++; return new Promise((a, rej) => { window.__rej = rej; }); } };
+    const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { window.__osc++; return o.call(this); };
+    const tgt = { uiSounds: async () => ({ key: ['data:audio/wav;base64,' + btoa('RIFF' + String.fromCharCode(44,0,0,0) + 'WAVEfmt ' + String.fromCharCode(16,0,0,0,1,0,1,0,64,31,0,0,128,62,0,0,2,0,16,0) + 'data' + String.fromCharCode(8,0,0,0,0,0,0,64,0,192,0,0))] }), gate: async () => ({ ok: true }), libList: async () => [], versions: async () => [{ id: '1.21.4', type: 'release', releaseTime: '2024-12-03' }], accountGet: async () => ({ ms: false }), on: (k, f) => { (window.__cb[k] = window.__cb[k] || []).push(f); }, launch: () => { window.__launch++; return new Promise((a, rej) => { window.__rej = rej; }); } };
     window.cloudy = new Proxy(tgt, { get: (t, k) => k in t ? t[k] : k === 'then' ? undefined : async () => null });
   });
   const until = f => p.waitForFunction(f, null, { timeout: 8000 }).then(() => true, () => false);
@@ -20,7 +20,7 @@ s.listen(0, async () => {
   await ev(() => { const c = document.querySelector('#skyOn'); c.checked = true; c.onchange(); }); ok(await has('#heroSky'), 'Schalter an: Himmel ist wieder da');
   await ev(() => cloudySky(false)); ok(!await has('#heroSky'), 'Eigenes Bannerbild verdrängt den Himmel'); await ev(() => cloudySky(true));
 
-  let n = await ev(() => window.__osc); const gl = await ev(async () => { document.querySelector('.nav[data-p=mods]').click(); await 0; await 0; return !!document.querySelector('.navglide'); }); ok(await ev(() => window.__osc) > n, 'Navigation klingt');
+  let n = await ev(() => window.__osc); const gl = await ev(async () => { document.documentElement.classList.remove('perf'); /* unter Last schaltet der Launcher selbst in den Sparmodus */ document.querySelector('.nav[data-p=mods]').click(); await 0; await 0; return !!document.querySelector('.navglide'); }); ok(await until(() => window.__osc > 0), 'Navigation klingt');
   ok(gl, 'Markierung gleitet'); ok(await until(() => !document.querySelector('.navglide,.gliding')), 'Gleit-Element wird aufgeräumt');
   await ev(() => { const c = document.querySelector('#uiSndOn'); c.checked = false; c.dispatchEvent(new Event('change')); }); n = await ev(() => window.__osc); await ev(() => document.querySelector('.nav[data-p=home]').click()); ok(await ev(() => window.__osc) === n, 'Klänge aus: still');
 

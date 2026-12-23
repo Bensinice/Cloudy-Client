@@ -33,7 +33,7 @@
   const clock = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'evening'; };
   let mode = ls('cloudy.light', 'auto'); const lightKey = () => (LIGHT[mode] ? mode : clock());
   let L = palette(LIGHT[lightKey()]); const cur = { ...L };
-  function light() { L = palette(LIGHT[lightKey()]); root.dataset.light = lightKey(); const hex = c => 'rgb(' + c.map(v => Math.round(v * 255)) + ')'; for (const [k, v] of [['--sun', L.sun], ['--deep', L.deep]]) L.deep ? root.style.setProperty(k, hex(v)) : root.style.removeProperty(k); const b = $('#themeBtn'); if (b) b.title = T('Licht') + ': ' + (LIGHT[mode] ? T(L.n) : T('Uhrzeit')); wake(); }
+  function light() { L = palette(LIGHT[lightKey()]); root.dataset.light = lightKey(); { const i = palette(LIGHT.evening), q = c => 'rgb(' + c.map(v => Math.round(v * 255)) + ')'; root.style.setProperty('--icon1', q(i.mid.map((v, k) => (v + i.top[k]) / 2))); root.style.setProperty('--icon2', q(i.hor)); } /* App-Symbol: Abendhimmel in der Theme-Farbe */ const hex = c => 'rgb(' + c.map(v => Math.round(v * 255)) + ')'; for (const [k, v] of [['--sun', L.sun], ['--deep', L.deep]]) L.deep ? root.style.setProperty(k, hex(v)) : root.style.removeProperty(k); const b = $('#themeBtn'); if (b) b.title = T('Licht') + ': ' + (LIGHT[mode] ? T(L.n) : T('Uhrzeit')); wake(); }
 
   // ---------- Höhen: Reihenfolge der Seitenleiste, oben = hoch ----------
   const ALT = [12000, 9400, 7600, 5800, 4100, 2600, 1200, 0], CAM = [1.75, 1.2, .75, .3, -.2, -.9, -2.9, -4.05], PITCH = [-.16, .02, .0, .04, .08, .16, .24, .2];
@@ -44,7 +44,7 @@
   const cv = document.createElement('canvas'); cv.id = 'hz'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
   const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   const FS = `precision highp float;
-uniform vec2 R, M, Sp, Tc, Th; uniform float T, Z, Y, W, K, Sr, Dt, St, Ho; uniform vec3 top, mid, hor, sunC, lit, shade, num; uniform sampler2D tx;
+uniform vec2 R, M, Sp, Tc, Th; uniform float T, Z, Y, W, K, Sr, Dt, St, Ho, Fv, Ph, Dz, Po, Dk, Li, Lx, Wp, Fl; uniform vec3 top, mid, hor, sunC, lit, shade, num; uniform sampler2D tx;
 const float F = 1.9;
 float h(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -56,44 +56,50 @@ float dens(vec3 p, bool fine){
   vec3 q = p * .95 + vec3(T * .035, -T * .02, 0.); float f = .5 * n(q); q *= 2.03; f += .25 * n(q);
   if (fine) { q *= 2.02; f += .125 * n(q); q *= 2.01; f += .0625 * n(q); q *= 2.03; f += .03 * n(q); } else f += .109;
   tower += 1.3 * Ho * smoothstep(2., 3.6, p.z - Z) * (1. - smoothstep(4.6, 5.8, p.z - Z)) * smoothstep(.34, .74, n(vec3(p.xz * .55, 2.)));
-  return clamp((tower - .72 - p.y + 3. * (f - .485)) * 1.5, 0., 1.) * smoothstep(-2.1, -1.35, p.y + .5 * f);
+  return clamp((tower * (1. + Dk * .5) + Dk * .25 - .72 - p.y + 3. * (f - .485)) * 1.5, 0., 1.) * smoothstep(-2.1, -1.35, p.y + .5 * f);
 }
-float hill(vec2 c){ float a = n(vec3(c * .085, 9.)) * 9. + n(vec3(c * .27, 2.)) * 2.5; float tree = step(.955, h(vec3(c, 5.))) * 2.; return floor(a - 3. + tree) * .16 - 5.35; }
 vec3 stars(vec2 g, float k){ g *= 95.; float s = h(vec3(floor(g), 7.)); return vec3(k * step(.982, s) * smoothstep(.42, .0, length(fract(g) - .5)) * (.7 + .3 * sin(T * 1.7 + s * 900.)) * fract(s * 517.)); }
+vec3 heaven(vec3 rd, float sl, float low, float disc){
+  float e = rd.y; vec3 sky = mix(hor, mid, smoothstep(-.02, .2, e)); sky = mix(sky, top, smoothstep(.12, .52, e)); sky = mix(sky, hor * .9, smoothstep(.0, -.3, e) * .5);
+  sky = mix(sky, sunC, clamp(exp(-sl * 1.55) * .42 + exp(-max(0., sl - Sr) * 9.) * .5 * Ho, 0., 1.) * (1. - low * .6)); return mix(sky, mix(sunC, vec3(1.), .75 * smoothstep(Sr, Sr * .25, sl)), disc);
+}
+// Lichtstreifen, die vom Fluchtpunkt wegschießen
+float streaks(vec2 d, float dens0, float speed){ float a = atan(d.y, d.x) * 38., r = log(length(d) + .02), o = 0.; for (int i = 0; i < 2; i++) { float c = floor(a), k = h(vec3(c, float(i), 2.)); float l = fract(r * .55 - T * speed * (.6 + k) + k * 9.); o += step(1. - dens0, k) * smoothstep(.5, .0, abs(fract(a) - .5)) * smoothstep(.55, 1., l) * smoothstep(1., .985, l); a = a * 1.7 + 11.; } return o * smoothstep(.08, .6, length(d)); }
 void main(){
-  vec2 u = (gl_FragCoord.xy * 2. - R) / R.y; float jit = h(vec3(gl_FragCoord.xy, 3.));
+  vec2 u0 = (gl_FragCoord.xy * 2. - R) / R.y, u = u0; float jit = h(vec3(gl_FragCoord.xy, 3.));
+  vec2 dv = u - Sp; float ring = 0.; if (Ph > 0. && Ph < 3.) { float rr = Ph * Ph * .9 + Ph * .5; ring = exp(-pow((length(dv) - rr) * 6., 2.)) * exp(-Ph * 1.3); u -= normalize(dv) * ring * .09; } // Druckwelle verbiegt das Bild
   vec2 dr = M * vec2(.3, .12); /* Kamera kreist um die Zahl: Wolken bewegen sich, die Zahl bleibt stehen */
-  vec3 ro = vec3(dr.x, Y + dr.y, Z), rd = normalize(vec3(u - dr * F / 5.4 + vec2(0., W), F));
-  vec2 sv = Sp - u; vec3 sun = normalize(vec3(Sp.x, Sp.y + W, F)); float sl = length(sv);
-  float e = rd.y, low = smoothstep(-1.3, -2.6, Y);
-  vec3 sky = mix(hor, mid, smoothstep(-.02, .2, e)); sky = mix(sky, top, smoothstep(.12, .52, e)); sky = mix(sky, hor * .9, smoothstep(.0, -.3, e) * .5);
-  float aur = exp(-sl * 1.55), disc = smoothstep(Sr + 2.5 / R.y, Sr - 1.5 / R.y, sl) * max(Ho, step(.2, K));
-  sky = mix(sky, sunC, clamp(aur * .42 + exp(-max(0., sl - Sr) * 9.) * .5 * Ho, 0., 1.) * (1. - low * .7));
-  sky += stars(rd.xy / rd.z, St * smoothstep(.05, .4, e) * (1. - low));
-  sky = mix(sky, sunC, disc * (1. - low));
+  vec3 ro = vec3(dr.x, Y + dr.y, Z), rd = normalize(vec3(u - dr * F / 5.4 + vec2(0., W), Fv));
+  vec3 sun = normalize(vec3(Sp.x, Sp.y + W, F)); float sl = length(Sp - u), low = smoothstep(-1.3, -2.6, Y), e = rd.y;
+  float aur = exp(-sl * 1.55), disc = smoothstep(Sr * 1.04, Sr * .93, sl) * max(Ho, step(.2, K));
+  vec3 sky = heaven(rd, sl, low, disc * (1. - low)); sky += stars(rd.xy / rd.z, St * smoothstep(.05, .4, e) * (1. - low));
+  { float an = atan(u.y - Sp.y, u.x - Sp.x), ray = n(vec3(cos(an) * 5., sin(an) * 5., T * .12)) * n(vec3(cos(an) * 13., sin(an) * 13., T * .2 + 4.)); sky += sunC * ray * exp(-max(0., sl - Sr) * 2.6) * .3 * Ho * (1. - disc) * (1. - low); }
+  vec3 gloom = vec3(.045, .058, .085); sky = mix(sky, gloom + sky * .1, Dk);
+  float bolt = 0., bx = 0.;
+  if (Li > .01) { bx = Lx + (n(vec3(u.y * 2.2, Lx * 9., 1.)) - .5) * .7 + (n(vec3(u.y * 11., Lx * 5., 2.)) - .5) * .13; float w = abs(u.x - bx), b2 = abs(u.x - bx - (.55 - u.y) * .5 * sign(Lx) - (n(vec3(u.y * 9., Lx, 6.)) - .5) * .16);
+    bolt = (.006 / (w + .003) + .0022 / (b2 + .003) * step(u.y, .55) * smoothstep(-.3, .1, u.y)) * Li * smoothstep(-.75, -.45, u.y); sky += vec3(.72, .84, 1.) * (min(bolt, 2.5) + Li * .16); }
   vec3 col = sky;
-  // Boden: Blocklandschaft
-  if (Y < -1.2 && e < .16) {
-    vec2 c = floor(ro.xz / .3), s = sign(rd.xz), dd = .3 / max(abs(rd.xz), 1e-4), t2 = (( c + max(s, 0.)) * .3 - ro.xz) / (rd.xz + 1e-5); float t = 0.; bool side = false;
-    for (int i = 0; i < 70; i++) {
-      float H = hill(c), tn = min(t2.x, t2.y), yi = ro.y + rd.y * t; vec3 g = mix(shade * .55, mid * .5, .35) * (.8 + .35 * h(vec3(c, 1.)));
-      if (yi < H) { col = mix(g * (side ? .62 : .85), hor * .75, 1. - exp(-t * .075)); break; }
-      if (ro.y + rd.y * tn < H) { t = (H - ro.y) / rd.y; col = mix(g * 1.45 + lit * .06, hor * .75, 1. - exp(-t * .075)); break; }
-      t = tn; if (t2.x < t2.y) { c.x += s.x; t2.x += dd.x; side = true; } else { c.y += s.y; t2.y += dd.y; side = false; }
-    }
+  // Ruhiges Meer unter den Wolken: spiegelt Himmel und Horizontlicht
+  if (Y < -1.2 && e < 0.) {
+    float t = (ro.y + 5.1) / -e; vec3 p = ro + rd * t; float fade = 1. / (1. + t * .16); vec2 w = p.xz * vec2(.9, 1.5);
+    vec2 g = vec2(n(vec3(w, T * .55)) - n(vec3(w + vec2(.35, 0.), T * .55)), n(vec3(w * 1.1 + 7., T * .5)) - n(vec3(w * 1.1 + vec2(7., 7.35), T * .5)));
+    g += .45 * vec2(n(vec3(w * 4.3, T * 1.1)) - n(vec3(w * 4.3 + vec2(.4, 0.), T * 1.1)), n(vec3(w * 4.7 + 3., T)) - n(vec3(w * 4.7 + vec2(3., 3.4), T)));
+    vec3 N = normalize(vec3(g.x * .5 * fade, 1., g.y * .75 * fade)), rf = reflect(rd, N); rf.y = abs(rf.y); vec2 ur = rf.xy / max(rf.z, .05) * F - vec2(0., W);
+    float fr = .1 + .9 * pow(1. - clamp(dot(N, -rd), 0., 1.), 4.); vec3 deep = mix(shade * .42, top * .5, .4);
+    col = mix(deep, heaven(rf, length((ur - Sp) * vec2(1.6, .45)), .35, 0.), fr); col += sunC * pow(clamp(1. - abs(ur.x - Sp.x) * .85, 0., 1.), 5.) * smoothstep(.55, .95, n(vec3(p.xz * vec2(2.2, 5.), T * 1.3))) * .5 * exp(-t * .03); col = mix(col, sky, 1. - exp(-t * t * .0011));
   }
   float sp = smoothstep(.2, .5, K);
   if (sp < 1.) {
-    float hi = 2.1, lo = -2.1, t = 0.; if (ro.y > hi && e < 0.) t = (hi - ro.y) / e; if (ro.y < lo && e > 0.) t = (lo - ro.y) / e;
-    float base = t; t += .25 + .11 * jit; vec4 sum = vec4(0.); float tt = Dt / rd.z; bool put = Dt < .05 || Ho < .01;
+    float hi = 2.1 + Dk, lo = -2.1, t = 0.; if (ro.y > hi && e < 0.) t = (hi - ro.y) / e; if (ro.y < lo && e > 0.) t = (lo - ro.y) / e;
+    float base = t; t += .25 + .11 * jit; vec4 sum = vec4(0.); float tt = Dt / rd.z; bool put = Dt < .05 || Ho < .01 || Dz > .99; vec3 cl = mix(lit, vec3(.47, .53, .64), Dk * .9), cs = mix(shade, gloom * .85, Dk * .92);
     for (int i = 0; i < 72; i++) {
-      if (!put && t > tt) { put = true; vec2 q = ((ro + rd * tt).xy - Tc) / Th; if (abs(q.x) < 1. && abs(q.y) < 1.) { float a = texture2D(tx, q * .5 + .5).a * smoothstep(.05, 1.2, Dt) * Ho; vec3 nc = num * (.82 + .18 * smoothstep(-1., 1., q.y)) + sunC * exp(-sl * 2.2) * .18; sum += vec4(nc * a, a) * (1. - sum.a); } }
+      if (!put && t > tt) { put = true; vec2 q = ((ro + rd * tt).xy - Tc) / Th; if (abs(q.x) < 1. && abs(q.y) < 1.) { float mist = 1.; if (Dz > 0.) mist = smoothstep(0., .22, fbm(vec3(q * vec2(9., 4.) + vec2(0., -Dz * 2.), Dz)) * .75 + .3 - Dz * 1.25); float a = texture2D(tx, q * .5 + .5).a * smoothstep(.05, 1.2, Dt) * Ho * mist; vec3 nc = num * (.82 + .18 * smoothstep(-1., 1., q.y)) + sunC * (exp(-sl * 2.2) * .18 + (1. - mist) * .4); sum += vec4(nc * a, a) * (1. - sum.a); } }
       vec3 p = ro + rd * t; if (sum.a > .985 || t > 40. || (put && p.y > hi && e > 0.) || (put && p.y < lo && e < 0.)) break;
       float d = dens(p, t - base < 13.);
       if (d > .01) {
         float dif = clamp((d - dens(p + sun * .55, false)) * 1.15 + .1, 0., 1.);
-        vec3 c = mix(shade, lit, clamp(.08 + .62 * dif + .34 * smoothstep(-1.3, 1.5, p.y), 0., 1.));
-        c += sunC * exp(-sl * 1.7) * (1. - d) * .42; c *= 1. - .25 * low; c = mix(c, mix(sky, hor, .4), 1. - exp(-(.0021 + .003 * low) * t * t));
+        vec3 c = mix(cs, cl, clamp(.08 + .62 * dif + .34 * smoothstep(-1.3, 1.5, p.y), 0., 1.));
+        c += sunC * exp(-sl * 1.7) * (1. - d) * .42 * (1. - Dk); if (Li > .01) c += vec3(.55, .68, .95) * Li * exp(-abs(u.x - bx) * 1.8) * (.35 + .9 * (1. - d)); c *= 1. - .25 * low; c = mix(c, mix(sky, mix(hor, gloom, Dk), .4), 1. - exp(-(.0021 + .003 * low) * t * t));
         float a = min(1., d * (.3 + .05 * t)) * (1. - smoothstep(16., 40., t)); sum += vec4(c * a, a) * (1. - sum.a);
       }
       t += max(.105, .045 * (t - base * .75));
@@ -102,14 +108,26 @@ void main(){
   }
   // All: Planet unter dir, dünne Lufthülle
   if (K > .2) {
-    float up = 1. - .42 * smoothstep(.3, 1., K); vec3 ce = vec3(0., -9.2 + 1.15 * up, 6.5); float Rp = 8.; vec3 r2 = normalize(vec3(u.x, u.y - .05, F)); float b = dot(r2, ce), d2 = dot(ce, ce) - b * b, q = Rp * Rp - d2, lim = sqrt(d2) - Rp;
-    vec3 sc = mix(top * .25, vec3(.004, .007, .018), smoothstep(.3, .75, K)) + stars(r2.xy / r2.z, 1.); sc = mix(sc, sunC, clamp(disc + exp(-max(0., sl - Sr) * 7.) * .4 + aur * .1, 0., 1.));
+    float up = 1. - .42 * smoothstep(.3, 1., K); vec3 ce = vec3(0., -9.2 + 1.15 * up, 6.5); float Rp = 8.; vec3 r2 = normalize(vec3(u.x, u.y - .05, Fv)); float b = dot(r2, ce), d2 = dot(ce, ce) - b * b, q = Rp * Rp - d2, lim = sqrt(d2) - Rp;
+    float band = fbm(vec3(r2.xy * 3., 2.)); vec3 sc = mix(top * .25, vec3(.004, .007, .018), smoothstep(.3, .75, K)) + stars(r2.xy / r2.z, 1.) + mix(mid, sunC, band) * smoothstep(.45, .8, band) * exp(-pow((u.y - u.x * .45 - .25) * 1.6, 2.)) * .16; sc = mix(sc, mix(sunC, vec3(1.), .75 * smoothstep(Sr, Sr * .25, sl)), clamp(disc + exp(-max(0., sl - Sr) * 7.) * .4 + aur * .1, 0., 1.));
     vec3 air = mix(mid, vec3(.45, .75, 1.), .5); sc += air * exp(-max(lim, 0.) * 4.5) * .85 * step(q, 0.);
     if (q > 0.) { vec3 P = r2 * (b - sqrt(q)), N = normalize(P - ce); vec3 m = N * 5. + vec3(T * .006, 0., Z * .02); float cl = smoothstep(.46, .68, fbm(m + 1.6 * fbm(m * 1.7))), lg = clamp(dot(N, normalize(vec3(sun.x, .55, -.25))), 0., 1.);
       sc = mix(mix(shade * .35, mid * .55, .6), lit * .95, cl) * (.18 + 1.05 * lg); sc = mix(sc, air, pow(1. - clamp(dot(N, -r2), 0., 1.), 3.) * .85); }
     col = mix(col, sc, sp);
   }
-  float v = length(u * vec2(.55, .8)); col *= 1. - .16 * smoothstep(.6, 1.5, v);
+  // Portal: reißt aus der Sonne auf und wird zum Tunnel
+  if (Po > .001) {
+    vec2 d = u - Sp * (1. - .0 * Po); float rr = length(d), a = atan(d.y, d.x), open = mix(Sr * .98, 3.6, Po * Po), edge = open * (1. + .16 * (n(vec3(cos(a) * 2.4, sin(a) * 2.4, T * 1.6)) - .5) * (1. - Po));
+    float inp = smoothstep(edge, edge - .035, rr), dep = .42 / (rr + .05), tw = a + dep * .9 + T * .5; vec3 q = vec3(cos(tw) * 1.7, sin(tw) * 1.7, dep * 1.5 + T * (1.1 + 2.6 * Po));
+    float v = fbm(q + 1.5 * fbm(q * 1.25 + 4.)), fil = pow(1. - abs(v * 2. - .98), 9.); vec3 pc = mix(vec3(.05, .01, .14), vec3(.4, .1, .85), smoothstep(.32, .72, v)); pc += vec3(.95, .55, 1.) * fil * .9; pc *= .35 + .9 * smoothstep(.0, 1.1, rr);
+    pc = mix(pc, sunC, exp(-max(0., rr - Sr) * 6.) * .85); pc = mix(pc, sunC, smoothstep(Sr + 2.5 / R.y, Sr - 1.5 / R.y, rr));
+    vec2 g = vec2(a * 7.64, log(rr + .001) * 6. - T * (2.2 + 3. * Po)), id = floor(g); vec2 fg = abs(fract(g) - .5); pc += vec3(.8, .45, 1.) * step(.9, h(vec3(id, 3.))) * step(max(fg.x, fg.y), .13 + .12 * h(vec3(id, 4.))) * smoothstep(.2, .7, rr);
+    col = mix(col, pc, inp); col += vec3(.75, .4, 1.) * exp(-abs(rr - edge) * 16.) * (1. - Po) * .9;
+  }
+  if (Dk > .02) { vec2 g = vec2(u.x + u.y * .16, u.y) * vec2(62., 1.7) + vec2(0., T * 7.); float c = h(vec3(floor(g), 5.)); col += vec3(.6, .7, .85) * step(.86, c) * smoothstep(.5, .1, abs(fract(g.x) - .5)) * smoothstep(.0, .5, fract(g.y)) * smoothstep(1., .6, fract(g.y)) * .16 * Dk; }
+  if (Wp > .01) col += mix(vec3(1.), sunC, .5) * streaks(u - Sp * .6, .12 + .3 * Wp, 1.4 + 1.6 * Wp) * Wp;
+  col += sunC * ring * .55; col = mix(col, vec3(1., .985, .96), clamp(Fl * (1.15 - .25 * length(u0 - Sp)), 0., 1.));
+  float v = length(u0 * vec2(.55, .8)); col *= 1. - .16 * smoothstep(.6, 1.5, v);
   gl_FragColor = vec4(col + (jit - .5) / 130., 1.);
 }`;
   let U = {}, ok = false, tex = null;
@@ -118,7 +136,7 @@ void main(){
     gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); ok = gl.getProgramParameter(p, gl.LINK_STATUS); if (!ok) return;
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    U = {}; 'R,M,Sp,Tc,Th,T,Z,Y,W,K,Sr,Dt,St,Ho,top,mid,hor,sunC,lit,shade,num,tx'.split(',').forEach(k => { U[k] = gl.getUniformLocation(p, k); });
+    U = {}; 'R,M,Sp,Tc,Th,T,Z,Y,W,K,Sr,Dt,St,Ho,Fv,Ph,Dz,Po,Dk,Li,Lx,Wp,Fl,top,mid,hor,sunC,lit,shade,num,tx'.split(',').forEach(k => { U[k] = gl.getUniformLocation(p, k); });
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
   if (gl) init(); root.dataset.sky = ok ? '1' : 'flat'; // ohne WebGL: ruhiger Farbverlauf, Zahl als normaler Text
@@ -126,14 +144,13 @@ void main(){
 
   // ---------- Startseite: Sonne = Startknopf, Version = Zahl im Himmel ----------
   const hero = $('.hero'), sunB = $('#heroPlay'), numB = hero.querySelector('[data-go=versions]'), play = $('#play'); sunB.classList.add('hzsun'); numB.classList.add('hznum');
-  const ring = document.createElement('i'); ring.className = 'hzring'; hero.append(ring);
   const fl = document.createElement('div'); fl.className = 'hzfl'; fl.setAttribute('role', 'status'); fl.innerHTML = '<b></b><span></span>'; hero.append(fl);
   const tc = document.createElement('canvas'); tc.width = 2048; tc.height = 512; let word = '', ratio = 4; const D0 = 5.4, geo = { sun: [0, 0], r: .2, c: [0, 0], h: [1, .25] };
   function layout() {
-    const w = innerWidth, hh = innerHeight, narrow = w < 900 || ls('cloudy.layout', '') === 'compact', left = narrow ? 96 : 236, v = String((typeof version !== 'undefined' && version) || 'Cloudy');
+    const w = innerWidth, hh = innerHeight, narrow = w < 900 || ls('cloudy.layout', '') === 'compact', left = narrow ? 96 : 236, v = intro >= 0 ? 'Cloudy' : String((typeof version !== 'undefined' && version) || 'Cloudy');
     if (v !== word && ok) { word = v; const g = tc.getContext('2d'); g.clearRect(0, 0, 2048, 512); g.font = '800 400px Unbounded'; g.letterSpacing = '-14px'; const m = g.measureText(v), k = Math.min(1, 1960 / m.width); g.font = `800 ${400 * k}px Unbounded`; g.letterSpacing = -14 * k + 'px'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; const wd = g.measureText(v).width; g.fillText(v, 0, 440); ratio = wd / (300 * k); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); tc.k = k; tc.w = wd; }
     root.classList.toggle('hzrail', narrow);
-    const px = Math.min(w - left - 40, hh * .3 * ratio), cap = px / ratio, base = hh * .755, d = Math.min(240, hh * .3), sx = left + (w - left) * .7, sy = hh * .335; // px = Breite der Zahl, cap = Höhe der Ziffern
+    const px = Math.min(w - left - 40, hh * .3 * ratio), cap = px / ratio, base = hh * .755, d = Math.min(150, hh * .175), sx = left + (w - left) * .74, sy = hh * .31; // px = Breite der Zahl, cap = Höhe der Ziffern
     const ux = x => (x * 2 - w) / hh, uy = q => (hh - q * 2) / hh, F = 1.9, s = px / (tc.w || px);
     geo.sun = [ux(sx), uy(sy)]; geo.r = d / hh; const cx = left + 1024 * s, cy = base + (256 - 440) * s;
     geo.c = [ux(cx) * D0 / F, (uy(cy) + PITCH[0]) * D0 / F + CAM[0]]; geo.h = [2048 * s / hh * D0 / F, 512 * s / hh * D0 / F];
@@ -147,27 +164,48 @@ void main(){
   if (skin) new MutationObserver(foot).observe(skin, { childList: true });
 
   // ---------- Bildschleife ----------
-  let raf = 0, last = 0, scale = 1, slow = 0, z = 0, K = 0, Kt = 0, up = false, shift = 0, home = 1, time = Math.random() * 300; const m = [0, 0], mt = [0, 0];
+  let raf = 0, last = 0, scale = 1, slow = 0, z = 0, K = 0, Kt = 0, up = false, shift = 0, home = 1, kind = 'space', ph = 0, dz = 0, po = 0, dk = 0, li = 0, lx = .4, warp = 0, fin = -1, fl0 = 0, fov = 1.9, nextBolt = 0, demo = null, intro = -1, sunUp = 1, bootY = 0, time = Math.random() * 300; const m = [0, 0], mt = [0, 0];
   const run = () => ok && !document.hidden && !(root.dataset.own && home === 1 && !up) && !(root.classList.contains('gaming') && !up);
   function size() { const w = innerWidth, hh = innerHeight, k = Math.min(1, Math.sqrt(6.5e5 / (w * hh))) * scale, a = Math.max(2, w * k | 0), b = Math.max(2, hh * k | 0); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; gl.viewport(0, 0, a, b); } }
   function draw() {
     size(); const f = (k, v) => gl.uniform1f(U[k], v), f2 = (k, v) => gl.uniform2f(U[k], v[0], v[1]);
-    f2('R', [cv.width, cv.height]); f2('M', m); f('T', time); f('Z', z); f('Y', y + Math.min(K, .4) * 6); f('W', pitch); f('K', K); f('Sr', geo.r); f('Dt', D0 - shift); f('St', cur.stars); f('Ho', home);
-    f2('Sp', [geo.sun[0], geo.sun[1] + (PITCH[0] - pitch) + (CAM[0] - y) * .12]); f2('Tc', geo.c); f2('Th', geo.h);
+    f2('R', [cv.width, cv.height]); f2('M', m); f('T', time); f('Z', z); const space = kind === 'space'; f('Y', y + bootY + (space ? Math.min(K, .4) * 6 : 0)); f('Fv', fov); f('Ph', ph); f('Dz', dz); f('Po', po); f('Dk', dk); f('Li', li); f('Lx', lx); f('Wp', warp); f('Fl', fl0); f('W', pitch); f('K', space ? K : 0); f('Sr', geo.r); f('Dt', D0 - shift); f('St', cur.stars); f('Ho', home);
+    f2('Sp', [geo.sun[0], geo.sun[1] + (PITCH[0] - pitch) + (CAM[0] - y) * .12 - (1 - sunUp) * 1.1]); f2('Tc', geo.c); f2('Th', geo.h);
     for (const [k, q] of [['top', 'top'], ['mid', 'mid'], ['hor', 'hor'], ['sunC', 'sun'], ['lit', 'lit'], ['shade', 'shade'], ['num', 'num']]) gl.uniform3fv(U[k], cur[q]); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   const altEl = document.createElement('output'), mark = document.createElement('i'); altEl.className = 'hzalt'; mark.className = 'hzmark'; $('.side').append(mark, altEl);
-  function gauge() { const n = navs[level]; if (!n) return; const km = K > .02; altEl.innerHTML = km ? `<b>${(12 + K * 88).toFixed(0)}</b> km` : `<b>${(Math.round(alt / 10) * 10).toLocaleString(root.lang === 'en' ? 'en' : 'de')}</b> m`; }
-  const lg = $('#login'), atHome = () => root.classList.contains('hzhome') && (!lg || lg.classList.contains('off')) && !$('#cdGate,#cdIntro'); if (lg) new MutationObserver(wake).observe(lg, { attributes: true, attributeFilter: ['class'] });
+  function gauge() { const n = navs[level]; if (!n) return; const km = K > .02 && kind === 'space'; altEl.innerHTML = km ? `<b>${(12 + K * 88).toFixed(0)}</b> km` : `<b>${(Math.round(alt / 10) * 10).toLocaleString(root.lang === 'en' ? 'en' : 'de')}</b> m`; }
+  const lg = $('#login'), atHome = () => intro >= 0 || root.classList.contains('hzhome') && (!lg || lg.classList.contains('off')) && !$('#cdGate,#cdIntro'); if (lg) new MutationObserver(wake).observe(lg, { attributes: true, attributeFilter: ['class'] });
   function step(dt) {
     const e = (a, b, s) => a + (b - a) * (1 - Math.exp(-dt * s)), J = still() ? 999 : 1; time += dt;
     const y0 = y; y = e(y, CAM[level], 2.6 * J); pitch = e(pitch, PITCH[level], 2.2 * J); vel = Math.abs(y - y0) / Math.max(dt, .001); if (Math.abs(alt - ALT[level]) > .5) { alt = e(alt, ALT[level], 3 * J); if (Math.abs(alt - ALT[level]) < 6) alt = ALT[level]; gauge(); }
-    const k0 = K; K = e(K, up ? Kt : 0, (up ? .55 : 1.5) * J); if (K < .002) K = 0; if (K !== k0) gauge();
-    shift = up ? Math.min(D0, shift + dt * (1.2 + shift * 1.6) * J) : e(shift, 0, 2.4 * J); z += dt * (.13 + Math.min(vel, 3) * .7 + (up ? 2.2 : 0));
+    const k0 = K; K = e(K, up && kind !== 'off' && ph > .5 ? Kt : 0, (up ? .55 : 1.5) * J); if (K < .002) K = 0; if (K !== k0) gauge();
+    shift = up && kind !== 'off' ? Math.min(D0, shift + dt * (ph < .45 ? -.5 : 1.2 + shift * 1.6) * J) : e(shift, 0, 2.4 * J); z += dt * (.13 + Math.min(vel, 3) * .7 + (up && kind !== 'off' ? (ph < .45 ? 0 : 3.4) : 0));
     m[0] = e(m[0], mt[0], 2); m[1] = e(m[1], mt[1], 2); for (const q of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'num']) { const g = L[q]; cur[q] = cur[q].map((v, i) => e(v, g[i], 2.2 * J)); } cur.stars = e(cur.stars, L.stars, 2.2 * J);
     home = e(home, atHome() ? 1 : 0, 3.2 * J); if (home < .004) home = 0;
+    if (up && kind !== 'off') launchStep(dt, J); else { ph = 0; po = e(po, 0, 3 * J); dk = e(dk, 0, 2 * J); li = 0; warp = e(warp, 0, 4 * J); fl0 = e(fl0, 0, 1.6 * J); fov = e(fov, 1.9, 3 * J); if (intro < 0) dz = e(dz, 0, 1.6 * J); bootY = intro < 0 ? e(bootY, 0, 3) : bootY; }
+    for (const k of [0]) { if (po < .002) po = 0; if (dk < .004) dk = 0; if (dz < .004) dz = 0; if (fl0 < .003) fl0 = 0; if (warp < .004) warp = 0; }
+    if (intro >= 0) introStep(dt);
     if (up) paintFlight();
   }
+  const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // Die drei Starts teilen sich Druckwelle, Auflösen der Zahl und das Finale; dazwischen macht jeder sein eigenes Wetter
+  function launchStep(dt, J) {
+    const e = (a, b, s) => a + (b - a) * (1 - Math.exp(-dt * s * J)); ph += dt; dz = e(dz, sm(.35, 1.5, ph), 8); const P = kind === 'space' ? K : progress() / 100, end = fin >= 0; if (end) fin += dt;
+    warp = e(warp, end ? 1 : kind === 'space' ? .55 * sm(.5, 1.2, ph) * (1 - sm(.18, .34, P)) : kind === 'storm' ? .1 * sm(.6, 1.4, ph) : 0, 3); fov = e(fov, end ? 1.05 : 1.9 - .55 * sm(.3, 1.3, ph) * (kind === 'space' ? 1 - .8 * sm(.2, .45, P) : 1), 2.5);
+    fl0 = end ? (fin < 1.5 ? sm(.75, 1.5, fin) : 1 - sm(1.7, 3.4, fin)) : 0;
+    if (kind === 'portal') { po = end && fin > 1.6 ? 0 : e(po, sm(.55, 3.4, ph), 5); }
+    if (kind === 'storm') {
+      const clear = end || P > .8; dk = e(dk, clear ? 0 : sm(.4, 1.6, ph), clear ? 1.1 : 3); bootY = e(bootY, clear ? .1 : -.75 * sm(.5, 2, ph), 1.3); li *= Math.exp(-dt * 4.2);
+      if (!clear && ph > 1.5 && time > nextBolt) { nextBolt = time + .7 + Math.random() * 1.6; li = 1; lx = (Math.random() < .5 ? -1 : 1) * (.25 + Math.random() * .8); setTimeout(() => { if (up) li = Math.max(li, .8); }, 110); if (window.cloudySnd) setTimeout(() => window.cloudySnd('thunder'), 180 + Math.random() * 350); }
+    }
+    if (end && fin > 1.6 && kind === 'portal') bootY = 0;
+  }
+  // Intro: über das dunkle Meer, hoch durch die Wolken, oben geht mit „Cloudy“ die Sonne auf
+  function introStep(dt) {
+    intro += dt; const t = intro; bootY = (-4.3 - CAM[0]) * (1 - sm(.9, 3.3, t)); pitch = PITCH[0] + .26 * (1 - sm(1.4, 3.5, t)); sunUp = sm(2.7, 4.6, t); dz = 1 - sm(3, 4.4, t); warp = .3 * sm(1.1, 1.7, t) * (1 - sm(2.4, 3.1, t)); z += dt * 2.2 * sm(.8, 1.6, t) * (1 - sm(2.6, 3.8, t)); home = sm(2.5, 3.4, t);
+  }
+  window.cloudySkyIntro = { ok: () => ok && !still(), start() { intro = 0; layout(); if (window.cloudySnd) window.cloudySnd('intro'); wake(); }, end() { intro = -1; sunUp = 1; dz = 1; home = 1; layout(); if (window.cloudySnd) window.cloudySnd('stop'); wake(); } };
   function frame(now) {
     raf = 0; if (!run()) return; const gap = now - last, calmed = !up && home === 0 && vel < .01; if (gap < (calmed ? 62 : 31)) { raf = requestAnimationFrame(frame); return; } last = now;
     if (gap < 3000 && !calmed) { slow = Math.max(0, slow + (gap > 150 ? 4 : gap > 52 ? 1 : -.3)); if (slow > 8) { slow = 0; if (scale > .3) scale *= gap > 150 ? .5 : .72; else weak = true; } } // schwache Grafikkarte: erst gröber zeichnen, dann Standbild statt Ruckeln
@@ -185,11 +223,27 @@ void main(){
 
   // ---------- Aufstieg: Minecraft lädt ----------
   const fill = $('#fill'), stat = $('#status');
-  function paintFlight() { const p = parseFloat(fill.style.width) || 0; root.style.setProperty('--p', p); root.style.setProperty('--pt', `"${Math.round(p)} %"`); fl.children[1].textContent = stat.textContent; fl.children[0].textContent = (12 + K * 88).toFixed(0) + ' km'; }
-  function ascend(v) { if (up === v) return; up = v; root.classList.toggle('hzup', v); if (v) { Kt = .12; shift = 0; if (!root.classList.contains('hzhome') && window.go) go('home'); paintFlight(); } wake(); }
-  new MutationObserver(() => ascend(play.disabled && !root.classList.contains('gaming'))).observe(play, { attributes: true, attributeFilter: ['disabled'] });
-  new MutationObserver(() => { if (up) { Kt = Math.max(Kt, .12 + .0072 * (parseFloat(fill.style.width) || 0)); paintFlight(); wake(); } }).observe(fill, { attributes: true, attributeFilter: ['style'] });
-  window.cloudy.on('gameStart', () => { Kt = 1; setTimeout(() => ascend(false), 7000); });
+  const KINDS = ['space', 'portal', 'storm']; let lastKind = '';
+  const progress = () => demo ? demo.p : parseFloat(fill.style.width) || 0;
+  function paintFlight() {
+    const p = progress(); root.style.setProperty('--p', p); root.style.setProperty('--pt', `"${Math.round(p)} %"`); fl.children[1].textContent = demo ? T('Vorschau der Start-Animation') : stat.textContent;
+    fl.children[0].textContent = kind === 'space' ? (12 + K * 88).toFixed(0) + ' km' : kind === 'storm' ? (40 + Math.min(1, ph / 3) * 210 + Math.sin(time * 3) * 9).toFixed(0) + ' km/h' : kind === 'portal' ? (ph * ph * 38 | 0).toLocaleString(root.lang === 'en' ? 'en' : 'de') + ' ' + T('Blöcke') : 'Minecraft';
+  }
+  function ascend(v, test) {
+    if (up === v) return; up = v; root.classList.toggle('hzup', v);
+    if (v) {
+      const w = test || ls('cloudy.launchAnim', 'random'); kind = w === 'off' || KINDS.includes(w) ? w : KINDS.filter(k => k !== lastKind)[Math.random() * (lastKind ? 2 : 3) | 0]; lastKind = kind; root.dataset.launch = kind;
+      Kt = .12; shift = ph = 0; fin = -1; nextBolt = 0; if (!root.classList.contains('hzhome') && window.go) go('home'); if (window.cloudySnd) window.cloudySnd('launch', kind); paintFlight();
+    } else { delete root.dataset.launch; if (window.cloudySnd) window.cloudySnd('stop'); }
+    wake();
+  }
+  function finale() { if (!up) return; Kt = 1; fin = 0; root.classList.add('hzfin'); if (window.cloudySnd) window.cloudySnd('ready'); setTimeout(() => { ascend(false); root.classList.remove('hzfin'); }, 3800); wake(); }
+  function preview(k) { if (up || play.disabled) return; demo = { p: 0 }; go('home'); ascend(true, k); const t = setInterval(() => { if (!up || play.disabled) { clearInterval(t); demo = null; return; } demo.p = Math.min(100, demo.p + 1.25); Kt = Math.max(Kt, .12 + .0072 * demo.p); if (demo.p >= 100) { clearInterval(t); finale(); setTimeout(() => { demo = null; }, 3900); } }, 90); }
+  window.cloudyLaunchPreview = preview;
+  new MutationObserver(() => { if (play.disabled && up && demo) { demo = null; return; } ascend(play.disabled && !root.classList.contains('gaming')); }).observe(play, { attributes: true, attributeFilter: ['disabled'] });
+  new MutationObserver(() => { if (up) { Kt = Math.max(Kt, .12 + .0072 * progress()); paintFlight(); wake(); } }).observe(fill, { attributes: true, attributeFilter: ['style'] });
+  window.cloudy.on('gameStart', finale);
+  const sel = $('#launchAnim'), go1 = $('#launchAnimTry'); if (sel) { sel.value = ls('cloudy.launchAnim', 'random'); sel.onchange = () => put('cloudy.launchAnim', sel.value); } if (go1) go1.onclick = () => { const v = sel.value; if (v !== 'off') preview(KINDS.includes(v) ? v : undefined); };
 
   $('#themeBtn').onclick = e => { e.stopPropagation(); const o = ['auto', ...Object.keys(LIGHT)]; mode = o[(o.indexOf(mode) + 1) % o.length]; put('cloudy.light', mode); light(); if (window.toast) window.toast($('#themeBtn').title); };
   addEventListener('pointermove', e => { mt[0] = e.clientX / innerWidth * 2 - 1; mt[1] = 1 - e.clientY / innerHeight * 2; }, { passive: true });

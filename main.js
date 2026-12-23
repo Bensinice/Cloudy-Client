@@ -1055,6 +1055,20 @@ function sndWriteActive() {
   fs.writeFileSync(sndActive, JSON.stringify({ enabled: !!(s.enabled && s.ingame), kbVol: s.kbVol, msVol: s.msVol, kb: s.kbOn && s.kb && s.kb !== 'off' ? mk(s.kb, 'keyboard') : null, ms: s.msOn && s.ms && s.ms !== 'off' ? mk(s.ms, 'mouse') : null }));
   return s;
 }
+/* Klänge der Oberfläche: feste Auswahl aus den Spieldateien, die Minecraft auf diesem PC schon geladen hat (wird nur gelesen) */
+const UI_SOUNDS = { flap: ['mob/phantom/flap1', 'mob/phantom/flap2', 'mob/phantom/flap3', 'mob/phantom/flap5'], burst: ['mob/breeze/wind_burst1', 'mob/breeze/wind_burst2'], jump: ['mob/breeze/jump1', 'mob/breeze/jump2'], swoop: ['mob/phantom/swoop1'], rocket: ['fireworks/launch1'], elytra: ['item/elytra/elytra_loop'], portal: ['portal/trigger'], travel: ['portal/travel'], rain: ['ambient/weather/rain1'], thunder: ['ambient/weather/thunder1', 'ambient/weather/thunder2', 'ambient/weather/thunder3'], done: ['random/levelup'], error: ['block/beacon/deactivate'] };
+ipcMain.handle('uiSounds', () => {
+  const dir = path.join(root, 'assets'), out = {}; out.key = ['a', 'd', 'f', 'g', 'h', 'j', 'k'].map(n => 'data:audio/wav;base64,' + fs.readFileSync(path.join(__dirname, 'assets', 'sounds', 'nkcream', n + '.wav')).toString('base64'));
+  try {
+    const idx = fs.readdirSync(path.join(dir, 'indexes')).filter(f => f.endsWith('.json')).map(f => path.join(dir, 'indexes', f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    for (const f of idx) {
+      const o = JSON.parse(fs.readFileSync(f, 'utf8')).objects;
+      for (const k in UI_SOUNDS) if (!out[k]) { const l = UI_SOUNDS[k].map(n => { try { const h = o['minecraft/sounds/' + n + '.ogg'].hash; return 'data:audio/ogg;base64,' + fs.readFileSync(path.join(dir, 'objects', h.slice(0, 2), h)).toString('base64'); } catch { return null; } }).filter(Boolean); if (l.length) out[k] = l; }
+      if (Object.keys(UI_SOUNDS).every(k => out[k])) break;
+    }
+  } catch {}
+  return out; // Minecraft noch nicht installiert: leer, dann klingen nur die Knöpfe
+});
 ipcMain.handle('soundsGet', () => {
   sndPrepare(); const s = sndRead(), packs = [], U = p => require('url').pathToFileURL(p).href + '/';
   try { for (const d of fs.readdirSync(sndPacks)) { const p = sndPack(d); if (p) packs.push({ id: p.id || d, name: p.name, kind: p.kind, author: p.author || '', base: U(p.dir), files: p.files, default: p.default }); } } catch {}
