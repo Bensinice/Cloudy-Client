@@ -1,5 +1,22 @@
 [
  {
+  "v": "0.9.142",
+  "date": "2026-12-23",
+  "added": [
+   "Cloudy 2.0 ist komplett neu: Das ganze Fenster ist ein lebender Himmel, jede Seite liegt auf einer eigenen Höhe (Cloudy+, Einstellungen → Aussehen)",
+   "Drei Start-Animationen in Cloudy 2.0: Weltall, Portal und Gewitter (auswählbar und abschaltbar)",
+   "Neues Intro in Cloudy 2.0 und dein Skin auf der Startseite",
+   "Neuer Shop: Bühne für deinen Skin, große Bilder, Anprobieren mit einem Klick",
+   "30 ältere Umhänge, Hüte und Flügel sind neu modelliert und animiert – im Launcher und im Spiel",
+   "Neues Logo und neues App-Symbol",
+   "Echte Klänge statt künstlicher Töne (Einstellungen → Sound & Musik)"
+  ],
+  "fixed": [
+   "Beim Verlassen von Seiten mitten im Neuzeichnen konnte die Skin-Vorschau verrutschen",
+   "Die Shop-Vorschau schnitt hohe Hüte oben ab"
+  ]
+ },
+ {
   "v": "0.9.141",
   "date": "2026-12-23",
   "added": [

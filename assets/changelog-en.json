@@ -1,4 +1,15 @@
 {
+  "0.9.142": [
+    "Cloudy 2.0 is all new: the whole window is a living sky and every page has its own altitude (Cloudy+, Settings → Look)",
+    "Three launch animations in Cloudy 2.0: space, portal and thunderstorm (selectable, can be turned off)",
+    "New intro in Cloudy 2.0 and your skin on the home page",
+    "New shop: a stage for your skin, large pictures, try on with one click",
+    "30 older capes, hats and wings remodelled and animated, in the launcher and in game",
+    "New logo and app icon",
+    "Real recorded sounds instead of synthetic tones (Settings → Sound & music)",
+    "Fixed: the skin preview could slip out of place while switching pages",
+    "Fixed: the shop preview cut off tall hats"
+  ],
   "0.9.141": [
     "New look: living 3D cloud sky in the banner in your theme colours (Settings → Look, can be turned off)",
     "Take-off: fly through the clouds while Minecraft loads and see the progress in large",
