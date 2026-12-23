@@ -15,10 +15,25 @@
     evening: { n: 'Abend', top: '#10294a', mid: '#4b7f9f', hor: '#ffbf8f', sun: '#ffe9c4', lit: '#ffc4a0', shade: '#2f4a73', num: '#fff3e6', stars: .35 },
     night: { n: 'Nacht', top: '#040a1a', mid: '#0e2347', hor: '#34638f', sun: '#e6efff', lit: '#8badd9', shade: '#0b1833', num: '#e3eeff', stars: 1 }
   };
+  // Theme-Farbe: Helligkeit der Tageszeit bleibt, nur der Farbton wandert zum Theme (OKLCH). Hell und Dunkel behalten den natürlichen Himmel.
+  const lin = v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), gam = v => { v = Math.max(0, Math.min(1, v)); return v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055; };
+  const lch = c => { const [r, g, b] = c.map(lin), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b), A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s; return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(A, B), Math.atan2(B, A)]; };
+  const unlch = ([L0, C, H]) => { const A = C * Math.cos(H), B = C * Math.sin(H), l = (L0 + .3963377774 * A + .2158037573 * B) ** 3, m = (L0 - .1055613458 * A - .0638541728 * B) ** 3, s = (L0 - .0894841775 * A - 1.291485548 * B) ** 3; return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s].map(gam); };
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.append(probe); let banner = null;
+  const css = v => { probe.style.color = v; const c = getComputedStyle(probe).color, k = /^color\(/.test(c) ? 1 : 255; return c.replace(/^[^(]*\(\s*(srgb)?/, '').match(/[\d.]+/g).slice(0, 3).map(x => x / k); };
+  function tint() {
+    const id = root.dataset.theme || 'light', own = st.get('accent', ''); if (banner) return css(banner); if (own) return css(own); if (['light', 'dark', 'glass'].includes(id)) return null;
+    probe.dataset.theme = id; const c = css('var(--accent)'); delete probe.dataset.theme; return c;
+  }
+  const POWER = { top: 1, mid: .95, shade: .95, hor: .8, lit: .55, sun: .45, num: .8 };
+  function palette(base) {
+    const o = {}, c = tint(), a = c && lch(c); for (const k in POWER) { o[k] = rgb(base[k]); if (!a) continue; const p = lch(o[k]), w = POWER[k]; o[k] = unlch([p[0], p[1] * (1 - w) + Math.min(a[1], .19) * w * (k === 'lit' || k === 'sun' || k === 'num' ? .45 : k === 'hor' ? .7 : .62), a[2]]); }
+    o.stars = base.stars; o.n = base.n; o.deep = a ? unlch([.24, Math.min(a[1], .16) * .5, a[2]]) : null; return o;
+  }
   const clock = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'evening'; };
   let mode = ls('cloudy.light', 'auto'); const lightKey = () => (LIGHT[mode] ? mode : clock());
-  const cur = {}; let L = LIGHT[lightKey()]; for (const k of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'num']) cur[k] = rgb(L[k]); cur.stars = L.stars;
-  function light() { L = LIGHT[lightKey()]; root.dataset.light = lightKey(); const b = $('#themeBtn'); if (b) b.title = T('Licht') + ': ' + (LIGHT[mode] ? T(L.n) : T('Uhrzeit')); wake(); }
+  let L = palette(LIGHT[lightKey()]); const cur = { ...L };
+  function light() { L = palette(LIGHT[lightKey()]); root.dataset.light = lightKey(); const hex = c => 'rgb(' + c.map(v => Math.round(v * 255)) + ')'; for (const [k, v] of [['--sun', L.sun], ['--deep', L.deep]]) L.deep ? root.style.setProperty(k, hex(v)) : root.style.removeProperty(k); const b = $('#themeBtn'); if (b) b.title = T('Licht') + ': ' + (LIGHT[mode] ? T(L.n) : T('Uhrzeit')); wake(); }
 
   // ---------- Höhen: Reihenfolge der Seitenleiste, oben = hoch ----------
   const ALT = [12000, 9400, 7600, 5800, 4100, 2600, 1200, 0], CAM = [1.75, 1.2, .75, .3, -.2, -.9, -2.9, -4.05], PITCH = [-.16, .02, .0, .04, .08, .16, .24, .2];
@@ -115,19 +130,25 @@ void main(){
   const fl = document.createElement('div'); fl.className = 'hzfl'; fl.setAttribute('role', 'status'); fl.innerHTML = '<b></b><span></span>'; hero.append(fl);
   const tc = document.createElement('canvas'); tc.width = 2048; tc.height = 512; let word = '', ratio = 4; const D0 = 5.4, geo = { sun: [0, 0], r: .2, c: [0, 0], h: [1, .25] };
   function layout() {
-    const w = innerWidth, hh = innerHeight, narrow = w < 900, left = narrow ? 96 : 236, v = String((typeof version !== 'undefined' && version) || 'Cloudy');
+    const w = innerWidth, hh = innerHeight, narrow = w < 900 || ls('cloudy.layout', '') === 'compact', left = narrow ? 96 : 236, v = String((typeof version !== 'undefined' && version) || 'Cloudy');
     if (v !== word && ok) { word = v; const g = tc.getContext('2d'); g.clearRect(0, 0, 2048, 512); g.font = '800 400px Unbounded'; g.letterSpacing = '-14px'; const m = g.measureText(v), k = Math.min(1, 1960 / m.width); g.font = `800 ${400 * k}px Unbounded`; g.letterSpacing = -14 * k + 'px'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; const wd = g.measureText(v).width; g.fillText(v, 0, 440); ratio = wd / (300 * k); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); tc.k = k; tc.w = wd; }
+    root.classList.toggle('hzrail', narrow);
     const px = Math.min(w - left - 40, hh * .3 * ratio), cap = px / ratio, base = hh * .755, d = Math.min(240, hh * .3), sx = left + (w - left) * .7, sy = hh * .335; // px = Breite der Zahl, cap = Höhe der Ziffern
     const ux = x => (x * 2 - w) / hh, uy = q => (hh - q * 2) / hh, F = 1.9, s = px / (tc.w || px);
     geo.sun = [ux(sx), uy(sy)]; geo.r = d / hh; const cx = left + 1024 * s, cy = base + (256 - 440) * s;
     geo.c = [ux(cx) * D0 / F, (uy(cy) + PITCH[0]) * D0 / F + CAM[0]]; geo.h = [2048 * s / hh * D0 / F, 512 * s / hh * D0 / F];
     const st = root.style; st.setProperty('--sx', sx + 'px'); st.setProperty('--sy', sy + 'px'); st.setProperty('--sd', d + 'px'); st.setProperty('--nx', left + 'px'); st.setProperty('--ny', base - cap + 'px'); st.setProperty('--nw', px + 'px'); st.setProperty('--nh', cap + 'px');
-    numB.dataset.tip = T('Version wechseln'); wake();
+    st.setProperty('--sk', Math.max(.22, Math.min(.75, (base - cap - 190) / 375)).toFixed(3)); numB.dataset.tip = T('Version wechseln'); numB.dataset.v = v; foot(); wake();
   }
+
+  // Skin mit den Füßen genau auf die Oberkante der Zahl stellen (Figur und Cosmetics sind unterschiedlich hoch)
+  const skin = $('#heroSkin'); let footT = 0;
+  function foot() { clearTimeout(footT); footT = setTimeout(() => { if (!skin || !skin.offsetParent || up) return; root.style.setProperty('--so', '0px'); const b = [...skin.querySelectorAll('*')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).reduce((a, r) => Math.max(a, r.bottom), 0); if (b) root.style.setProperty('--so', Math.round(parseFloat(root.style.getPropertyValue('--ny')) - b + 3) + 'px'); }, 120); }
+  if (skin) new MutationObserver(foot).observe(skin, { childList: true });
 
   // ---------- Bildschleife ----------
   let raf = 0, last = 0, scale = 1, slow = 0, z = 0, K = 0, Kt = 0, up = false, shift = 0, home = 1, time = Math.random() * 300; const m = [0, 0], mt = [0, 0];
-  const run = () => ok && !document.hidden && !(root.classList.contains('gaming') && !up);
+  const run = () => ok && !document.hidden && !(root.dataset.own && home === 1 && !up) && !(root.classList.contains('gaming') && !up);
   function size() { const w = innerWidth, hh = innerHeight, k = Math.min(1, Math.sqrt(6.5e5 / (w * hh))) * scale, a = Math.max(2, w * k | 0), b = Math.max(2, hh * k | 0); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; gl.viewport(0, 0, a, b); } }
   function draw() {
     size(); const f = (k, v) => gl.uniform1f(U[k], v), f2 = (k, v) => gl.uniform2f(U[k], v[0], v[1]);
@@ -137,13 +158,13 @@ void main(){
   }
   const altEl = document.createElement('output'), mark = document.createElement('i'); altEl.className = 'hzalt'; mark.className = 'hzmark'; $('.side').append(mark, altEl);
   function gauge() { const n = navs[level]; if (!n) return; const km = K > .02; altEl.innerHTML = km ? `<b>${(12 + K * 88).toFixed(0)}</b> km` : `<b>${(Math.round(alt / 10) * 10).toLocaleString(root.lang === 'en' ? 'en' : 'de')}</b> m`; }
-  const lg = $('#login'), atHome = () => root.classList.contains('hzhome') && (!lg || lg.classList.contains('off')); if (lg) new MutationObserver(wake).observe(lg, { attributes: true, attributeFilter: ['class'] });
+  const lg = $('#login'), atHome = () => root.classList.contains('hzhome') && (!lg || lg.classList.contains('off')) && !$('#cdGate,#cdIntro'); if (lg) new MutationObserver(wake).observe(lg, { attributes: true, attributeFilter: ['class'] });
   function step(dt) {
     const e = (a, b, s) => a + (b - a) * (1 - Math.exp(-dt * s)), J = still() ? 999 : 1; time += dt;
     const y0 = y; y = e(y, CAM[level], 2.6 * J); pitch = e(pitch, PITCH[level], 2.2 * J); vel = Math.abs(y - y0) / Math.max(dt, .001); if (Math.abs(alt - ALT[level]) > .5) { alt = e(alt, ALT[level], 3 * J); if (Math.abs(alt - ALT[level]) < 6) alt = ALT[level]; gauge(); }
     const k0 = K; K = e(K, up ? Kt : 0, (up ? .55 : 1.5) * J); if (K < .002) K = 0; if (K !== k0) gauge();
     shift = up ? Math.min(D0, shift + dt * (1.2 + shift * 1.6) * J) : e(shift, 0, 2.4 * J); z += dt * (.13 + Math.min(vel, 3) * .7 + (up ? 2.2 : 0));
-    m[0] = e(m[0], mt[0], 2); m[1] = e(m[1], mt[1], 2); for (const q of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'num']) { const g = rgb(L[q]); cur[q] = cur[q].map((v, i) => e(v, g[i], 2.2 * J)); } cur.stars = e(cur.stars, L.stars, 2.2 * J);
+    m[0] = e(m[0], mt[0], 2); m[1] = e(m[1], mt[1], 2); for (const q of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'num']) { const g = L[q]; cur[q] = cur[q].map((v, i) => e(v, g[i], 2.2 * J)); } cur.stars = e(cur.stars, L.stars, 2.2 * J);
     home = e(home, atHome() ? 1 : 0, 3.2 * J); if (home < .004) home = 0;
     if (up) paintFlight();
   }
@@ -175,5 +196,18 @@ void main(){
   addEventListener('resize', () => { layout(); fly(true); }); document.addEventListener('visibilitychange', wake); setInterval(light, 60000);
   new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['class'] });
   const pv = window.paintVersion; if (pv) window.paintVersion = function () { const r = pv.apply(this, arguments); layout(); return r; }; new MutationObserver(layout).observe($('#vchip'), { childList: true, characterData: true, subtree: true });
-  light(); layout(); fly(true); alt = ALT[level]; y = CAM[level]; pitch = PITCH[level]; home = atHome() ? 1 : 0; gauge(); document.fonts.load('800 100px Unbounded').then(() => { word = ''; layout(); });
+  // ---------- Einstellungen, die hier anders wirken ----------
+  const lay = $('#layout'); if (lay) { [...lay.options].forEach(o => { if (!['cloudy', 'compact'].includes(o.value)) o.remove(); else o.textContent = T(o.value === 'compact' ? 'Höhenmesser nur mit Symbolen' : 'Höhenmesser mit Namen'); }); lay.value = ls('cloudy.layout', '') === 'compact' ? 'compact' : 'cloudy'; lay.onchange = () => { put('cloudy.layout', lay.value); layout(); fly(true); }; }
+  const u2 = $('#ui2On'); if (u2) u2.addEventListener('change', () => { if (u2.checked) { put('cloudy.skyui', '0'); put('cloudy.ui2', '1'); location.reload(); } }); // Cloudy 2.0 und Himmel schließen sich aus
+  const bannerSky = $('#skyOn'); if (bannerSky) bannerSky.closest('label').remove();
+  new MutationObserver(light).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); const ac = $('#accCol'); if (ac) ac.addEventListener('input', () => setTimeout(light));
+  // Eigenes Banner (Bild, GIF, Video) füllt auf der Startseite das ganze Fenster, beim Abflug übernimmt der Himmel
+  const bg = document.createElement('div'); bg.id = 'hzbg'; bg.setAttribute('aria-hidden', 'true'); cv.after(bg); let bgKey = '';
+  window.cloudySky = (vis, pair) => {
+    const h = st.get('home', {}), a = h.anim && h.anim.url ? h.anim : null, src = a ? a.url : h.img || ''; banner = pair ? pair[1] : null;
+    if (src !== bgKey) { bgKey = src; bg.replaceChildren(); if (src) { const e = document.createElement(a && a.kind === 'video' ? 'video' : 'img'); if (a && a.kind === 'video') { e.muted = e.loop = e.autoplay = e.playsInline = true; } e.src = src; e.onerror = () => { delete root.dataset.own; wake(); }; bg.append(e); } }
+    if (src) root.dataset.own = '1'; else delete root.dataset.own; light();
+  };
+  if (window.paintHome) window.paintHome();
+  light(); Object.assign(cur, L); layout(); fly(true); alt = ALT[level]; y = CAM[level]; pitch = PITCH[level]; home = atHome() ? 1 : 0; gauge(); document.fonts.load('800 100px Unbounded').then(() => { word = ''; layout(); });
 })();

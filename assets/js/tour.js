@@ -38,7 +38,7 @@
   ];
   let idx = 0, ov;
   function place() {
-    const st = STEPS[idx], tgt = st.s ? q(st.s) : null; if (!ov) return;
+    const st = STEPS[idx], tgt = st.s ? [q(st.s), st.s === '#play' && q('#heroPlay')].find(e => e && e.getBoundingClientRect().width) || null : null; if (!ov) return;
     if (st.p && window.go) window.go(st.p);
     const r = tgt && tgt.getBoundingClientRect(), hole = ov.querySelector('.ct-hole'), card = ov.querySelector('.ct-card');
     if (r && r.width) { hole.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`; hole.hidden = false; } else hole.hidden = true;

@@ -1,5 +1,6 @@
 // Cloudy – zusätzliche englische Texte (werden von i18n.js zu EN dazugemischt). Format: "Deutsch": "English"
 window.CLOUDY_EN_EXTRA = {
+  "Höhenmesser mit Namen": "Altimeter with names", "Höhenmesser nur mit Symbolen": "Altimeter with icons only",
   "Cloudy Himmel: das ganze Fenster ist ein lebender Himmel": "Cloudy Sky: the whole window is a living sky",
   "Licht": "Light", "Uhrzeit": "Time of day", "Morgen": "Morning", "Tag": "Day", "Abend": "Evening", "Nacht": "Night", "Version wechseln": "Change version",
   "Klänge der Oberfläche": "Interface sounds",
