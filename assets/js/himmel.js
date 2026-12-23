@@ -183,7 +183,7 @@ void main(){
     shift = up && kind !== 'off' ? Math.min(D0, shift + dt * (ph < .45 ? -.5 : 1.2 + shift * 1.6) * J) : e(shift, 0, 2.4 * J); z += dt * (.13 + Math.min(vel, 3) * .7 + (up && kind !== 'off' ? (ph < .45 ? 0 : 3.4) : 0));
     m[0] = e(m[0], mt[0], 2); m[1] = e(m[1], mt[1], 2); for (const q of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'num']) { const g = L[q]; cur[q] = cur[q].map((v, i) => e(v, g[i], 2.2 * J)); } cur.stars = e(cur.stars, L.stars, 2.2 * J);
     home = e(home, atHome() ? 1 : 0, 3.2 * J); if (home < .004) home = 0;
-    if (up && kind !== 'off') launchStep(dt, J); else { ph = 0; po = e(po, 0, 3 * J); dk = e(dk, 0, 2 * J); li = 0; warp = e(warp, 0, 4 * J); fl0 = e(fl0, 0, 1.6 * J); fov = e(fov, 1.9, 3 * J); if (intro < 0) dz = e(dz, 0, 1.6 * J); bootY = intro < 0 ? e(bootY, 0, 3) : bootY; }
+    if (up && kind !== 'off') launchStep(dt, J); else { ph = 0; po = e(po, 0, 3 * J); dk = e(dk, 0, 2 * J); li = 0; warp = e(warp, 0, 4 * J); fl0 = e(fl0, 0, 1.6 * J); fov = e(fov, 1.9, 3 * J); if (intro < 0) dz = e(dz, 0, 1.6 * J); bootY = intro < 0 ? e(bootY, 0, 3 * J) : bootY; }
     for (const k of [0]) { if (po < .002) po = 0; if (dk < .004) dk = 0; if (dz < .004) dz = 0; if (fl0 < .003) fl0 = 0; if (warp < .004) warp = 0; }
     if (intro >= 0) introStep(dt);
     if (up) paintFlight();
@@ -205,11 +205,11 @@ void main(){
   function introStep(dt) {
     intro += dt; const t = intro; bootY = (-4.3 - CAM[0]) * (1 - sm(.9, 3.3, t)); pitch = PITCH[0] + .26 * (1 - sm(1.4, 3.5, t)); sunUp = sm(2.7, 4.6, t); dz = 1 - sm(3, 4.4, t); warp = .3 * sm(1.1, 1.7, t) * (1 - sm(2.4, 3.1, t)); z += dt * 2.2 * sm(.8, 1.6, t) * (1 - sm(2.6, 3.8, t)); home = sm(2.5, 3.4, t);
   }
-  window.cloudySkyIntro = { ok: () => ok && !still(), start() { intro = 0; layout(); if (window.cloudySnd) window.cloudySnd('intro'); wake(); }, end() { intro = -1; sunUp = 1; dz = 1; home = 1; layout(); if (window.cloudySnd) window.cloudySnd('stop'); wake(); } };
+  window.cloudySkyIntro = { ok: () => ok && !still(), start() { intro = 0; layout(); if (window.cloudySnd) window.cloudySnd('intro'); wake(); }, end() { const early = intro < 4.4; intro = -1; sunUp = 1; dz = 1; home = 1; if (early || still()) { bootY = 0; pitch = PITCH[level]; } /* übersprungen oder Sparmodus: gleich oben sein */ layout(); if (window.cloudySnd) window.cloudySnd('stop'); wake(); } };
   function frame(now) {
     raf = 0; if (!run()) return; const gap = now - last, calmed = !up && home === 0 && vel < .01; if (gap < (calmed ? 62 : 31)) { raf = requestAnimationFrame(frame); return; } last = now;
     if (gap < 3000 && !calmed) { slow = Math.max(0, slow + (gap > 150 ? 4 : gap > 52 ? 1 : -.3)); if (slow > 8) { slow = 0; if (scale > .3) scale *= gap > 150 ? .5 : .72; else weak = true; } } // schwache Grafikkarte: erst gröber zeichnen, dann Standbild statt Ruckeln
-    step(Math.min(.1, gap / 1000)); draw(); if (!still()) raf = requestAnimationFrame(frame);
+    step(Math.min(.1, gap / 1000)); draw(); if (!still() || intro >= 0) raf = requestAnimationFrame(frame);
   }
   function wake() { if (!raf && run()) raf = requestAnimationFrame(frame); }
 
