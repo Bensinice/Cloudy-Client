@@ -1190,7 +1190,18 @@ const authFile = path.join(app.getPath('userData'), 'cloudy-accounts.json'), ses
 const pwHash = (pw, salt) => crypto.scryptSync(String(pw), salt, 64);
 const sha = t => crypto.createHash('sha256').update(t).digest();
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const saveAuth = a => safeWrite(authFile, JSON.stringify(a));
+const saveAuth = a => { safeWrite(authFile, JSON.stringify(a)); try { ccNote(a); } catch {} };
+// 549: CC-Verlauf, nur auf diesem PC. Jede Aenderung am Kontostand wird mit Grund notiert; gleiche Gruende innerhalb einer Stunde zusammengefasst.
+const ccFile = path.join(app.getPath('userData'), 'cloudy-cc.json'); let ccWhy = null, ccLog = null;
+function ccNote(a) {
+  const k = currentUser && currentUser.toLowerCase(), u = k && a.users[k]; if (!u || u.admin || u.infCoins || !Number.isFinite(u.coins)) return;
+  if (!ccLog) { try { ccLog = JSON.parse(fs.readFileSync(ccFile, 'utf8')); } catch { ccLog = {}; } if (!ccLog || typeof ccLog !== 'object') ccLog = {}; }
+  const c = ccLog[k] ||= { last: u.coins, l: [] }, d = u.coins - c.last; if (!d) { if (!c.l.length) c.l.push({ t: Date.now(), d: 0, w: 'start', c: u.coins }); return; }
+  const [w, x] = ccWhy || [d > 0 && mcProc ? 'play' : 'other'], e = c.l[0], now = Date.now(); c.last = u.coins;
+  if (e && e.w === w && w !== 'buy' && now - e.t < 36e5 && Math.sign(e.d) === Math.sign(d)) { e.d += d; e.t = now; e.c = u.coins; } else c.l.unshift({ t: now, d, w, ...(x ? { x } : {}), c: u.coins });
+  c.l.splice(400); fs.writeFileSync(ccFile, JSON.stringify(ccLog));
+}
+const ccDo = (why, f) => { ccWhy = why; try { return f(); } finally { ccWhy = null; } };
 const mkUser = (name, pass, extra) => { const salt = crypto.randomBytes(16).toString('hex'); return Object.assign({ name, salt, hash: pwHash(pass, salt).toString('hex'), created: Date.now(), token: null }, extra); };
 // Admin-Passwort: adminonlyacc. Tester-Konto: Tester / 12345 (Passwort muss beim ersten Login geändert werden).
 const readAuth = () => {
@@ -2128,16 +2139,29 @@ function syncCosFromGame() { // im Spiel geänderte Auswahl (Cosmetics-Menü) in
     const g = JSON.parse(fs.readFileSync(cosFile, 'utf8')), a = readAuth(), u = currentUser && a.users[currentUser.toLowerCase()]; if (!u || g.user !== u.name) return;
     const own = ownedEff(u), ok = id => CATALOG.some(c => c.id === id) && own.includes(id), eq = {};
     for (const [cat, id] of Object.entries(g.equip || {})) if (ok(id) && CATALOG.find(c => c.id === id).cat === cat) eq[cat] = id;
+    { const q = trialOf(u); if (q && (g.equip || {})[q.cat] === q.id) { if ((u.equip || {})[q.cat]) eq[q.cat] = u.equip[q.cat]; } } // die Anprobe ist kein eigenes Teil
     u.equip = eq; if (Array.isArray(g.outfits)) u.outfits = outfitsOf({ outfits: g.outfits }); saveAuth(a); srvPush(u);
   } catch {}
 }
 function equipNow() { try { shopWrite(() => ({}), true); return JSON.parse(fs.readFileSync(cosFile, 'utf8')).equip || {}; } catch { return {}; } }
 function shopWrite(fn, quiet) { // Änderung am Konto des angemeldeten Nutzers speichern und neuen Stand zurückgeben
   const a = readAuth(), u = currentUser && a.users[currentUser.toLowerCase()]; if (!u) return { ok: false, error: 'Bitte zuerst bei Cloudy anmelden.' };
-  shopOf(u); const r = fn(u) || {}; saveAuth(a); if (!quiet) srvPush(u);
-  try { fs.writeFileSync(cosFile, JSON.stringify({ user: u.name, equip: u.equip || {}, owned: ownedEff(u), outfits: outfitsOf(u), dye: dyeOf(u), petlv: Object.fromEntries(Object.keys(petSt.user === currentUser ? petSt.pets : {}).map(k => [k, petLvOf(k)])) })); } catch {}
+  shopOf(u); let r; try { r = fn(u) || {}; saveAuth(a); } finally { ccWhy = null; } if (!quiet) srvPush(u); const tr = trialOf(u);
+  try { fs.writeFileSync(cosFile, JSON.stringify({ user: u.name, equip: tr ? { ...u.equip, [tr.cat]: tr.id } : u.equip || {}, owned: tr ? [...ownedEff(u), tr.id] : ownedEff(u), outfits: outfitsOf(u), dye: dyeOf(u), petlv: Object.fromEntries(Object.keys(petSt.user === currentUser ? petSt.pets : {}).map(k => [k, petLvOf(k)])) })); } catch {}
   return { ...r, ok: r.ok !== false, state: shopOf(u) };
 }
+// 532: Ein Teil 15 Minuten im Spiel tragen. Nur auf diesem PC (andere sehen es nicht), jedes Teil einmal; die Zeit laeuft nur, waehrend Minecraft laeuft.
+const trialFile = path.join(app.getPath('userData'), 'cloudy-anprobe.json'), TRIAL_MS = 15 * 60e3; let trials = (() => { try { const j = JSON.parse(fs.readFileSync(trialFile, 'utf8')); return j && typeof j === 'object' ? j : {}; } catch { return {}; } })();
+const trialSave = () => { try { fs.writeFileSync(trialFile, JSON.stringify(trials)); } catch {} };
+function trialOf(u) { const t = u && (trials[String(u.name).toLowerCase()] || {}).on; return t && t.left > 0 && CATALOG.some(c => c.id === t.id) && !ownedEff(u).includes(t.id) ? t : null; }
+const trialView = () => { const k = currentUser && currentUser.toLowerCase(), u = k && readAuth().users[k], q = (k && trials[k]) || {}, t = u && trialOf(u); return { on: t ? { id: t.id, left: t.left } : null, used: q.used || [], run: !!mcProc }; };
+ipcMain.handle('shopTrial', (_e, o) => {
+  if (!o) return trialView(); const k = currentUser && currentUser.toLowerCase(), u = k && readAuth().users[k]; if (!u) return { error: 'Bitte zuerst bei Cloudy anmelden.', ...trialView() };
+  const q = trials[k] ||= { used: [] }; if (o.stop) delete q.on; else { const it = CATALOG.find(c => c.id === o.id); if (!it || it.gone || it.owner || it.plus || it.excl || !['cape', 'wings', 'hat', 'shield', 'pet', 'trail', 'foot', 'winfx'].includes(it.cat) || shopHidden.includes(it.id) || limList.some(l => l.id === it.id)) return { error: 'Dieses Teil kann man nicht ausprobieren.', ...trialView() }; if (ownedEff(u).includes(it.id)) return { error: 'Das besitzt du schon.', ...trialView() }; if (q.used.includes(it.id)) return { error: 'Dieses Teil hast du schon ausprobiert.', ...trialView() }; q.used.push(it.id); q.on = { id: it.id, cat: it.cat, left: TRIAL_MS }; }
+  trialSave(); shopWrite(() => ({}), true); return trialView();
+});
+setInterval(() => { if (!mcProc || !currentUser) return; const q = trials[currentUser.toLowerCase()]; if (!q || !q.on) return; q.on.left -= 10000; if (q.on.left <= 0) { const id = q.on.id; delete q.on; shopWrite(() => ({}), true); send('trialEnd', id); } trialSave(); }, 10000);
+ipcMain.handle('ccHistory', () => { const k = currentUser && currentUser.toLowerCase(); if (!k) return []; try { ccNote(readAuth()); } catch {} return ((ccLog || {})[k] || { l: [] }).l; });
 ipcMain.handle('limClaim', async (_e, { id, code }) => { // Limited-Item holen: Der Server zaehlt den Bestand und prueft den Code, der Launcher zieht die Coins ab
   if (!srvCfg() || !srvTok) return { ok: false, error: 'Limited-Items brauchen den Konto-Server und eine Anmeldung.' };
   const a = readAuth(), cu = currentUser && a.users[currentUser.toLowerCase()]; if (!cu) return { ok: false, error: 'Bitte zuerst bei Cloudy anmelden.' };
@@ -2147,7 +2171,7 @@ ipcMain.handle('limClaim', async (_e, { id, code }) => { // Limited-Item holen: 
   if (!r) return { ok: false, error: 'Der Konto-Server ist nicht erreichbar.' };
   if (!r.ok) return { ok: false, error: r.error || 'Das hat nicht geklappt.' };
   await limPull();
-  const res = shopWrite(u => { if (!u.owned.includes(id)) u.owned.push(id); if (!u.admin && !u.infCoins && r.price && !r.already) u.coins = Math.max(0, u.coins - r.price); }, true);
+  const res = shopWrite(u => { if (!u.owned.includes(id)) u.owned.push(id); if (!u.admin && !u.infCoins && r.price && !r.already) ccWhy = ['buy', id], u.coins = Math.max(0, u.coins - r.price); }, true);
   try { const a2 = readAuth(), u2 = a2.users[currentUser.toLowerCase()]; await srvPush(u2); } catch {}
   return res;
 });
@@ -2212,7 +2236,7 @@ const shopBuyWrite = id => shopWrite(u => {
   const price = dealPrice(it, shopPrices()); // Tagesangebot: Rabatt vom Server
   if (u.infCoins) { u.owned.push(id); return {}; } // Tester: unendlich Coins, nichts wird abgezogen
   if (u.coins < price) return { ok: false, error: `Dir fehlen ${price - u.coins} CC.` };
-  u.coins -= price; u.owned.push(id); tlAdd({ k: 'buy', text: `Gekauft: ${it.name}`, en: `Bought: ${it.name}` });
+  ccWhy = ['buy', id]; u.coins -= price; u.owned.push(id); tlAdd({ k: 'buy', text: `Gekauft: ${it.name}`, en: `Bought: ${it.name}` });
 });
 ipcMain.handle('bundleBuy', async (_e, id, code) => { // Limited-Pakete: Der Server zählt den Bestand (erst reservieren, bei Fehlschlag wieder freigeben)
   const bb = shopBundles()[id]; let claimed = false;
@@ -2230,7 +2254,7 @@ ipcMain.handle('bundleBuy', async (_e, id, code) => { // Limited-Pakete: Der Ser
   const missing = items.filter(x => !u.owned.includes(x)); if (!missing.length) return { ok: false, error: 'Du besitzt schon alles aus diesem Paket.' };
   if (missing.some(x => shopHidden.includes(x) || limList.some(l => l.id === x))) return { ok: false, error: 'Ein Item aus dem Paket ist nicht mehr erhältlich.' };
   const price = Math.max(0, Math.round(+b.price || 0));
-  if (!u.infCoins) { if (u.coins < price) return { ok: false, error: `Dir fehlen ${price - u.coins} CC.` }; u.coins -= price; }
+  if (!u.infCoins) { if (u.coins < price) return { ok: false, error: `Dir fehlen ${price - u.coins} CC.` }; ccWhy = ['bundle', String(b.name || '').slice(0, 40)]; u.coins -= price; }
   for (const x of missing) u.owned.push(x);
 });
   if (claimed && res && res.ok === false) srvCall('/bundle/claim', { id, undo: true }, srvTok).catch(() => {});
@@ -2250,7 +2274,7 @@ ipcMain.handle('shopEquip', (_e, { cat, id }) => shopWrite(u => {
   if (id) { const it = CATALOG.find(c => c.id === id && c.cat === cat); if (!it || !ownedEff(u).includes(id)) return { ok: false, error: it && it.plus ? 'Dieses Item gibt es mit Cloudy+.' : 'Item nicht verfügbar.' }; u.equip[cat] = id; } else delete u.equip[cat];
   try { const k = SKIES[u.equip.sky]; cfgPatch({ skyShop: k ? { sky: [k[0], k[1]], dark: !!k[2] } : null }); } catch {}
 }));
-ipcMain.handle('shopDaily', () => shopWrite(u => { if (u.admin || u.infCoins || u.daily === todayStr()) return { ok: false, error: 'Heute schon abgeholt.' }; u.daily = todayStr(); u.coins += 50; }));
+ipcMain.handle('shopDaily', () => shopWrite(u => { if (u.admin || u.infCoins || u.daily === todayStr()) return { ok: false, error: 'Heute schon abgeholt.' }; u.daily = todayStr(); ccWhy = ['daily']; u.coins += 50; }));
 ipcMain.handle('shopGift', async (_e, { to, id }) => {
   to = String(to || '').trim(); id = String(id || '');
   { const gc = CATALOG.find(c => c.id === id) || {}; if (gc.plus || gc.owner) return { ok: false, error: gc.owner ? 'Owner-Items kann man nicht verschenken.' : 'Cloudy+-Items kann man nicht verschenken.' }; }
@@ -2295,7 +2319,7 @@ function earnPlay(who, gain) { // gain = fertige CC (max. 600 pro Sitzung)
   try {
     if (!who || gain < 1) return;
     const a = readAuth(), u = a.users[who.toLowerCase()]; if (!u || u.admin || u.infCoins) return;
-    u.coins = (u.coins == null ? 100 : u.coins) + gain; saveAuth(a); srvPush(u);
+    u.coins = (u.coins == null ? 100 : u.coins) + gain; ccDo(['play'], () => saveAuth(a)); srvPush(u);
     if (currentUser && currentUser.toLowerCase() === who.toLowerCase()) send('coins', { gain, state: shopOf(u) });
   } catch {}
 }

@@ -1,0 +1,125 @@
+cape-zbs|Eine Schlange hat sich im Gewitter verlaufen. Seitdem kriecht sie nur noch im Zickzack.|A snake got lost in a thunderstorm. Since then it only moves in zigzags.
+cape-ghg|Das Wappen einer kleinen Gruppe, die immer zusammenhält. Wer es trägt, gehört dazu.|The crest of a small crew that sticks together. Whoever wears it belongs.
+cape-zz4|Der vierte Stoff aus der Zickzack-Werkstatt. Beim Laufen sieht er schneller aus, als du bist.|The fourth fabric from the zigzag workshop. It looks faster than you are.
+cape-zz4m|Genäht, um fünfzehn Millionen zu feiern. Der Schneider hat danach eine Woche geschlafen.|Sewn to celebrate fifteen million. The tailor slept for a week afterwards.
+cape-zz3|Aus der dritten Zickzack-Reihe. Die Nähte sind so scharf wie Blitze.|From the third zigzag series. Its seams are as sharp as lightning.
+cape-zz3s|Zur ersten Million gab es dieses besondere Stück. Es glänzt noch heute vor Stolz.|This special piece was made for the first million. It still shines with pride.
+cape-zz5|Zwei Millionen Gründe, ihn zu tragen. Der fünfte Entwurf war gleich der richtige.|Two million reasons to wear it. The fifth design was the right one.
+cape-yy|Hell und Dunkel haben sich lange gestritten. Auf diesem Umhang haben sie Frieden geschlossen.|Light and dark argued for ages. On this cape they made peace.
+cape-zk5|Ein Andenken an fünfhunderttausend. Jeder Faden steht für tausend Freunde.|A keepsake of five hundred thousand. Every thread stands for a thousand friends.
+cape-g3nebula|Jemand ist mit offenem Rucksack durch einen Sternennebel geflogen. Das blieb am Stoff hängen.|Someone flew through a star nebula with an open backpack. This is what stuck to the fabric.
+cape-g3phoenix|Der Phönix ist dreimal verbrannt und viermal zurückgekommen. Seine letzte Feder hält den Kragen.|The phoenix burned three times and came back four. Its last feather holds the collar.
+cape-g7glitch|Beim Weben ist kurz der Strom ausgefallen. Der Fehler sah so gut aus, dass er bleiben durfte.|The power went out while it was being woven. The glitch looked so good it was allowed to stay.
+cape-g7storm|Mit diesen Ketten wollte jemand ein Gewitter festbinden. Es ist fast gelungen.|Someone tried to tie down a storm with these chains. It almost worked.
+cape-g7frost|Tief im Eis lag ein Kristall in Ketten. Wer ihn trägt, friert trotzdem nicht.|A crystal lay chained deep in the ice. You still will not feel cold wearing it.
+cape-g7comic|Seite eins eines Comics, den niemand zu Ende gezeichnet hat. Das letzte Bild bist du.|Page one of a comic nobody finished. You are the last panel.
+cape-g4viper|Die blaue Viper leuchtet nur, wenn sie sich freut. Bei dir hört sie nicht mehr auf.|The blue viper only glows when it is happy. With you it never stops.
+cape-g4vortex|Ein Magier hat zu schnell in seinem Trank gerührt. Der Wirbel dreht sich bis heute.|A wizard stirred a potion too fast. The vortex is still spinning.
+cape-g4glitch|Ein Spiegel ist zersprungen, aber niemand hatte Pech. Die Risse zeigen jetzt den Weg.|A mirror broke, but nobody had bad luck. The cracks now show the way.
+cape-g4crest|Das Wappen von Cloudy, gestickt an einem klaren Morgen. Die Strahlen zeigen immer nach Hause.|The Cloudy crest, stitched on a clear morning. The rays always point home.
+cape-g4drip|Ein Schleim hat sich an den Umhang gelehnt. Er entschuldigt sich noch heute.|A slime leaned against this cape. It is still apologising.
+cape-g5galaxy|Der kleine Planet hat sich verflogen und eine neue Umlaufbahn gefunden. Sie führt genau um dich.|The little planet lost its way and found a new orbit. It goes right around you.
+cape-g5sakura|Einmal im Jahr blühen die Kirschbäume auch nachts. Dieser Umhang war dabei.|Once a year the cherry trees bloom at night. This cape was there.
+cape-g5magma|Gewebt am Rand eines Vulkans, mit sehr langen Nadeln. Er ist nur außen warm.|Woven at the edge of a volcano with very long needles. It is only warm on the outside.
+cape-g5wave|Ein alter Fischer hat jede Welle einzeln gemalt. Bei der hundertsten ging die Sonne auf.|An old fisherman painted every single wave. The sun rose at the hundredth.
+cape-g5racing|Startnummer 1, aber nie im Ziel angekommen. Der Fahrer ist einfach weitergefahren.|Number 1, but it never reached the finish. The driver just kept going.
+cape-g5aurora|Von diesem Gipfel aus sieht man das Polarlicht zuerst. Der Schnee hat die Farben behalten.|From this peak you see the northern lights first. The snow kept the colours.
+cape-g5circuit|Ein Redstone-Bastler hat seine beste Schaltung auf Stoff geplant. Sie funktioniert sogar.|A redstone builder planned the best circuit on fabric. It even works.
+cape-g5royal|Der König hat ihn nur einmal getragen. Ihm war er zu auffällig, dir hoffentlich nicht.|The king wore it only once. It was too flashy for him, hopefully not for you.
+cape-g5synth|Die Sonne auf dieser Straße geht seit Jahren unter. Niemand möchte, dass sie fertig wird.|The sun on this road has been setting for years. Nobody wants it to finish.
+cape-g5rift|Hier ist die Leere kurz aufgerissen. Fass lieber nicht hinein.|The void tore open here for a moment. Better not reach in.
+cape-g5aurorafx|Das Polarlicht hat sich nicht malen lassen, es wollte sich weiter bewegen. Also darf es das.|The northern lights refused to be painted, they wanted to keep moving. So they may.
+cape-g5warp|Aufgenommen aus dem Fenster eines sehr schnellen Schiffs. Der Pilot hatte es eilig.|Recorded through the window of a very fast ship. The pilot was in a hurry.
+cape-g6pulse|Die Wolke atmet ganz ruhig ein und aus. Atme einmal mit.|The cloud breathes in and out, very calmly. Breathe along once.
+cape-g6gradient|Rot und Blau konnten sich nicht einigen, wer oben sein darf. Jetzt wechseln sie sich ab.|Red and blue could not agree on who gets the top. Now they take turns.
+cape-g6silk|Der Wind hat diese Linien in feine Seide gezeichnet. Er kommt öfter vorbei und ändert sie.|The wind drew these lines into fine silk. It drops by often to change them.
+cape-g6orbit|Kleine Lichter, die im Kreis laufen und nie überholen. Sehr höflich.|Little lights running in a circle and never overtaking. Very polite.
+cape-g6scan|Ein alter Wächter prüft jede Nacht, ob alles in Ordnung ist. Bei dir ist alles gut.|An old guardian checks every night if all is well. With you, it is.
+cape-g6rain|Eine Stadt bei Nacht, gesehen durch ein nasses Fenster. Drinnen gab es heißen Kakao.|A city at night, seen through a wet window. There was hot cocoa inside.
+cape-g6fire|Das Feuer der ersten Nacht, die jemand draußen überlebt hat. Es brennt noch.|The fire from the first night someone survived outdoors. It is still burning.
+cape-g6ocean|Auf diesem Meer ist es immer Mitternacht. Der Mond kennt den Weg.|It is always midnight on this sea. The moon knows the way.
+cape-g6code|Wer lange genug hinsieht, findet darin ein Kuchenrezept. Angeblich.|If you look long enough you will find a cake recipe in it. Supposedly.
+cape-g6galaxy|Eine ganze Galaxie, gefaltet auf die Größe eines Umhangs. Bitte nicht zu heiß waschen.|A whole galaxy, folded to the size of a cape. Please do not wash too hot.
+cape-pgpulse|Aus der Schatzkammer über den Wolken. Das Plus leuchtet im Takt deines Herzens.|From the treasury above the clouds. The plus glows with your heartbeat.
+cape-pgliquid|Flüssiges Gold, das vergessen hat, fest zu werden. Zum Glück tropft es nicht.|Liquid gold that forgot to set. Luckily it does not drip.
+cape-pgnight|In dieser Nacht wurden die Sterne aus Gold gezählt. Bei tausend hat man aufgehört.|That night the golden stars were counted. They stopped at a thousand.
+cape-pgprestige|Früher durften ihn nur die Wächter der Wolkenstadt tragen. Heute gehört er dir.|Once only the guards of the cloud city could wear it. Today it is yours.
+cape-pgaurora|Ein Polarlicht, das über eine Goldmine gezogen ist. Es hat etwas mitgenommen.|Northern lights that passed over a gold mine. They took something along.
+wings-zv|Gefaltet aus violetten Blitzen. Sie knistern leise beim Landen.|Folded from purple lightning. They crackle softly when you land.
+wings-zb|Der Himmel hat für diese Flügel ein Stück Blau abgegeben. Man sieht die Stelle noch.|The sky gave up a piece of blue for these wings. You can still see where.
+wings-zs|Sie haben lange ohne Besitzer in der Dämmerung gewartet. Jetzt folgen sie dir.|They waited in the dusk without an owner for a long time. Now they follow you.
+wings-zf|Jede Feder ist einmal im Winter gefroren. Im Sommer kühlen sie angenehm.|Every feather froze once in winter. In summer they cool nicely.
+wings-zz4|Vier Entwürfe, vier Bruchlandungen, dann dieser hier. Er fliegt sofort.|Four designs, four crash landings, then this one. It flew right away.
+wings-zz4m|Gebaut für ein Fest mit fünfzehn Millionen Gästen. Es war eng, aber schön.|Built for a party with fifteen million guests. It was crowded but lovely.
+wings-zz3|Leicht, spitz und ein bisschen frech. Genau so sollten sie werden.|Light, pointy and a little cheeky. Exactly as planned.
+wings-zz3s|Die Flügel zur ersten Million. Sie wurden nur bei Vollmond poliert.|The wings for the first million. They were polished only under a full moon.
+wings-zz5|Zwei Millionen Flügelschläge hat der Test gedauert. Keine Schraube ist locker.|The test took two million wing beats. Not a single screw is loose.
+wings-zk5|Aus fünfhunderttausend kleinen Splittern zusammengesetzt. Ein Puzzle für sehr Geduldige.|Put together from five hundred thousand tiny shards. A puzzle for the very patient.
+wings-g3seraph|Sie gehörten einem Wächter, der nie schlief. Nun hat er endlich Urlaub.|They belonged to a guardian who never slept. Now it is finally on holiday.
+wings-g3prism|Ein Prisma fiel vom Himmel und zerbrach in Flügel. Glück gehabt.|A prism fell from the sky and broke into wings. Lucky.
+wings-g3void|Ein junger Drache aus der Leere hat sie abgelegt, als er größere bekam. Sie passen dir gut.|A young void dragon outgrew them. They fit you well.
+wings-g7comic|Mit dickem Filzstift gezeichnet, dann aus dem Heft gesprungen. Der Zeichner sucht sie noch.|Drawn with a thick marker, then jumped out of the comic. The artist is still looking for them.
+wings-g7azure|Bei einer blauen Sonnenfinsternis sind diese Federn gefallen. Sie schweben bis heute.|These feathers fell during a blue eclipse. They have been floating ever since.
+wings-g4abyss|Aus einer Höhle ohne Boden. Der Forscher kam nur dank dieser Flügel wieder heraus.|From a cave without a floor. The explorer only got out thanks to these wings.
+wings-g4frost|Der erste Schnee des Jahres ist an einer Feder hängen geblieben. Er schmilzt nie.|The first snow of the year stuck to a feather. It never melts.
+wings-g4amethyst|In einer Amethysthöhle hat es gebrannt, und die Flammen wurden zu Stein. Beinahe.|There was a fire in an amethyst cave and the flames turned to stone. Almost.
+wings-g4mono|Hier fehlen alle Farben mit Absicht. So stören sie nicht beim Schleichen.|All colours are missing on purpose. That way they do not disturb the sneaking.
+wings-g4venom|Sie leuchten grün, wenn ein Zombie in der Nähe ist. Oder wenn sie Lust dazu haben.|They glow green when a zombie is near. Or when they feel like it.
+wings-g5seraph|Gold und Federn, über den Wolken von Hand gebunden. Das hat hundert Jahre gedauert.|Gold and feathers, tied by hand above the clouds. It took a hundred years.
+wings-g5butterfly|Ein Schmetterling hat im Sternennebel geschlafen. Am Morgen hatte er diese Farben.|A butterfly slept in a star nebula. In the morning it had these colours.
+wings-g5wyvern|Der rote Wyvern verliert jedes Verstecken. Seine Flügel sieht man einfach überall.|The red wyvern loses every game of hide and seek. Its wings are visible from anywhere.
+wings-g5mecha|Aus einem alten Düsenjäger und viel Geduld gebaut. Der Knopf für den Turbo fehlt noch.|Built from an old jet and a lot of patience. The turbo button is still missing.
+wings-g5dragonfly|Vom schnellsten Tier am Teich abgeschaut. Es hat sich geschmeichelt gefühlt.|Copied from the fastest animal at the pond. It was flattered.
+wings-g5phoenix|Frisch aus der Asche und noch ein bisschen heiß. Nicht an Heuballen lehnen.|Fresh from the ashes and still a bit hot. Do not lean on hay bales.
+wings-g5volt|Ein Blitz hat zweimal in dieselben Drähte eingeschlagen. Danach konnten sie fliegen.|Lightning struck the same wires twice. After that they could fly.
+wings-g5leaf|Im Herbst wollte ein Baum einmal mitfliegen. Diese Blätter haben es geschafft.|One autumn a tree wanted to fly along. These leaves made it.
+wings-g5bone|Ein Skelett hat sie gebaut, um endlich schneller zu sein. Jetzt trifft es im Flug auch nicht besser.|A skeleton built them to finally be faster. Its aim did not improve in the air.
+wings-g5pixel|Jemand hat den Regenbogen zu stark vergrößert. So sieht man jeden Pixel.|Someone zoomed into the rainbow too far. Now you can see every pixel.
+wings-pgcrystal|Goldkristalle wachsen nur dort, wo Wolken das Licht berühren. Diese hier brauchten lange.|Golden crystals only grow where clouds touch the light. These took a long time.
+wings-pgfiligree|So fein gearbeitet, dass der Goldschmied die Luft anhalten musste. Neun Tage lang.|So finely made that the goldsmith had to hold their breath. For nine days.
+wings-pgdragon|Der alte Drache schlief auf Gold, bis es an ihm hängen blieb. Er findet es schick.|The old dragon slept on gold until it stuck. It thinks this looks smart.
+wings-pgobsidian|Obsidian lässt sich kaum biegen. Mit Gold hat es dann geklappt.|Obsidian hardly bends. With gold it finally worked.
+wings-pgcloud|Eine echte Wolke, die gern getragen wird. Bei Regen ist sie etwas schwerer.|A real cloud that likes being carried. It gets a bit heavier in the rain.
+shield-cloud|Pfeile bleiben darin stecken wie in Watte. Danach regnet es kurz.|Arrows get stuck in it like cotton wool. Then it rains for a moment.
+shield-sun|Er wurde eine ganze Woche in die Sonne gelegt. Seitdem ist er warm.|It was left in the sun for a whole week. It has been warm ever since.
+shield-dragon|Die Schuppen sind ein Geschenk, kein Beutestück. Der Drache war sehr freundlich.|The scales are a gift, not a trophy. The dragon was very friendly.
+shield-forest|Geschnitzt aus einem Ast, der von allein gefallen ist. Der Wald passt auf dich auf.|Carved from a branch that fell by itself. The forest looks after you.
+shield-ice|Ein Stück vom ältesten Gletscher. Er hat schon viel ausgehalten.|A piece of the oldest glacier. It has been through a lot.
+shield-zz4|Vier Zacken, vier Himmelsrichtungen. Damit weißt du immer, wo vorne ist.|Four spikes, four directions. You always know which way is forward.
+shield-zz4m|Zum großen Jubiläum geschmiedet. Der erste Schlag darauf klang wie Applaus.|Forged for the big anniversary. The first hit on it sounded like applause.
+shield-zz3|Klein, stur und sehr zuverlässig. So wie sein Schmied.|Small, stubborn and very reliable. Just like its smith.
+shield-zz3s|Ein Sammlerstück zur ersten Million. Es hängt sonst nur hinter Glas.|A collector piece for the first million. Usually it hangs behind glass.
+shield-zz5|Zwei Millionen Funken flogen beim Schmieden. Ein paar davon stecken noch drin.|Two million sparks flew during forging. A few are still inside.
+shield-yy|Eine Seite schützt, die andere beruhigt. Welche welche ist, verrät er nicht.|One side protects, the other calms. It will not tell you which is which.
+hat-g3wizard|Der Mond auf dem Stoff wandert, wenn niemand hinsieht. Der alte Zauberer wusste das.|The moon on the fabric moves when nobody is watching. The old wizard knew.
+hat-g3crown|In der Glut eines Drachenfeuers gegossen. Der erste König hatte danach keine Haare mehr.|Cast in the embers of a dragon's fire. The first king had no hair afterwards.
+hat-g7comic|Der Held aus Heft drei hat es im Kampf verloren. Er will es nicht zurück.|The hero from issue three lost it in a fight. They do not want it back.
+hat-pgcrown|Die Krone der Wolkenstadt. Sie wird nicht vererbt, sondern verschenkt.|The crown of the cloud city. It is not inherited, it is given.
+hat-pgtophat|Für den feinsten Ball über den Wolken gemacht. Beim Tanzen fällt er nicht herunter.|Made for the finest ball above the clouds. It stays on while dancing.
+hat-pghalo|Er ging einem Engel kurz verloren. Der hat inzwischen einen neuen.|An angel lost it for a moment. It has a new one by now.
+hat-pglaurel|Für den Sieger eines Rennens, das niemand verloren hat. Alle kamen zusammen an.|For the winner of a race nobody lost. Everyone finished together.
+hat-pgpuff|Die Mütze ist eine Babywolke, die gern hoch oben sitzt. Sie wächst nicht mehr.|This hat is a baby cloud that likes to sit up high. It has stopped growing.
+pet-chameleon|Es kann jede Farbe annehmen, aber Grün ist ihm am liebsten. Beim Verstecken gewinnt es immer.|It can turn any colour but likes green best. It always wins at hide and seek.
+pet-devil|Er sollte im Nether Angst machen, war aber zu nett. Jetzt wohnt er bei dir.|It was meant to be scary in the Nether but was too kind. Now it lives with you.
+pet-cat|Sie ist einem Fischer nachgelaufen und dann dir. Die Richtung bestimmt sie.|It followed a fisherman and then you. It decides where you both go.
+pet-dragon|Aus dem kleinsten Ei im ganzen End geschlüpft. Er hält sich für riesig.|Hatched from the smallest egg in the End. It thinks it is huge.
+pet-fox|Er hat im Taigawald Beeren getauscht. Für zwei Beeren kam er mit.|It traded berries in the taiga. For two berries it came along.
+pet-owl|Tagsüber blinzelt sie nur. Nachts weiß sie alles.|By day it only blinks. By night it knows everything.
+pet-penguin|Er rutscht lieber, als zu laufen. Auf Eis ist er kaum einzuholen.|It would rather slide than walk. On ice it is hard to catch.
+pet-whale|Das Meer war ihm zu voll. In der Luft ist mehr Platz.|The sea was too crowded for it. There is more room in the air.
+pet-rabbit|Er hat noch nie eine Karotte abgelehnt. Einmal waren es dreißig.|It has never turned down a carrot. Once it was thirty.
+pet-bee|Sie hat sich beim Blumensammeln verflogen. Nun sammelt sie bei dir.|It got lost while collecting flowers. Now it collects at your place.
+pet-ghost|Er spukt nur bis zum Abendessen. Buh sagt er sehr leise.|It only haunts until dinner. It says boo very quietly.
+pet-minime|Er sieht aus wie du, nur kleiner. Er sagt, er war zuerst da.|It looks like you, only smaller. It says it was here first.
+trail-stars|Jemand hat in der Nacht die Taschen voller Sterne gemacht. Eine Tasche hat ein Loch.|Someone filled their pockets with stars at night. One pocket has a hole.
+trail-clouds|Kleine Wolken, die noch laufen lernen. Sie bleiben immer dicht bei dir.|Little clouds still learning to walk. They stay close to you.
+trail-gold|Goldstaub von einem alten Schatz. Die Truhe war leider undicht.|Gold dust from an old treasure. Sadly the chest was leaking.
+trail-hearts|Wer vorbeigeht und gute Laune hat, lässt sie so da. Bitte weitergeben.|This is what people in a good mood leave behind. Please pass it on.
+trail-notes|Das Lied, das einem den ganzen Tag im Kopf bleibt. Man kann es sehen.|The song that stays in your head all day. You can see it.
+trail-runes|Zeichen aus einem Buch, das keiner lesen kann. Vermutlich ein Einkaufszettel.|Signs from a book nobody can read. Probably a shopping list.
+trail-soul|Blaues Feuer aus dem Tal der Seelen. Es ist ganz kühl.|Blue fire from the soul valley. It is quite cool.
+trail-cherry|Der Kirschhain wollte sehen, wohin du gehst. Er schickt Blüten hinterher.|The cherry grove wanted to see where you go. It sends petals after you.
+trail-snow|Eine kleine Schneewolke hat dich adoptiert. Sie meint es gut.|A small snow cloud has adopted you. It means well.
+winfx-firework|Beim ersten Sieg flog die ganze Kiste auf einmal los. Das wurde zur Tradition.|At the first win the whole box went off at once. It became a tradition.
+winfx-cloud|Puff, und alle schauen her. Mehr braucht ein guter Auftritt nicht.|Poof, and everyone looks. A good entrance needs nothing more.
+foot-prints|Damit man dich im Schnee und auf Sand wiederfindet. Oder überall sonst.|So people can find you in snow and sand. Or anywhere else.

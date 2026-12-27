@@ -602,7 +602,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     const t = {}; for (const id of ids) { const c = shop.catalog.find(x => x.id === id); if (c) t[c.cat] = id; }
     if (t.cape || t.wings) ang3 = 200; // Umhang/Fluegel: mit dem Ruecken zur Kamera anfangen
     if (t.emote) ang3 = 20; // Emote: von vorne
-    tryOn = Object.keys(t).length ? t : null; paint3d(eqView()); tryBar(); stageLight(ids[0]);
+    tryOn = Object.keys(t).length ? t : null; paint3d(eqView()); tryBar(); stageLight(ids[0]); try { window.cloudyTry && cloudyTry(ids); } catch {}
     $$('#p-shop [data-card]').forEach(c => c.classList.toggle('trying', ids.includes(c.dataset.card)));
     try { $('#shop3d').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
   }
@@ -614,7 +614,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     const ids = Object.values(tryOn), act1 = ids.length === 1 && document.querySelector(`#p-shop [data-card="${ids[0]}"] > .btn`);
     bar.innerHTML = `<span><small class="muted">${L('Anprobe')}</small><b>${ids.map(i => escL(nm(i))).join(' · ')}</b></span>${act1 && !act1.disabled ? `<button class="btn" id="tryGo">${escL(act1.textContent)}</button>` : ''}<button class="btn ghost" id="tryOff">${L('Zurücksetzen')}</button>`;
     if ($('#tryGo')) $('#tryGo').onclick = () => { act1.click(); tryOn = null; tryBar(); };
-    $('#tryOff').onclick = () => { tryOn = null; paint3d(eqView()); tryBar(); stageLight(); $$('#p-shop .trying').forEach(c => c.classList.remove('trying')); };
+    $('#tryOff').onclick = () => { tryOn = null; try { window.cloudyTry && cloudyTry([]); } catch {} paint3d(eqView()); tryBar(); stageLight(); $$('#p-shop .trying').forEach(c => c.classList.remove('trying')); };
   }
   // ---- Phase 3: Effekte-Reiter, Tagesangebote, Pet-Stufen, Färben ----
   const FX_CATS = ['trail', 'winfx', 'foot'];
