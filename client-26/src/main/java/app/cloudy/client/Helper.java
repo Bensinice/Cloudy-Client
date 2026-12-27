@@ -15,7 +15,7 @@ public final class Helper {
 	public record Entry(String cat, String icon, String name, String text, java.util.function.Function<Panel, Panel> page) {}
 	public static void add(String cat, String icon, String name, String text, java.util.function.Function<Panel, Panel> page) { LIST.add(new Entry(cat, "minecraft:" + icon, name, text, page)); }
 
-	public static void init() { key = W.key("helper", 77); U.hooks(); build(); survive(); displays(); fight(); Menus.init(); Shots.init(); }
+	public static void init() { key = W.key("helper", 77); U.hooks(); build(); survive(); displays(); fight(); Menus.init(); Shots.init(); Sounds.init(); }
 	public static void tick() { if (key != null && key.getAsBoolean() && V.inWorld() && V.noScreen() && ModConfig.isOn("helper")) home().show(); }
 	/** Eine Seite direkt oeffnen. */
 	static void open(String name) { for (Entry e : LIST) if (e.name().equals(name)) { e.page().apply(null).show(); return; } home().show(); }

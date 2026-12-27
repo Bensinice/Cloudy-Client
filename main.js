@@ -246,7 +246,7 @@ ipcMain.handle('perfProfile', (_e, v) => { if (v === 0 || v === 1 || v === 2) cf
 ipcMain.handle('mcFriends', (_e, l) => { if (Array.isArray(l)) cfgPatch({ friends: [...new Set(l.map(String).filter(n => /^\w{2,16}$/.test(n)))].slice(0, 200) }); return true; });
 ipcMain.handle('toolTex', (_e, v) => { if (typeof v === 'boolean') cfgPatch({ toolTex: v }); return cfgPatch({}).toolTex !== false; });
 ipcMain.handle('texCfg', (_e, v) => { const ok = ['toolTex', 'texTotem', 'texInv', 'texTheme', 'texInvDark']; if (v && typeof v === 'object') { const p = {}; for (const k of ok) if (typeof v[k] === 'boolean') p[k] = v[k]; if (typeof v.texColor === 'string' && /^#[0-9a-f]{6}$/i.test(v.texColor)) p.texColor = v.texColor; cfgPatch(p); } const c = cfgPatch({}); return { toolTex: c.toolTex !== false, texTotem: c.texTotem !== false, texInv: c.texInv !== false, texTheme: c.texTheme !== false, texInvDark: c.texInvDark !== false, texColor: c.texColor || '#4aa3ff' }; });
-ipcMain.handle('clientCfg', (_e, p) => { if (!p || typeof p !== 'object') return false; const o = {}; if (Array.isArray(p.widgets)) o.widgets = p.widgets.slice(0, 12).map(w => ({ text: String(w.text || '').slice(0, 80), x: Math.max(0, Math.min(100, +w.x || 0)), on: w.on !== false })); if (typeof p.top === 'boolean') o.top = p.top; if (Number.isFinite(+p.lyricsSize)) o.lyricsSize = Math.max(50, Math.min(200, Math.round(+p.lyricsSize))); if (Number.isInteger(p.lyricsFont) && p.lyricsFont >= 0 && p.lyricsFont <= 9) o.lyricsFont = p.lyricsFont;
+ipcMain.handle('clientCfg', (_e, p) => { if (!p || typeof p !== 'object') return false; const o = {}; if (Array.isArray(p.widgets)) o.widgets = p.widgets.slice(0, 12).map(w => ({ text: String(w.text || '').slice(0, 80), x: Math.max(0, Math.min(100, +w.x || 0)), on: w.on !== false })); if (typeof p.top === 'boolean') o.top = p.top; if (typeof p.talk === 'boolean') o.talk = p.talk; if (Number.isFinite(+p.lyricsSize)) o.lyricsSize = Math.max(50, Math.min(200, Math.round(+p.lyricsSize))); if (Number.isInteger(p.lyricsFont) && p.lyricsFont >= 0 && p.lyricsFont <= 9) o.lyricsFont = p.lyricsFont;
   if (p.packs && Array.isArray(p.packs.on)) o.packs = { t: Date.now(), on: p.packs.on.filter(x => typeof x === 'string').map(x => path.basename(x)).slice(0, 60) }; // Pakete im laufenden Spiel umschalten
   if (p.lang === 'de' || p.lang === 'en') o.lang = p.lang; // Sprache der Cloudy-Menues im Spiel
   if (p.sky2 === null) o.sky2 = null; else if (p.sky2 && Array.isArray(p.sky2.c) && p.sky2.c.length === 7 && p.sky2.c.every(c => /^#[0-9a-f]{6}$/i.test(c))) { const q = p.sky2, z = v => Math.max(0, Math.min(1, +v || 0)); o.sky2 = { on: q.on === true, c: q.c, moon: q.moon === true, stars: z(q.stars), low: z(q.low), b: z(q.b), x: z(q.x), y: z(q.y) }; } /* Project Sky: derselbe Himmel im Spiel */
@@ -1103,7 +1103,7 @@ ipcMain.handle('gameMusic', () => {
         const m = /^minecraft\/sounds\/music\/(?:menu|game)\/([\w-]+)\.ogg$/.exec(k); if (!m) continue;
         const h = o[k].hash, file = path.join(dir, 'objects', h.slice(0, 2), h), s = fs.statSync(file, { throwIfNoEntry: false }); if (!s || s.size !== o[k].size) continue;
         const n = C418[m[1]] || m[1].split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-        if (!out.has(n)) out.set(n, { name: n + (C418[m[1]] ? ' · C418' : ''), url: require('url').pathToFileURL(file).href });
+        if (!out.has(n)) out.set(n, { key: m[1], name: n + (C418[m[1]] ? ' · C418' : ''), url: require('url').pathToFileURL(file).href });
       }
       if (out.size) break;
     }

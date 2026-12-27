@@ -174,6 +174,12 @@ public final class ModConfig {
 		new Def("calmworld", "Calm world", "QoL", "One switch for very little motion and few particles"),
 		new Def("goldhour", "Golden hour", "QoL", "Tells you when the light is great for photos"),
 		new Def("photoinfo", "Remember photo places", "QoL", "Saves place, biome and friends with each photo for the launcher"),
+		new Def("soundmix", "Sound volumes", "QoL", "Set the volume of steps, animals, rain and more one by one, or mute single sounds (key M)"),
+		new Def("placemusic", "Music for the place", "QoL", "Calm music at home, mysterious music deep in caves"),
+		new Def("talkduck", "Quieter while talking", "QoL", "Music gets quieter while someone speaks in a Cloudy call"),
+		new Def("cavesound", "Cave sounds", "QoL", "Drops and echo, depending on how big the cave is"),
+		new Def("woodsound", "Morning forest", "QoL", "Birds, brook and leaves that match the biome"),
+		new Def("roofrain", "Rain on the roof", "QoL", "Indoors the rain sounds muffled and cosy"),
 		new Def("bestmoment", "Best moments", "QoL", "Tells the launcher about wins and narrow escapes for clips"),
 		new Def("backpack", "Back items", "Social", "A backpack, a quiver or a guitar on your back (only you see it for now)"),
 		new Def("facewear", "Glasses and masks", "Social", "Sunglasses, a diving mask or a fox mask (only you see it for now)"),
@@ -246,7 +252,7 @@ public final class ModConfig {
 
 	private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("cloudy-mods.json"); }
 
-	private static final java.util.Set<String> NEW_ON = java.util.Set.of("build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare", "ring", "deathhelp", "pauseinfo", "chatnames", "chestsearch", "lastrecipe", "bigbook", "photoinfo", "bestmoment");
+	private static final java.util.Set<String> NEW_ON = java.util.Set.of("build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare", "ring", "deathhelp", "pauseinfo", "chatnames", "chestsearch", "lastrecipe", "bigbook", "photoinfo", "bestmoment", "soundmix", "placemusic", "talkduck", "roofrain");
 	/** Zahlen und Texte der neueren Mods (Auswahl je Mod). */
 	private static final Map<String, Integer> nums = new HashMap<>(); private static final Map<String, String> strs = new HashMap<>();
 	public static int num(String k, int def) { load(); return Math.max(0, nums.getOrDefault(k, def)); }

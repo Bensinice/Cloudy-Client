@@ -17,7 +17,7 @@
     s.buffer = x.b; s.loop = !!o.loop; s.playbackRate.value = rate * (o.loop ? 1 : .96 + Math.random() * .08); lp.type = 'lowpass'; lp.frequency.value = o.lp || 18000; a.gain.value = o.in ? 0 : g * x.k; if (o.in) a.gain.setTargetAtTime(g * x.k, c.currentTime, o.in / 3); s.connect(lp).connect(a).connect(out); s.start();
     const v = { s, a }; if (o.loop || x.b.duration > 3) live.add(v); s.onended = () => live.delete(v);
   }
-  const key = (g, rate) => one('key', g, rate, { lp: 5200 }), at = (ms, f) => later.push(setTimeout(f, ms));
+  const key = (g, rate) => window.cloudyUiPack && ctx() && window.cloudyUiPack(ac, out, g, rate) ? 0 : one('key', g, rate, { lp: 5200 }), at = (ms, f) => later.push(setTimeout(f, ms));
   const fade = (k, sec) => live.forEach(v => { const t = ac.currentTime; v.a.gain.cancelScheduledValues(t); v.a.gain.setTargetAtTime(v.a.gain.value * k, t, sec / 3); if (!k) { try { v.s.stop(t + sec * 1.6); } catch {} } });
   const stop = sec => { run++; later.splice(0).forEach(clearTimeout); if (ac) fade(0, sec); };
   const SND = {
@@ -41,7 +41,7 @@
   function snd(k, i) { if (k === 'stop') return stop(.9); if (!on || !vol || (root.classList.contains('gaming') && k !== 'ready')) return; try { SND[k](i); } catch {} }
   document.addEventListener('pointerdown', () => { ctx(); Object.keys(buf).length || ['key', 'flap', 'burst'].forEach(get); }, { once: true, capture: true }); // vorladen, damit der erste Klick sofort klingt
 
-  window.cloudySnd = snd;
+  window.cloudySnd = snd; window.cloudyUiVol = v => { if (v === undefined) return vol; vol = v; const r = $('#uiSndVol'); if (r) r.value = Math.round(v * 100); try { localStorage.setItem('cloudy.uiVol', v); } catch {} };
   const nav = () => [...document.querySelectorAll('.nav')];
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button,.tile,.srv.clk,[role=button]'); if (!b || b.disabled || b.id === 'play' || b.id === 'heroPlay') return;

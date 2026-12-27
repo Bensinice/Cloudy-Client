@@ -138,6 +138,7 @@
   // ---------- Sprachanruf (WebRTC) ----------
   const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
   const sig = (to, data) => api('/call/signal', { id: call && call.gid, to, data });
+  let vac = null; window.grpVoice = () => { if (!call) return 0; let m = .001; const d = new Float32Array(512); for (const [, e] of call.pcs) if (e.an) { e.an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; m = Math.max(m, Math.sqrt(s / 512)); } return m; }; // wie laut gerade jemand spricht (Punkt 476)
   let starting = false; const startCall = async (gid, label) => { if (starting) return; starting = true; try { await startCall0(gid, label); } finally { starting = false; } };
   async function startCall0(gid, label) {
     if (call) { if (call.gid === gid) return; note = L('Du bist schon in einem Anruf.'); paintDock(); return; } note = '';
@@ -156,7 +157,7 @@
   function mkPeer(name, init) {
     const pc = new RTCPeerConnection(ICE), ent = { pc, audio: new Audio(), queue: [], remote: false };
     call.stream.getTracks().forEach(t => pc.addTrack(t, call.stream));
-    pc.ontrack = e => { ent.audio.srcObject = e.streams[0]; ent.audio.play().catch(() => {}); };
+    pc.ontrack = e => { ent.audio.srcObject = e.streams[0]; ent.audio.play().catch(() => {}); try { vac = vac || new AudioContext(); ent.an = vac.createAnalyser(); ent.an.fftSize = 512; vac.createMediaStreamSource(e.streams[0]).connect(ent.an); } catch {} };
     pc.onicecandidate = e => { if (e.candidate) sig(name, { type: 'cand', c: e.candidate.toJSON() }); };
     call.pcs.set(name, ent);
     if (init) pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => sig(name, { type: 'offer', sdp: pc.localDescription.sdp })).catch(() => {});
