@@ -58,6 +58,8 @@ public final class N {
 	public static List<String> book() { List<String> l = new ArrayList<>(); for (ItemStack s : new ItemStack[] {W.hand(), W.off()}) { var b = s.get(DataComponents.WRITTEN_BOOK_CONTENT); if (b != null) { for (Component t : b.getPages(false)) l.add(t.getString()); return l; } } return l; }
 
 	/** Normale Schrift in beliebiger Groesse. */
+	/** Etwas verschoben und verkleinert zeichnen. */
+	public static void scaled(GuiGraphics c, float x, float y, float k, Runnable r) { var m = c.pose(); m.pushPose(); m.translate(x, y, 0); m.scale(k, k, 1f); r.run(); m.popPose(); }
 	public static void write(GuiGraphics c, String s, float x, float y, float k, int col) { var m = c.pose(); m.pushPose(); m.translate(x, y, 0); m.scale(k, k, 1f); c.drawString(mc().font, s, 0, 0, col, false); m.popPose(); }
 
 	// ---------- Chat ----------

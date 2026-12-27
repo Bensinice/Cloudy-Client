@@ -44,12 +44,19 @@ public final class Qol {
 		if (zooming) { raw(mc.options.getFov(), savedFov); zooming = false; }
 	}
 
+	private static boolean wasDn;
+	/** Taste wirklich gedrueckt? Liegt noch etwas von Minecraft auf derselben Taste (C = Leiste speichern), bekommt in 1.21.4 nur eins von beiden den Tastendruck. */
+	private static boolean down(MinecraftClient mc, KeyBinding k) {
+		if (k == null) return false; if (k.isPressed()) return true;
+		try { var b = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(k); return b.getCategory() == net.minecraft.client.util.InputUtil.Type.KEYSYM && b.getCode() > 0 && net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow().getHandle(), b.getCode()); } catch (Throwable t) { return false; }
+	}
+
 	public static void tick(MinecraftClient mc, KeyBinding zoomKey) {
 		if (mc.player == null) { active = false; toggled = false; restoreFov(mc); if (zoomKey != null) while (zoomKey.wasPressed()) {} return; }
 		boolean allowed = ModConfig.isOn("zoom") && mc.currentScreen == null; // Menue offen: Zoom aus (nichts haengt nach)
-		if (zoomKey != null) while (zoomKey.wasPressed()) if (allowed && !ModConfig.zoomHold) toggled = !toggled;
+		boolean dn = mc.currentScreen == null && down(mc, zoomKey); if (zoomKey != null) while (zoomKey.wasPressed()) {} if (dn && !wasDn && allowed && !ModConfig.zoomHold) toggled = !toggled; wasDn = dn;
 		if (!ModConfig.isOn("zoom")) toggled = false;
-		boolean zw = allowed && (ModConfig.zoomHold ? zoomKey != null && zoomKey.isPressed() : toggled);
+		boolean zw = allowed && (ModConfig.zoomHold ? dn : toggled);
 		if (zw && !active) zoomSince = System.currentTimeMillis();
 		if (!zw && active && levelDirty) { levelDirty = false; ModConfig.save(); } // gescrollte Stufe merken
 		active = zw;

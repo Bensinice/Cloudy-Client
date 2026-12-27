@@ -195,6 +195,15 @@ public final class ModConfig {
 		new Def("petbook", "Pet diary", "Social", "First day, favourite place and journeys together"),
 		new Def("petsleep", "Pet sleeps next to you", "Social", "When you go to bed, your pet curls up beside you"),
 		new Def("acc", "Accessories", "Social", "Scarf, gloves, ears and more that you picked in the launcher"),
+		new Def("idlepose", "Idle poses", "Social", "When you stand still you check your watch, stretch or tap your foot"),
+		new Def("fishsit", "Sit while fishing", "Social", "You sit down at the edge as soon as you wait for a fish"),
+		new Def("scoutpose", "Lookout pose", "Social", "Hand above your eyes while you zoom"),
+		new Def("buildpose", "Builder pose", "Social", "You hold a plan in your left hand while building"),
+		new Def("emotemoment", "Emote for the moment", "Social", "Suggests cheering when you win (key O)"),
+		new Def("groupdance", "Join emotes", "Social", "Join a nearby player's emote in the same rhythm (key O)"),
+		new Def("bubbles", "Speech bubbles", "Social", "Chat messages float above the player for a moment"),
+		new Def("moodsign", "Mood symbol", "Social", "A small symbol above your head, choose it in the helper (M)"),
+		new Def("byewave", "Wave goodbye", "Social", "A small wave where a player nearby left the server"),
 		new Def("petmusic", "Pet moves to music", "Social", "It sways along while a song is playing"),
 		new Def("petcare", "Pet and feed", "Social", "Press V to pet your companion, with food in your hand you feed it"),
 		new Def("petguard", "Pet watches over you", "Social", "Your pet warns you when you are low on hearts or food"));
@@ -261,7 +270,7 @@ public final class ModConfig {
 
 	private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("cloudy-mods.json"); }
 
-	private static final java.util.Set<String> NEW_ON = java.util.Set.of("acc", "build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare", "ring", "deathhelp", "pauseinfo", "chatnames", "chestsearch", "lastrecipe", "bigbook", "photoinfo", "bestmoment", "soundmix", "placemusic", "talkduck", "roofrain", "petroam", "pethabits", "petplay", "petgift", "petbook", "petsleep", "petmusic");
+	private static final java.util.Set<String> NEW_ON = java.util.Set.of("acc", "idlepose", "fishsit", "scoutpose", "buildpose", "emotemoment", "groupdance", "moodsign", "byewave", "build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare", "ring", "deathhelp", "pauseinfo", "chatnames", "chestsearch", "lastrecipe", "bigbook", "photoinfo", "bestmoment", "soundmix", "placemusic", "talkduck", "roofrain", "petroam", "pethabits", "petplay", "petgift", "petbook", "petsleep", "petmusic");
 	/** Zahlen und Texte der neueren Mods (Auswahl je Mod). */
 	private static final Map<String, Integer> nums = new HashMap<>(); private static final Map<String, String> strs = new HashMap<>();
 	public static int num(String k, int def) { load(); return Math.max(0, nums.getOrDefault(k, def)); }

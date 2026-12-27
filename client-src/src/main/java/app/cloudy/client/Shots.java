@@ -56,7 +56,7 @@ public final class Shots {
 	// ---------- 417 bester Moment: knapp ueberlebt oder gewonnen ----------
 	private static long low, momT;
 	private static void close() { float h = W.hp(); if (h > 0 && h <= 4f) low = now(); if (low > 0 && now() - low < 15000 && h >= U.maxHp() * 0.6f) { low = 0; moment("close"); } if (h <= 0) low = 0; }
-	public static void moment(String why) { if (!ModConfig.isOn("bestmoment") || now() - momT < 20000) return; momT = now(); JsonObject o = new JsonObject(); o.addProperty("t", now()); o.addProperty("why", why); Store.write("cloudy-moment.json", o); }
+	public static void moment(String why) { Poses.moment(why); if (!ModConfig.isOn("bestmoment") || now() - momT < 20000) return; momT = now(); JsonObject o = new JsonObject(); o.addProperty("t", now()); o.addProperty("why", why); Store.write("cloudy-moment.json", o); }
 
 	public static void hud(DrawContext c, int w, int h) {
 		if (at > 0) { long s = Math.max(1, (at - now() + 999) / 1000); float f = 1f - (at - now()) % 1000 / 1000f; String t = String.valueOf(s); Sky.big(c, t, (w - Sky.bigW(t, 5f)) / 2f, h / 2f - 60, 5f, Sky.alpha(0xFFFFFF, 1f - f * 0.6f), true); }

@@ -72,6 +72,10 @@ add('p-moon', 'chest', 'Mond', 'Moon', 'body', pend(px(['..###..', '.##....', '#
 add('p-lock', 'chest', 'Schloss', 'Lock', 'body', pend(px(['..###..', '..#.#..', '.aaaaa.', '.aaoaa.', '.aaoaa.', '.aaaaa.'], { '#': 0xc9ced8, a: -1, o: 0x232936 })), { pair: 'p-key', col: ['#5fa8ff', '#ef4b6c', '#4aa36b'] });
 add('p-key', 'chest', 'Schlüssel', 'Key', 'body', pend(px(['.aaa.', '.a.a.', '.aaa.', '..a..', '..aa.', '..a..', '..aa.'], { a: -1 })), { pair: 'p-lock', col: ['#5fa8ff', '#ef4b6c', '#4aa36b'] });
 
+// 568 Bauplan fuer die Bauarbeiter-Haltung (nicht waehlbar, Poses.java zeigt ihn beim Bauen)
+const planN = x => n([x, 9.6, -2.6], { r: [1.05, -.25, 0], b: [B(-3.6, -4.6, 0, 7.2, 6.4, .18, 0x2f6fc4), B(-3.2, -4.2, -.05, 6.4, .22, .1, 0xdfeeff), B(-3.2, 1.2, -.05, 6.4, .22, .1, 0xdfeeff), B(-3.2, -4.2, -.05, .22, 5.6, .1, 0xdfeeff), B(2.98, -4.2, -.05, .22, 5.6, .1, 0xdfeeff), B(-1.9, -1, -.05, 3.6, .22, .1, 0xdfeeff), B(-1.9, -1, -.05, .22, 2, .1, 0xdfeeff), B(1.5, -1, -.05, .22, 2, .1, 0xdfeeff), B(-1.4, -1.9, -.05, 2.6, .22, .1, 0xdfeeff), B(-.7, -2.7, -.05, 1.3, .22, .1, 0xdfeeff), B(-3.7, -5.2, -.35, 7.4, .8, .8, 0xe9eef8), B(-3.7, 1.7, -.35, 7.4, .8, .8, 0xe9eef8)] });
+A.plan = { hide: 1, slot: 'none', de: 'Bauplan', en: 'Building plan', parts: { armL: [planN(1)], armLs: [planN(.5)] } };
+
 for (const a of Object.values(A)) { if (!a.parts) a.parts = { [a.at]: a.k }; delete a.at; delete a.k; }
 const seasons = { // 529 Jahreszeiten-Set
   spring: [['ears-bunny', '#f6f1ec'], ['butterflies'], ['wings-leaf']], summer: [['phones', '#5fd3ff'], ['butterflies'], ['wings-paper']], autumn: [['scarf', '#c8642f'], ['lantern'], ['wings-leaf']], winter: [['scarf', '#f2f4f8'], ['glove-wool', '#3b82d6'], ['wings-leaf']] };

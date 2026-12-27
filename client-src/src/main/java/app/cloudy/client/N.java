@@ -57,6 +57,8 @@ public final class N {
 	public static List<String> book() { List<String> l = new ArrayList<>(); for (ItemStack s : new ItemStack[] {W.hand(), W.off()}) { var b = s.get(DataComponentTypes.WRITTEN_BOOK_CONTENT); if (b != null) { for (Text t : b.getPages(false)) l.add(t.getString()); return l; } } return l; }
 
 	/** Normale Schrift in beliebiger Groesse. */
+	/** Etwas verschoben und verkleinert zeichnen. */
+	public static void scaled(DrawContext c, float x, float y, float k, Runnable r) { var m = c.getMatrices(); m.push(); m.translate(x, y, 0); m.scale(k, k, 1f); r.run(); m.pop(); }
 	public static void write(DrawContext c, String s, float x, float y, float k, int col) { var m = c.getMatrices(); m.push(); m.translate(x, y, 0); m.scale(k, k, 1f); c.drawText(mc().textRenderer, s, 0, 0, col, false); m.pop(); }
 
 	// ---------- Chat ----------

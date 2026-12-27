@@ -25,7 +25,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 public final class Emotes {
 	private Emotes() {}
 
-	public static final class Emote { public String id, name, en; public int dur; public boolean duo; final Map<String, float[][]> parts = new HashMap<>(), combo = new HashMap<>(); }
+	public static final class Emote { public String id, name, en; public int dur; public boolean duo, free; final Map<String, float[][]> parts = new HashMap<>(), combo = new HashMap<>(); }
 	private static final Map<String, Emote> ALL = new LinkedHashMap<>();
 	private static boolean loaded;
 
@@ -47,7 +47,7 @@ public final class Emotes {
 				JsonObject o = el.getAsJsonObject(); Emote e = new Emote();
 				e.id = o.get("id").getAsString(); e.name = o.has("name") ? o.get("name").getAsString() : e.id; e.en = o.has("en") ? o.get("en").getAsString() : e.name;
 				e.dur = Math.max(300, o.has("dur") ? o.get("dur").getAsInt() : 2000);
-				e.duo = o.has("duo") && o.get("duo").getAsBoolean();
+				e.duo = o.has("duo") && o.get("duo").getAsBoolean(); e.free = !o.has("price") || o.get("price").getAsInt() == 0;
 				keys(o.getAsJsonObject("parts"), e.parts); if (o.has("combo")) keys(o.getAsJsonObject("combo"), e.combo);
 				ALL.put(e.id, e);
 			}
@@ -104,7 +104,7 @@ public final class Emotes {
 	/** Emotes, die der Spieler besitzt (kostenlose zaehlen immer), in der Reihenfolge der Datei. */
 	public static List<String> owned() {
 		List<String> l = new ArrayList<>();
-		for (String id : all().keySet()) if (Cosmetics.owned.contains(id) || id.equals("emote-wave") || id.equals("emote-clap") || id.equals("emote-highfive") || id.equals("emote-fistbump")) l.add(id);
+		for (Emote e : all().values()) if (e.free || Cosmetics.owned.contains(e.id)) l.add(e.id);
 		return l;
 	}
 
@@ -114,9 +114,10 @@ public final class Emotes {
 	public static void play(String id) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || all().get(id) == null) return;
-		selfId = id; selfStart = System.currentTimeMillis(); dirty = true;
+		if (Poses.holds(id) && id.equals(selfId)) { stop(); return; } // noch einmal = aufstehen
+		selfId = id; selfStart = System.currentTimeMillis(); dirty = true; if (Poses.walks(id)) return;
 		sx = mc.player.getX(); sz = mc.player.getZ();
-		try { if (prevPersp == null) prevPersp = mc.options.getCameraType(); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); } catch (Throwable ignored) {}
+		try { if (prevPersp == null) prevPersp = mc.options.getCameraType(); mc.options.setCameraType(Poses.holds(id) ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT); } catch (Throwable ignored) {}
 	}
 
 	public static void stop() {
@@ -132,15 +133,27 @@ public final class Emotes {
 		if (mc.level != null && mc.level.getGameTime() % 4 == 0) comboCheck(mc); // 5x pro Sekunde reicht
 		if (selfId == null) return;
 		Emote e = all().get(selfId);
-		if (e == null || mc.player == null || System.currentTimeMillis() - selfStart > e.dur) { stop(); return; }
+		if (e == null || mc.player == null || System.currentTimeMillis() - selfStart > e.dur && !Poses.holds(selfId)) { stop(); return; }
+		if (Poses.holds(selfId) && System.currentTimeMillis() - resend > 7000) { resend = System.currentTimeMillis(); dirty = true; } // damit die anderen es weiter sehen
 		double dx = mc.player.getX() - sx, dz = mc.player.getZ() - sz;
-		if (dx * dx + dz * dz > 0.04 || mc.player.isShiftKeyDown()) stop();
+		if (dx * dx + dz * dz > 0.04 && !Poses.walks(selfId) || mc.player.isShiftKeyDown()) stop();
 	}
 
+	private static long resend;
+	public static boolean idle() { return selfId == null; }
+	/** Was spielt dieser Spieler gerade (null = ich)? Haltungen und Stimmungen gelten, solange der Server sie meldet. */
+	public static String now(String name) {
+		if (name == null) return selfId; Object[] o = others.get(name.toLowerCase()); if (o == null) return null; String id = (String) o[0]; long age = System.currentTimeMillis() - (Long) o[1];
+		if (Poses.holds(id) || id.startsWith("emote-mood")) return age < 30000 ? id : null; Emote e = all().get(id); return e != null && age <= e.dur ? id : null;
+	}
+	/** Beginn eines laufenden Emotes, 0 = keins oder eine Haltung. */
+	public static long start(String name) { String id = now(name); if (id == null || Poses.holds(id) || id.startsWith("emote-mood")) return 0; return name == null ? selfStart : (Long) others.get(name.toLowerCase())[1]; }
+	/** Mitmachen: dasselbe Emote im selben Takt. */
+	public static void join(String id, long start) { play(id); if (id.equals(selfId)) selfStart = Math.max(start, System.currentTimeMillis() - all().get(id).dur / 2); }
 	/** Fuer coswant: {id, t} oder null. */
 	public static JsonObject wantJson() {
-		if (selfId == null) return null;
-		JsonObject o = new JsonObject(); o.addProperty("id", selfId); o.addProperty("t", selfStart); return o;
+		String id = selfId; if (id == null) { int m = Poses.mood(); if (m == 0) return null; id = "emote-mood" + m; }
+		JsonObject o = new JsonObject(); o.addProperty("id", id); o.addProperty("t", selfId != null && !Poses.holds(id) ? selfStart : System.currentTimeMillis()); return o;
 	}
 
 	/** Aus cosoth: Emote eines Mitspielers (Alter in ms beim Schreiben der Datei, ts = Schreibzeit). */
@@ -169,7 +182,14 @@ public final class Emotes {
 				var ent = CosmeticNet.entityOf(state);
 				if (ent != null) { who = ent.getName().getString().toLowerCase(); Object[] o = others.get(who); if (o != null) { id = (String) o[0]; start = (Long) o[1]; } }
 			}
-			if (id == null) return;
+			if (id == null || Poses.holds(id) || id.startsWith("emote-mood")) {
+				if (id == null && !"".equals(who)) return; if (id != null && who != null && !who.isEmpty() && now(who) == null) return;
+				ModelPart[] ps = {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg}; float[][] v = new float[6][];
+				for (int i = 0; i < 6; i++) v[i] = new float[] {ps[i].x, ps[i].y, ps[i].z, ps[i].xRot, ps[i].yRot, ps[i].zRot};
+				if (!Poses.apply("".equals(who) ? null : who, id, v)) return;
+				for (int i = 0; i < 6; i++) { ps[i].x = v[i][0]; ps[i].y = v[i][1]; ps[i].z = v[i][2]; ps[i].xRot = v[i][3]; ps[i].yRot = v[i][4]; ps[i].zRot = v[i][5]; }
+				layers(model); return;
+			}
 			Emote e = all().get(id); if (e == null) return;
 			float t = (System.currentTimeMillis() - start) / (float) e.dur;
 			if (t < 0f || t > 1f) return;
@@ -186,11 +206,14 @@ public final class Emotes {
 					default -> {}
 				}
 			}
-			// Aussenschicht (Aermel/Hose/Hut) mitnehmen, falls sie in dieser Version keine Kind-Teile sind
+			layers(model);
+		} catch (Throwable ignored) {}
+	}
+	/** Aussenschicht (Aermel/Hose/Hut) mitnehmen, falls sie in dieser Version keine Kind-Teile sind. */
+	private static void layers(PlayerModel model) {
 			follow(model.leftArm, model.leftSleeve, "left_sleeve"); follow(model.rightArm, model.rightSleeve, "right_sleeve");
 			follow(model.leftLeg, model.leftPants, "left_pants"); follow(model.rightLeg, model.rightPants, "right_pants");
 			follow(model.head, model.hat, "hat");
-		} catch (Throwable ignored) {}
 	}
 
 	/** side: 1 = rechts, -1 = links. pitch direkt, "in" = zur Mitte (yaw), "out" = seitlich (roll). */

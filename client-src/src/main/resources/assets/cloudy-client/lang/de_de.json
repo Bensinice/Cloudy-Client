@@ -19,5 +19,12 @@
   "key.cloudy.build": "Bau-Helfer",
   "key.cloudy.recipes": "Rezeptbuch",
   "key.cloudy.chestname": "Truhe benennen",
-  "key.cloudy.pet": "Pet streicheln oder füttern"
+  "key.cloudy.pet": "Pet streicheln oder füttern",
+  "key.cloudy.emotefav1": "Lieblings-Emote 1",
+  "key.cloudy.emotefav2": "Lieblings-Emote 2",
+  "key.cloudy.emotefav3": "Lieblings-Emote 3",
+  "key.cloudy.emotefav4": "Lieblings-Emote 4",
+  "key.cloudy.emotenow": "Emote passend zum Moment",
+  "key.cloudy.sit": "Hinsetzen",
+  "key.cloudy.lie": "Hinlegen"
 }

@@ -19,5 +19,12 @@
   "key.cloudy.build": "Building helper",
   "key.cloudy.recipes": "Recipe book",
   "key.cloudy.chestname": "Name a chest",
-  "key.cloudy.pet": "Pet or feed your companion"
+  "key.cloudy.pet": "Pet or feed your companion",
+  "key.cloudy.emotefav1": "Favourite emote 1",
+  "key.cloudy.emotefav2": "Favourite emote 2",
+  "key.cloudy.emotefav3": "Favourite emote 3",
+  "key.cloudy.emotefav4": "Favourite emote 4",
+  "key.cloudy.emotenow": "Emote for the moment",
+  "key.cloudy.sit": "Sit down",
+  "key.cloudy.lie": "Lie down"
 }

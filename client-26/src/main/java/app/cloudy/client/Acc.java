@@ -59,7 +59,7 @@ public final class Acc {
 		} catch (Exception ignored) {}
 	}
 	/** Auswahl fuer einen Spieler (null = du selbst). */
-	public static Set of(String name) { if (!ModConfig.isOn("acc")) return NONE; cfg(); return name == null ? mine : peers.getOrDefault(name.toLowerCase(java.util.Locale.ROOT), NONE); }
+	public static Set of(String name) { if (name == null && Poses.plan()) { Set s = ModConfig.isOn("acc") ? mine : NONE; List<String> i = new ArrayList<>(s.ids); List<Integer> c = new ArrayList<>(s.cols); i.add("plan"); c.add(-1); return new Set(i, c, s.wings); } if (!ModConfig.isOn("acc")) return NONE; cfg(); return name == null ? mine : peers.getOrDefault(name.toLowerCase(java.util.Locale.ROOT), NONE); }
 	public static boolean helmet() { return of(null).ids.contains("astro"); }
 	public static boolean wings() { return of(null).wings; }
 	/** Name der Umhang-Textur ("acccape") oder null. */

@@ -156,6 +156,11 @@ public final class W {
 	public static boolean bite() { var f = mc().player.fishing; return f != null && f.isInWater() && f.getDeltaMovement().y < -0.12; }
 	public static boolean fishing() { return mc().player.fishing != null; }
 	public record Who(String name, double x, double y, double z, boolean me) {}
+	/** Ort und Koerperdrehung eines Spielers genau fuer dieses Bild: {x, y, z, Drehung} oder null. */
+	public static double[] where(String name) { float t = mc().getDeltaTracker().getGameTimeDeltaPartialTick(false); for (var p : mc().level.players()) if (p.getName().getString().equalsIgnoreCase(name)) { var q = p.getPosition(t); return new double[] {q.x, q.y, q.z, net.minecraft.util.Mth.rotLerp(t, p.yBodyRotO, p.yBodyRot)}; } return null; }
+	public static boolean mounted() { return mc().player.isPassenger(); }
+	/** Namen in der Spielerliste. */
+	public static java.util.Set<String> online() { java.util.Set<String> l = new java.util.HashSet<>(); for (var e : mc().player.connection.getOnlinePlayers()) l.add(e.getProfile().name()); return l; }
 	public static List<Who> players() { List<Who> l = new ArrayList<>(); for (var p : mc().level.players()) l.add(new Who(p.getName().getString(), p.getX(), p.getY(), p.getZ(), p == mc().player)); return l; }
 	public static Component plate(Component t, String a, String b, int col) { return Component.literal(a + t.getString() + b).withStyle(z -> z.withColor(col)); }
 	public static String me() { return mc().player.getName().getString(); }
@@ -180,8 +185,8 @@ public final class W {
 	public static boolean chatOpen() { return mc().gui.screen() instanceof ChatScreen; }
 	public static void hooks() {
 		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((p, w, h, e, r) -> { try { if (w.isClientSide() && p == mc().player) Fight.hit(e.getId()); } catch (Throwable ignored) {} return net.minecraft.world.InteractionResult.PASS; });
-		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((m, sm, prof, par, ts) -> { try { ChatTabs.add(m, prof == null ? "" : prof.name()); } catch (Throwable ignored) {} });
-		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((m, bar) -> { try { if (!bar) ChatTabs.add(m, null); } catch (Throwable ignored) {} });
+		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((m, sm, prof, par, ts) -> { try { String wn = prof == null ? "" : prof.name(); ChatTabs.add(m, wn); Poses.said(wn, m.getString()); } catch (Throwable ignored) {} });
+		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((m, bar) -> { try { if (!bar) { ChatTabs.add(m, null); Poses.said(null, m.getString()); } } catch (Throwable ignored) {} });
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, s, sw, sh) -> {
 			if (s instanceof AbstractContainerScreen<?> || s instanceof ChatScreen) {
 				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(s).register((q, g) -> { try { More.over(GuiGraphics.of(g), s.width, s.height, g.mouseX(), g.mouseY(), s instanceof ChatScreen); } catch (Throwable ignored) {} });
