@@ -57,3 +57,6 @@ html[data-sky].hzup:not(#x) #x9home{display:none}
 html[data-sky]:not(#x) #x9home{overflow-x:auto;scrollbar-width:none}
 .x9alb{align-items:start}.x9alb>div{align-content:start}
 @media (max-width:1180px){html[data-sky]:not(#x) #p-home .qa{padding-right:340px}}
+/* Kleines Spiel beim Laden: nicht über Status und Musik */
+#x9gb{bottom:auto;top:18px;translate:-50% -90px}#x9gb.on{translate:-50% 0}
+html[data-sky].hzup #x9home,html[data-sky].hzup .x9c.tip{display:none!important}

@@ -14,3 +14,6 @@ html[data-sky] #stIntro .stbox.glass:not(#x):not(#y),html[data-sky] #stTour .c.g
 #stTour{position:fixed;inset:0;z-index:80}#stTour .h{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(6,15,38,.62),0 0 0 3px #fff;transition:all .45s cubic-bezier(.2,.9,.25,1)}#stTour .c{position:fixed;width:min(380px,calc(100vw - 28px));box-sizing:border-box;padding:22px 24px;border-radius:22px;display:grid;gap:8px;box-shadow:0 24px 60px -20px rgba(4,10,30,.8);transition:left .45s cubic-bezier(.2,.9,.25,1),top .45s cubic-bezier(.2,.9,.25,1)}#stTour h3{font-size:22px}
 @media (max-width:620px){.stver{grid-template-columns:1fr}.stver button{min-height:112px}.stbox{padding:22px 18px 12px}}
 @media (prefers-reduced-motion:reduce){#stIntro,.stbox,.stdots svg,#stTour *,.stver button,.stpick button{animation:none!important;transition:none!important}}
+
+.stlist{display:flex;flex-wrap:wrap;gap:8px;max-height:260px;overflow:auto;padding:4px}#stBtn{margin:0 0 12px}#stTour .btn[hidden]{display:none}
+#stIntro{background:rgba(8,20,46,.74)}
