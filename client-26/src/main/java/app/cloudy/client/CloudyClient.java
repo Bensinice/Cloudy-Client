@@ -118,7 +118,7 @@ public class CloudyClient implements ClientModInitializer {
 			while (emoteKey.consumeClick()) if (mc.gui.screen() == null && mc.player != null) mc.gui.setScreen(new EmoteWheelScreen(emoteKey));
 		});
 		CreamHeist.init();
-		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.resources.Identifier.fromNamespaceAndPath("cloudy-client", "hud"), g -> Hud.render(app.cloudy.client.compat.GuiGraphics.of(g), g.deltaTracker()));
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT, net.minecraft.resources.Identifier.fromNamespaceAndPath("cloudy-client", "hud"), g -> Hud.render(app.cloudy.client.compat.GuiGraphics.of(g), g.deltaTracker()));
 		try { // Skybox, volumetrische Wolken, Fussspuren, 3D-Lyrics (26.x: alles in einem Schritt uebergeben, Minecraft sortiert nach Reihenfolge)
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(c -> {
 				var ctx = new app.cloudy.client.compat.WorldRenderContext(c.submitNodeCollector(), c.poseStack());

@@ -662,6 +662,7 @@ const updateMods = async mc => {
 ipcMain.handle('modsUpdate', (_e, mc) => updateMods(mc));
 require('./lib/plus50')({ ipcMain, root, gameDir, modsDir, bv, shell, updateMods, busy: () => !!mcProc || launching });
 const X9 = require('./lib/plus96')({ ipcMain, app, root, gameDir, modsDir, bv, shell, dialog, win: () => win, send, NET: require('./lib/net'), busy: () => !!mcProc || launching, spawnPlay: id => playArg('--cloudy-play=' + id), addSkin: (...a) => addSkin(...a), qstat: () => qstatFile });
+const CLIPS = require('./lib/clips')({ ipcMain, app, root, shell, send, main: () => win });
 // „--cloudy-play=1.21.4“: Start aus der Taskleiste oder von einem Desktop-Symbol
 let pendPlay = '', uiUp = false; function playArg(a) { const m = /^--cloudy-play=([\w.~+ -]{1,60})$/.exec(String(a || '')); if (!m || m[1].includes('..')) return; if (uiUp) send('x9play', m[1]); else pendPlay = m[1]; }
 // Einladungslink „cloudy://freund/NAME“
@@ -916,7 +917,7 @@ const clientJar = mc => { // das Jar mit dem aktuellen Stand gewinnt (z. B. das 
   return c.find(jarFresh) || c[0];
 };
 const isAdminNow = () => { try { const u = currentUser && readAuth().users[currentUser.toLowerCase()]; return !!(u && u.admin); } catch { return false; } };
-const CLIENT_BUILD = '0.9.143'; // Stand der Client-Mod (nicht die Launcher-Version) – passend zu client-src/.../cloudy-cos/build-<Stand>.txt
+const CLIENT_BUILD = '0.9.144'; // Stand der Client-Mod (nicht die Launcher-Version) – passend zu client-src/.../cloudy-cos/build-<Stand>.txt
 const make26 = mc => { // Client-Mod fuer 26.x einmal pro Update zusammensetzen (Code von dort, Bilder/Modelle aus dem 1.21.4-Jar)
   if (!is26(mc)) return;
   const code = path.join(__dirname, 'client', `cloudy-client-${line26(mc)}.jar`), base = clientJar('1.21.4'), out = path.join(userClientDir, `cloudy-client-${mc}.jar`);
@@ -3051,11 +3052,12 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
   const t0 = Date.now();
   const launcher = new Client();
   const tail = []; let use26 = false; // Sodium & Co. in 26.x bei diesem Start aktiv?
-  let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; send('gameReady', { ms: Date.now() - t0, version }); } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
+  let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; send('gameReady', { ms: Date.now() - t0, version }); CLIPS.start(); } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
   launcher.on('progress', p => send('progress', { task: p.task, total: p.total, type: p.type }));
   launcher.on('debug', log);
   launcher.on('data', log);
   launcher.on('close', code => {
+    CLIPS.stop();
     if (code && use26 && !launchCancelled && (!ready || code === 3221225477 || code === -1073741819)) { try { fs.writeFileSync(perf26File, JSON.stringify({ ...perf26Bad(), [bv(version)]: Date.now() })); } catch {} send('perf26off', { v: bv(version) }); } // abgestuerzt: beim naechsten Start wieder ohne
     try { if (syncOpts !== false) optsSync.snapshot(gameDir(version), sharedDir); } catch {}
     if (win && !win.isDestroyed() && win.isMinimized()) win.restore(); // restore() würde ein maximiertes Fenster verkleinern

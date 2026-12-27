@@ -174,7 +174,7 @@ public final class More {
 		chat = isChat; bw = 0; Theme.load(); if (isChat) { ChatTabs.draw(c, w, h, mx, my); return; }
 		if (ModConfig.isOn("sorter")) {
 			List<Integer> l = W.sortable();
-			if (!l.isEmpty()) { boolean own = l.size() == 27 && l.get(0) == 9; int gh = own ? 166 : 114 + l.size() / 9 * 18; String s = Lang.t("Sort"); bw = Ui.w(s) + 14; bx = w / 2 + 88 - bw; by = own ? h / 2 + gh / 2 + 3 : h / 2 - gh / 2 - 17; boolean hv = Ui.in(mx, my, bx, by, bw, 15); W.lift(c, true); Sky.round(c, bx, by, bw, 15, 6, hv ? 0xF02E4A86 : 0xD0121E40); Ui.ctr(c, s, bx + bw / 2, by + 4, 0xFFFFFFFF); W.lift(c, false); }
+			if (!l.isEmpty() && System.currentTimeMillis() - tipT > 80) { boolean own = l.size() == 27 && l.get(0) == 9; int gh = own ? 166 : 114 + l.size() / 9 * 18; String s = Lang.t("Sort"); bw = Ui.w(s) + 14; bx = w / 2 + 88 - bw; by = own ? h / 2 + gh / 2 + 3 : h / 2 - gh / 2 - 17; boolean hv = Ui.in(mx, my, bx, by, bw, 15); W.lift(c, true); Sky.round(c, bx, by, bw, 15, 6, hv ? 0xF02E4A86 : 0xD0121E40); Ui.ctr(c, s, bx + bw / 2, by + 4, 0xFFFFFFFF); W.lift(c, false); }
 		}
 		if (box != null && System.currentTimeMillis() - boxT < 120 && ModConfig.isOn("shulker")) {
 			int pw = 9 * 18 + 12, ph = 3 * 18 + 24, x = Math.max(4, Math.min(w - pw - 4, mx - pw / 2)), y = my - ph - 22 < 4 ? Math.min(h - ph - 4, my + 24) : my - ph - 22;
@@ -188,7 +188,8 @@ public final class More {
 		if (chat) return ChatTabs.click(x, y); if (bw == 0 || !Ui.in(x, y, bx, by, bw, 15) || !W.cursorEmpty()) return false;
 		job = W.sortable(); guard = 0; W.sound("minecraft:ui.button.click", 0.25f, 1f); return true;
 	}
-	public static void tip(ItemStack s, List<Text> lines) {
+	private static long tipT;
+	public static void tip(ItemStack s, List<Text> lines) { tipT = System.currentTimeMillis();
 		if (ModConfig.isOn("shulker")) { List<ItemStack> l = W.inside(s); if (l != null) { box = l; boxT = System.currentTimeMillis(); boxN = s.getName().getString(); } }
 		if (ModConfig.isOn("enchinfo")) for (String[] m : W.magic(s)) { String e = ENCH.get(m[0]); if (e != null) W.line(lines, m[1] + ": " + Lang.t(e), 0x9FC4F2); }
 	}

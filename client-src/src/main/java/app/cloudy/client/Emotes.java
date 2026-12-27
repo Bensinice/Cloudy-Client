@@ -105,7 +105,7 @@ public final class Emotes {
 	/** Emotes, die der Spieler besitzt (kostenlose zaehlen immer), in der Reihenfolge der Datei. */
 	public static List<String> owned() {
 		List<String> l = new ArrayList<>();
-		for (String id : all().keySet()) if (Cosmetics.owned.contains(id) || id.equals("emote-wave") || id.equals("emote-clap") || id.equals("emote-highfive")) l.add(id);
+		for (String id : all().keySet()) if (Cosmetics.owned.contains(id) || id.equals("emote-wave") || id.equals("emote-clap") || id.equals("emote-highfive") || id.equals("emote-fistbump")) l.add(id);
 		return l;
 	}
 

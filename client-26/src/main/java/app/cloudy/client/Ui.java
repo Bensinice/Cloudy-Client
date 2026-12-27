@@ -44,7 +44,7 @@ public final class Ui {
 		net.minecraft.client.gui.screens.Screen s = mc.gui.screen();
 		if (s == null) return false;
 		if (mc.level == null) return true;
-		return s instanceof net.minecraft.client.gui.screens.PauseScreen || s instanceof net.minecraft.client.gui.screens.options.OptionsScreen || s instanceof net.minecraft.client.gui.screens.options.OptionsSubScreen;
+		return s instanceof net.minecraft.client.gui.screens.PauseScreen || s instanceof net.minecraft.client.gui.screens.DeathScreen || s instanceof net.minecraft.client.gui.screens.options.OptionsScreen || s instanceof net.minecraft.client.gui.screens.options.OptionsSubScreen;
 	}
 
 	public static final int PANEL = 0xCC0F2038, PANEL2 = 0xAA16304F;

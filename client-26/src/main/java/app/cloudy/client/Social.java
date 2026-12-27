@@ -160,7 +160,7 @@ public final class Social {
 				return Command.SINGLE_SUCCESS; })));
 			d.register(ClientCommands.literal("cprofile").then(ClientCommands.argument("name", StringArgumentType.word()).executes(ctx -> { String n = StringArgumentType.getString(ctx, "name"); Minecraft mc = Minecraft.getInstance(); mc.schedule(() -> mc.gui.setScreen(new ProfileScreen(n))); return Command.SINGLE_SUCCESS; })));
 		});
-		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.resources.Identifier.fromNamespaceAndPath("cloudy-client", "social"), g -> { try { hud(app.cloudy.client.compat.GuiGraphics.of(g)); } catch (Throwable ignored) {} });
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT, net.minecraft.resources.Identifier.fromNamespaceAndPath("cloudy-client", "social"), g -> { try { hud(app.cloudy.client.compat.GuiGraphics.of(g)); } catch (Throwable ignored) {} });
 	}
 
 	public static void invite(String n) { JsonObject a = new JsonObject(); a.addProperty("name", n); rpc("partyInvite", a, r -> { if (r.has("ok") && r.get("ok").getAsBoolean()) say(Component.literal("Party invite sent to " + n + ".").withStyle(ChatFormatting.LIGHT_PURPLE)); else err(r); }); }
