@@ -2,7 +2,7 @@
 (() => {
   const $ = s => document.querySelector(s), esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const page = $('#p-mods'); if (!page || !window.cloudy || !window.cloudy.mpSearch) return;
-  const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' Mio.' : n >= 1e3 ? Math.round(n / 1e3) + ' Tsd.' : String(n || 0);
+  const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + (document.documentElement.lang === 'de' ? ' Mio.' : 'M') : n >= 1e3 ? Math.round(n / 1e3) + (document.documentElement.lang === 'de' ? ' Tsd.' : 'k') : String(n || 0);
   const h2 = page.querySelector('h2'), old = [...page.children].filter(el => el !== h2 && el.tagName !== 'P' && !el.classList.contains('mpx'));
   const tabs = document.createElement('div'); tabs.className = 'tools mpx'; tabs.innerHTML = '<button class="chip on" data-mpt="mods">Mods</button><button class="chip" data-mpt="packs">Modpacks</button>';
   const box = document.createElement('div'); box.className = 'mpx'; box.style.display = 'none';

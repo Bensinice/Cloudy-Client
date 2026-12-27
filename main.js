@@ -959,7 +959,7 @@ const clientJar = mc => { // das Jar mit dem aktuellen Stand gewinnt (z. B. das 
   return c.find(jarFresh) || c[0];
 };
 const isAdminNow = () => { try { const u = currentUser && readAuth().users[currentUser.toLowerCase()]; return !!(u && u.admin); } catch { return false; } };
-const CLIENT_BUILD = '0.9.144'; // Stand der Client-Mod (nicht die Launcher-Version) – passend zu client-src/.../cloudy-cos/build-<Stand>.txt
+const CLIENT_BUILD = '0.9.145'; // Stand der Client-Mod (nicht die Launcher-Version) – passend zu client-src/.../cloudy-cos/build-<Stand>.txt
 const make26 = mc => { // Client-Mod fuer 26.x einmal pro Update zusammensetzen (Code von dort, Bilder/Modelle aus dem 1.21.4-Jar)
   if (!is26(mc)) return;
   const code = path.join(__dirname, 'client', `cloudy-client-${line26(mc)}.jar`), base = clientJar('1.21.4'), out = path.join(userClientDir, `cloudy-client-${mc}.jar`);

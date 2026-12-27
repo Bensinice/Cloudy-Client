@@ -236,7 +236,7 @@ void main(){
   homeP.addEventListener('scroll', () => { root.classList.toggle('hzscr', homeP.scrollTop > innerHeight * .4); wake(); }, { passive: true });
 
   // ---------- Bildschleife ----------
-  let raf = 0, last = 0, scale = 1, slow = 0, good = 0, ups = 0, z = 0, K = 0, Kt = 0, up = false, shift = 0, home = 1, kind = 'space', ph = 0, dz = 0, po = 0, dk = 0, li = 0, lx = .4, warp = 0, fin = -1, fl0 = 0, fov = 1.9, nextBolt = 0, demo = null, intro = -1, sunUp = 1, bootY = 0, time = Math.random() * 300; const m = [0, 0], mt = [0, 0];
+  let real = 0, raf = 0, last = 0, scale = 1, slow = 0, good = 0, ups = 0, z = 0, K = 0, Kt = 0, up = false, shift = 0, home = 1, kind = 'space', ph = 0, dz = 0, po = 0, dk = 0, li = 0, lx = .4, warp = 0, fin = -1, fl0 = 0, fov = 1.9, nextBolt = 0, demo = null, intro = -1, sunUp = 1, bootY = 0, time = Math.random() * 300; const m = [0, 0], mt = [0, 0];
   const run = () => ok && !document.hidden && !(root.dataset.own && home === 1 && !up) && !(root.classList.contains('gaming') && !up);
   function size() { const w = innerWidth, hh = innerHeight, k = weak ? Math.min(devicePixelRatio || 1, Math.sqrt(1.4e6 / (w * hh))) : Math.min(1, Math.sqrt(6.5e5 / (w * hh))) * scale, /* Standbild: wird nur einmal gezeichnet, deshalb ganz scharf */ a = Math.max(2, w * k | 0), b = Math.max(2, hh * k | 0); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; gl.viewport(0, 0, a, b); } }
   function draw() {
@@ -258,7 +258,7 @@ void main(){
   new MutationObserver(() => { if ((atHome() ? 1 : 0) !== home) wake(); }).observe(document.body, { childList: true }); // Intro oder Sperre verschwindet: im Sparmodus steht das Bild sonst ohne Zahl, Sonne und Mond still
   function step(dt) {
     const e = (a, b, s) => a + (b - a) * (1 - Math.exp(-dt * s)), J = still() ? 999 : 1; time += dt;
-    if (lapse >= 0) { lapse += dt * 24 / 26; if (lapse >= 24) lapse = -1; light(); }
+    if (lapse >= 0) { lapse += real * 24 / 26; if (lapse >= 24) lapse = -1; light(); }
     const y0 = y; y = e(y, CAM[level], 2.6 * J); pitch = e(pitch, PITCH[level], 2.2 * J); vel = Math.abs(y - y0) / Math.max(dt, .001); if (Math.abs(alt - ALT[level]) > .5) { alt = e(alt, ALT[level], 3 * J); if (Math.abs(alt - ALT[level]) < 6) alt = ALT[level]; gauge(); }
     const k0 = K; K = e(K, up && kind !== 'off' && ph > .5 ? Kt : up ? 0 : SX.up, (up ? .55 : 1.5) * J); if (K < .002) K = 0; if (K !== k0) gauge();
     shift = up && kind !== 'off' ? Math.min(D0, shift + dt * (ph < .45 ? -.5 : 1.2 + shift * 1.6) * J) : e(shift, 0, 2.4 * J); z += dt * (.13 + Math.min(vel, 3) * .7 + (up && kind !== 'off' ? (ph < .45 ? 0 : 3.4) : 0));
@@ -293,7 +293,7 @@ void main(){
       if (slow > 12) { slow = 0; if (scale > .6) scale *= .75; else weak = true; } // schwache Grafikkarte: etwas gröber, dann ein scharfes Standbild statt Ruckeln oder grober Pixel
       else if (good > 900 && scale < 1 && ups < 2) { ups++; good = 0; scale = Math.min(1, scale / .75); } // läuft es wieder flüssig, kommt die Schärfe zurück
     }
-    step(Math.min(.1, gap / 1000)); draw(); if (!still() || intro >= 0 || lapse >= 0) raf = requestAnimationFrame(frame);
+    real = Math.min(1, gap / 1000); step(Math.min(.1, gap / 1000)); draw(); if (!still() || intro >= 0 || lapse >= 0) raf = requestAnimationFrame(frame);
   }
   function wake() { if (!raf && run()) raf = requestAnimationFrame(frame); }
 

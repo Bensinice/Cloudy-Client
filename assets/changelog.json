@@ -1,5 +1,32 @@
 [
  {
+  "v": "0.9.145",
+  "date": "2026-12-28",
+  "added": [
+   "Neue Einführung in drei kurzen Schritten, auf Wunsch mit einer fertigen ersten Welt",
+   "Hilfe auf jeder Seite: Fragezeichen, kurze Videos und Fehler melden mit Bild",
+   "Dein Handy als zweiter Bildschirm: Karte, Rezepte und Notizen (im eigenen WLAN)",
+   "Fenster „Alle Funktionen“: alles suchen, an- und ausschalten",
+   "Der Himmel lebt: Ballons, Kometen, Mondphasen, Milchstraße und eigene Himmel zum Tauschen",
+   "Neue Welt mit einem Klick, Themenwelten und mehr Werkzeuge für deine Welten",
+   "Cloudy-Helfer im Spiel (Taste M) mit Hilfen zum Überleben, Kämpfen und Bauen",
+   "Foto-Studio, Alben, Diashow und Clip-Werkstatt",
+   "Sieben neue Pets: Fuchs, Eule, Pinguin, Baby-Wal, Hase, Biene und Geist",
+   "Zubehör wie Schals, Handschuhe und Ohren, alles kostenlos",
+   "Shop mit Schaufenster, fertigen Looks, Garderobe, Suche nach Farbe und Sparziel",
+   "Neue Emotes und Haltungen, Hörbücher, Kamin und Regler für jedes Geräusch",
+   "Mehr mit Freunden: Wolkenkarte, gemeinsame Ziele, Lobby, Quizabend und Kino (braucht den Cloudy-Server)",
+   "Heute in Cloudy: kleine Aufgaben, Garten, Wolkenfarm und Wort des Tages"
+  ],
+  "fixed": [
+   "Himmel läuft schneller und ist schärfer",
+   "Leisten und Texte überlappen auf der Startseite nicht mehr",
+   "Ausgeschaltete Mods bleiben jetzt aus",
+   "Der Server speichert vor dem Beenden",
+   "Viele kleine Fehler in Freunde-Chat, Shop, Suche und Übersetzungen"
+  ]
+ },
+ {
   "v": "0.9.144",
   "date": "2026-12-28",
   "added": [
