@@ -24,6 +24,7 @@ const { mergeJar } = require('./lib/jarmerge');
 const { Client, Authenticator } = require('minecraft-launcher-core');
 const { readJarInfo, prettyName } = require('./lib/modinfo');
 const { checkJar } = require('./lib/modcompat');
+const { explain: explainCrash } = require('./lib/crash');
 const optsSync = require('./lib/options');
 const { findSystemJava } = require('./lib/java');
 const { readPackInfo } = require('./lib/packs');
@@ -557,10 +558,10 @@ ipcMain.handle('libList', () => {
     }); } catch { return []; }
   })()).concat(pend).sort((a, b) => b.played - a.played);
 });
-ipcMain.handle('instCreate', (_e, { from, worlds }) => {
+ipcMain.handle('instCreate', (_e, { from, worlds, bare }) => {
   const base = bv(from).replace(/[^\w.-]/g, ''); if (!base) return { ok: false };
   const key = base + '~' + Date.now().toString(36).slice(-5), dst = gameDir(key); fs.mkdirSync(dst, { recursive: true });
-  try { const src = gameDir(from); if (fs.existsSync(src)) fs.cpSync(src, dst, { recursive: true, filter: s => { const r = path.relative(src, s).split(path.sep)[0]; return !['logs', 'crash-reports', 'screenshots'].includes(r) && (worlds || r !== 'saves'); } }); } catch (e) { return { ok: false, error: e.message }; }
+  try { const src = gameDir(from); if (!bare && fs.existsSync(src)) fs.cpSync(src, dst, { recursive: true, filter: s => { const r = path.relative(src, s).split(path.sep)[0]; return !['logs', 'crash-reports', 'screenshots'].includes(r) && (worlds || r !== 'saves'); } }); } catch (e) { return { ok: false, error: e.message }; }
   return { ok: true, key };
 });
 // ---- Modrinth-Modpacks (.mrpack): als eigene Instanz („1.21.4~xyz“) installieren – deine anderen Mods bleiben unberührt ----
@@ -634,7 +635,7 @@ ipcMain.handle('modsRemove', (_e, v, f) => fs.rmSync(path.join(modsDir(v), path.
 ipcMain.handle('glbRead', (_e, name) => { if (!/^[a-z_]+\.glb$/.test(String(name))) return null; try { return fs.readFileSync(path.join(__dirname, 'assets', 'cosmetics3d', name)); } catch { return null; } });
 ipcMain.handle('openFolder', () => { fs.mkdirSync(root, { recursive: true }); return shell.openPath(root); });
 
-ipcMain.handle('modsUpdate', async (_e, mc) => {
+const updateMods = async mc => {
   const dir = modsDir(mc);
   if (!fs.existsSync(dir)) return 0;
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.jar'));
@@ -653,7 +654,9 @@ ipcMain.handle('modsUpdate', async (_e, mc) => {
     n++;
   }
   return n;
-});
+};
+ipcMain.handle('modsUpdate', (_e, mc) => updateMods(mc));
+require('./lib/plus50')({ ipcMain, root, gameDir, modsDir, bv, shell, updateMods, busy: () => !!mcProc || launching });
 
 // ---- Ressourcenpakete & Shader ----
 const PACKS = { resourcepack: 'resourcepacks', shader: 'shaderpacks' };
@@ -3023,7 +3026,7 @@ async function launchGame({ username, version, type, ram, server, fabric, perf, 
   const t0 = Date.now();
   const launcher = new Client();
   const tail = [];
-  const log = m => { String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
+  let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; send('gameReady', { ms: Date.now() - t0, version }); } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
   launcher.on('progress', p => send('progress', { task: p.task, total: p.total, type: p.type }));
   launcher.on('debug', log);
   launcher.on('data', log);
@@ -3048,7 +3051,7 @@ async function launchGame({ username, version, type, ram, server, fabric, perf, 
     if (!safe) syncCosFromGame();
     lastTail = tail.slice(-60);
     try { if (win && !win.isDestroyed()) win.webContents.setFrameRate(60); } catch {}
-    send('closed', { code, hs, safe, log: head + tail.slice(-30).join('\n') });
+    send('closed', { code, hs, safe, why: explainCrash(head + '\n' + tail.join('\n'), code), log: head + tail.slice(-30).join('\n') });
   });
   try {
     // Anmeldung läuft gleichzeitig mit Java- und Fabric-Prüfung (spart Wartezeit)

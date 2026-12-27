@@ -187,8 +187,13 @@
   function fallbackSkin() { // einfache Steve-aehnliche Figur, falls noch kein Skin geladen ist
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
     const f = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-    f(0, 0, 64, 64, 'rgba(0,0,0,0)'); f(0, 0, 32, 16, '#b98a62'); f(8, 8, 8, 8, '#c99a72'); f(9, 10, 2, 2, '#fff'); f(13, 10, 2, 2, '#fff'); f(10, 10, 1, 1, '#3b4a9a'); f(14, 10, 1, 1, '#3b4a9a'); f(8, 8, 8, 2, '#4a2f1a');
-    f(16, 16, 24, 16, '#2fb4c4'); f(40, 16, 16, 16, '#c99a72'); f(0, 16, 16, 16, '#3a3f9a'); f(32, 48, 16, 16, '#c99a72'); f(16, 48, 16, 16, '#3a3f9a'); return c;
+const SK = '#c99a72', SD = '#b5835c', HA = '#4a2f1a', HL = '#5d3d24', SH = '#2fb4c4', SS = '#2596a6', PA = '#3a3f9a', PS = '#2f3380', BO = '#4a4a55';
+    f(8, 0, 8, 8, HA); f(10, 1, 3, 5, HL); f(16, 0, 8, 8, SD); f(0, 8, 32, 8, SK); f(0, 8, 32, 3, HA); f(24, 8, 8, 6, HA); f(26, 10, 2, 3, HL); // Kopf: oben, unten, Seiten, hinten
+    f(0, 11, 3, 2, HA); f(21, 11, 3, 2, HA); f(4, 12, 1, 2, SD); f(19, 12, 1, 2, SD); // Haare an den Seiten, Ohren
+    f(8, 11, 1, 1, HA); f(15, 11, 1, 1, HA); f(9, 12, 1, 1, '#fff'); f(10, 12, 1, 1, '#3b4a9a'); f(13, 12, 1, 1, '#3b4a9a'); f(14, 12, 1, 1, '#fff'); f(9, 11, 2, 1, HL); f(13, 11, 2, 1, HL); f(11, 13, 2, 1, SD); f(10, 14, 4, 1, '#8d5a3c'); // Gesicht
+    f(16, 16, 24, 16, SH); f(20, 30, 8, 2, SS); f(32, 30, 8, 2, SS); f(23, 20, 2, 2, SK); f(16, 20, 4, 12, SS);
+    for (const [x, y] of [[40, 16], [32, 48]]) { f(x, y, 16, 16, SK); f(x, y + 4, 16, 4, SH); f(x, y + 7, 16, 1, SS); f(x + 4, y, 4, 4, SH); }
+    for (const [x, y] of [[0, 16], [16, 48]]) { f(x, y, 16, 16, PA); f(x, y + 4, 4, 12, PS); f(x, y + 13, 16, 3, BO); } return c;
   }
 
   // ---- Platzierung + Animation ----

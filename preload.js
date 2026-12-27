@@ -3,6 +3,7 @@ const inv = (c, ...a) => ipcRenderer.invoke(c, ...a);
 contextBridge.exposeInMainWorld('cloudy', {
   admTag: o => inv('admTag', o), admStats: () => inv('admStats'), admAnnounce: t => inv('admAnnounce', t), announceGet: () => inv('announceGet'), censorSet: on => inv('censorSet', on), censorGet: () => inv('censorGet'), censorText: t => ipcRenderer.sendSync('censorText', t),
   versions: s => inv('versions', s),
+  worldList: () => inv('worldList'), worldBackup: o => inv('worldBackup', o), worldRestore: o => inv('worldRestore', o), backupFolder: () => inv('backupFolder'), modsUpdateAll: () => inv('modsUpdateAll'), modConflicts: v => inv('modConflicts', v), diskScan: () => inv('diskScan'), diskClean: k => inv('diskClean', k), ramAdvice: v => inv('ramAdvice', v),
   toolTex: v => inv('toolTex', v), texCfg: v => inv('texCfg', v), gate: v => inv('gate', v), gateAdmin: o => inv('gateAdmin', o), gateList: () => inv('gateList'), gateCreate: o => inv('gateCreate', o), gateDelete: (c, r) => inv('gateDelete', c, r), gateRevokeUser: n => inv('gateRevokeUser', n),
   launch: o => inv('launch', o), launchWarm: o => inv('launchWarm', o), gameMusic: () => inv('gameMusic'),
   openFolder: () => inv('openFolder'), glbRead: n => inv('glbRead', n),

@@ -206,7 +206,7 @@
   }
   function paintPreview(cv, equip) {
     const s = cv.width / 32, ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
-    ctx.setTransform(s, 0, 0, s, 8 * s, 12 * s); const sk = skins.find(x => x.id === sel) || skins[0];
+    ctx.setTransform(s, 0, 0, s, 8 * s, 12 * s); const sk = (skins || []).find(x => x.id === sel) || (skins || [])[0];
     if (equip.cape) drawItem(ctx, equip.cape); if (equip.wings) drawItem(ctx, equip.wings);
     avatar(ctx, sk && load(sk.data), sk && sk.model === 'slim');
     if (equip.hat) drawItem(ctx, equip.hat); if (equip.shield) drawItem(ctx, equip.shield);
@@ -263,7 +263,7 @@
     if (!hostSel) try { fxOverlay(equip); } catch {}
     if (!hostSel) try { petEmoBar(equip); } catch {}
     const host = $(hostSel || '#shop3d'); if (!host) return; host.innerHTML = ''; const rig = document.createElement('div'); rig.className = 'rig3'; host.appendChild(rig);
-    const sk = skins.find(x => x.id === sel) || skins[0], im0 = sk && load(sk.data), ok = im0 && im0.complete && im0.naturalWidth, im = ok ? im0 : steve(), tall = ok ? im0.naturalHeight >= 64 : true, slim = sk && sk.model === 'slim', aw = slim ? 3 : 4;
+    const sk = (skins || []).find(x => x.id === sel) || (skins || [])[0], im0 = sk && load(sk.data), ok = im0 && im0.complete && im0.naturalWidth, im = ok ? im0 : steve(), tall = ok ? im0.naturalHeight >= 64 : true, slim = sk && sk.model === 'slim', aw = slim ? 3 : 4;
     if (window.Glb3d && Glb3d.usesGlb(equip)) { Glb3d.mount(host, { equip, extra: glbExtra, skin: ok ? im0 : null, slim, angle: hostSel === '#heroSkin' ? () => heroAng : () => ang3 }); return; } // 3D-Modelle (.glb) brauchen echtes 3D (three.js)
     const add = e => rig.appendChild(e);
     add(skinBox(im, 0, 0, 8, 8, 8, 0, 4, 0)); add(skinBox(im, 16, 16, 8, 12, 4, 0, 14, 0));
@@ -579,6 +579,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     sum();
     const sv = $('#bndSave'); if (sv) sv.onclick = async () => { const items = [...bndSel]; if (items.length < 2) { $('#bndMsg').textContent = L('Wähle mindestens 2 Items.'); return; } sv.disabled = true; const r = await window.cloudy.bundleAdmin({ name: bndDraft.name, price: +bndDraft.price, items, stock: +bndDraft.stock || 0, hours: +bndDraft.hours || 0, hidden: bndDraft.hidden, codes: bndDraft.codes }); if (r && r.ok) { bndSel.clear(); Object.assign(bndDraft, { name: '', price: '', stock: '', hours: '', hidden: false, codes: '' }); } take(r); };
   }
+  window.cloudyShop = { state: () => shop, tryOn: ids => startTry(ids), look: () => { const sk = (skins || []).find(x => x.id === sel) || (skins || [])[0], im = sk && load(sk.data); return { skin: im && im.complete && im.naturalWidth ? im : null, slim: !!(sk && sk.model === 'slim'), equip: eqView(), extra: glbExtra }; } };
   window.shopTryOn = id => { const c = shop && shop.catalog.find(x => x.id === id); if (!c) return; if (window.shopGoTab) window.shopGoTab(c.plus ? 'plus' : c.owner ? 'owner' : c.cat); startTry([id]); };
   function startTry(ids) { // mehrere Items gleichzeitig anprobieren (Paket) oder eins
     const t = {}; for (const id of ids) { const c = shop.catalog.find(x => x.id === id); if (c) t[c.cat] = id; }
@@ -763,7 +764,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   // Kopf des gewählten Skins (32×32) – steht im Chat vor den Nachrichten; wird auch an den Konto-Server geschickt, damit Freunde ihn sehen
   window.cloudyHeadMine = () => {
     try { const c = st.get('chatPfp', ''); if (c) return c; } catch {}
-    try { const sk = skins.find(x => x.id === sel) || skins[0], im = sk && load(sk.data); if (!im || !im.complete || !im.naturalWidth) return null;
+    try { const sk = (skins || []).find(x => x.id === sel) || (skins || [])[0], im = sk && load(sk.data); if (!im || !im.complete || !im.naturalWidth) return null;
       const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 8, 8, 8, 8, 0, 0, 32, 32); if (im.naturalHeight >= 64) g.drawImage(im, 40, 8, 8, 8, 0, 0, 32, 32); return cv.toDataURL('image/png'); } catch { return null; }
   };
   let headSent = '';

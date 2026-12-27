@@ -64,7 +64,7 @@
     if (w[key] > .999) return { ...palette(LIGHT[key]), key, pure: true };
     const p = Object.keys(w).filter(k => w[k] > .001).map(k => [w[k], palette(LIGHT[k])]), o = { key, themed: p[0][1].themed, stars: p.reduce((a, [v, q]) => a + v * q.stars, 0) };
     for (const c of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'deep', 'css']) o[c] = [0, 1, 2].map(i => p.reduce((a, [v, q]) => a + v * q[c][i], 0));
-    const dark = pm < .5 ? sm(.62, .74, w.morning + w.day) : sm(.14, .24, w.day), A = palette(LIGHT[pm < .5 || day > .5 ? 'day' : 'morning']).num, B = palette(LIGHT[night > .5 ? 'night' : 'evening']).num; o.num = A.map((v, i) => B[i] + (v - B[i]) * dark); return o; // Zahl wechselt zügig von hell zu dunkel, damit sie nie grau im Himmel verschwindet
+    const dark = pm < .5 ? sm(.67, .69, w.morning + w.day) : sm(.18, .2, w.day), A = palette(LIGHT[pm < .5 || day > .5 ? 'day' : 'morning']).num, B = palette(LIGHT[night > .5 ? 'night' : 'evening']).num; o.num = A.map((v, i) => B[i] + (v - B[i]) * dark); return o; // Zahl wechselt in kurzer Zeit von hell zu dunkel, damit sie nie grau im Himmel verschwindet
   }
   let L = blend(look()); const cur = { ...L };
   function light() {

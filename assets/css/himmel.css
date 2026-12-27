@@ -111,13 +111,13 @@ html[data-sky]:not(#x){
   .srv:first-child{border-radius:20px 20px 0 0}.srv:last-child{border-radius:0 0 20px 20px;border-bottom:0}.srv:only-child{border-radius:20px}
   .mi,.ph,.srv .av{border-radius:12px}.ph{background:var(--chip);color:#fff}.srv .av{color:var(--deep)}
   /* Versionen: große Zahlen ohne Kasten */
-  #vgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 34px;margin-top:26px}
-  #vgrid .tile{background:none;border:0;border-top:1px solid var(--line);box-shadow:none;backdrop-filter:none;border-radius:0;padding:18px 0 22px;outline:0;overflow:visible;animation:none;transition:border-color .4s,padding .5s var(--glide)}
-  #vgrid .tile::after{display:none}
-  #vgrid .tile b{display:block;font:400 31px/1.1 var(--big);letter-spacing:-.06em;transition:translate .5s var(--glide),color .3s;transform-origin:0 50%}
-  #vgrid .tile .pill,#vgrid .tile .tag{background:none;padding:0;color:var(--ink2);font-weight:500}
-  #vgrid .tile:hover{transform:none;border-color:#fff}#vgrid .tile:hover b{translate:8px 0}
-  #vgrid .tile.sel{border-top:3px solid var(--sun);padding-top:16px}#vgrid .tile.sel b{color:var(--sun)}
+  #vgrid:not(.vart){grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 34px;margin-top:26px}
+  #vgrid:not(.vart) .tile{background:none;border:0;border-top:1px solid var(--line);box-shadow:none;backdrop-filter:none;border-radius:0;padding:18px 0 22px;outline:0;overflow:visible;animation:none;transition:border-color .4s,padding .5s var(--glide)}
+  #vgrid:not(.vart) .tile::after{display:none}
+  #vgrid:not(.vart) .tile b{display:block;font:400 31px/1.1 var(--big);letter-spacing:-.06em;transition:translate .5s var(--glide),color .3s;transform-origin:0 50%}
+  #vgrid:not(.vart) .tile .pill,#vgrid:not(.vart) .tile .tag{background:none;padding:0;color:var(--ink2);font-weight:500}
+  #vgrid:not(.vart) .tile:hover{transform:none;border-color:#fff}#vgrid:not(.vart) .tile:hover b{translate:8px 0}
+  #vgrid:not(.vart) .tile.sel{border-top:3px solid var(--sun);padding-top:16px}#vgrid:not(.vart) .tile.sel b{color:var(--sun)}
   .tile{border-radius:20px}.tile:hover{transform:translateY(-3px);box-shadow:none;border-color:color-mix(in srgb,#fff 45%,transparent)}
   .tile.sel{outline:2px solid var(--sun)}
 

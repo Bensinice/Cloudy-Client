@@ -78,3 +78,19 @@ html.perf .hero.sky3d .chip{background:rgba(255,255,255,.2)}
 @media (max-width:900px){.flight{left:28px;right:28px;bottom:28px}.flight b{font-size:32px}}
 .hero .eyebrow:empty{display:none!important}
 .hero.sky3d .chip,html[data-ui="2"] .hero.sky3d .chip{color:#fff}
+
+/* Versionen als Karten mit gemaltem Himmel (versart.js) */
+#vgrid.vart:not(#x){grid-template-columns:repeat(auto-fill,minmax(218px,1fr));gap:16px}
+#vgrid.vart:not(#x) .tile{position:relative;isolation:isolate;overflow:hidden;height:148px;padding:0 16px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;border:0;border-radius:18px;background:#24406f;color:#fff;box-shadow:0 10px 26px -14px rgba(8,20,50,.7);outline:0;backdrop-filter:none;transition:translate .45s cubic-bezier(.2,.9,.25,1),box-shadow .45s;content-visibility:auto;contain-intrinsic-size:auto 148px}
+#vgrid.vart:not(#x) .tile .va{position:absolute;inset:0;z-index:-1;background:var(--a) var(--x,50%) 0/auto 116%;scale:1.02;transition:scale 1.4s cubic-bezier(.2,.8,.2,1)}
+#vgrid.vart:not(#x) .tile .va::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 42%,rgba(6,14,36,.55))}
+#vgrid.vart:not(#x) .tile:is(:hover,:focus-visible){transform:none;translate:0 -4px;box-shadow:0 20px 34px -16px rgba(8,20,50,.8)}
+#vgrid.vart:not(#x) .tile:is(:hover,:focus-visible) .va{scale:1.12}
+#vgrid.vart:not(#x) .tile:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#vgrid.vart:not(#x) .tile b{display:block;font:400 27px/1 Unbounded,sans-serif;letter-spacing:-.05em;color:#fff;translate:none;text-shadow:0 2px 14px rgba(6,14,36,.45)}
+#vgrid.vart:not(#x) .tile small{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(6,14,36,.6)}
+#vgrid.vart:not(#x) .vtag{position:absolute;left:12px;top:12px;display:flex;gap:6px}
+#vgrid.vart:not(#x) .vtag em{font:700 11px/1 Inter,sans-serif;padding:6px 9px;border-radius:99px;background:rgba(8,18,44,.62);color:#fff}
+#vgrid.vart:not(#x) .vtag em.on{background:#fff;color:#16305e}
+#vgrid.vart:not(#x) .tile.sel{padding-top:0;box-shadow:0 0 0 3px #fff,0 18px 34px -14px rgba(8,20,50,.8)}
+html:not([data-sky]) #vgrid.vart:not(#x) .tile.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--accent)}
