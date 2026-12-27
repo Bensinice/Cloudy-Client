@@ -92,6 +92,13 @@
     'pet-chameleon': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-chameleon.png', ar: 1, glb: true },
     'pet-devil': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-devil.png', ar: 1, glb: true },
     'pet-cat': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-cat.png', ar: 1, glb: true },
+    'pet-fox': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-fox.png', ar: 1, glb: true },
+    'pet-owl': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-owl.png', ar: 1, glb: true },
+    'pet-penguin': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-penguin.png', ar: 1, glb: true },
+    'pet-whale': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-whale.png', ar: 1, glb: true },
+    'pet-rabbit': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-rabbit.png', ar: 1, glb: true },
+    'pet-bee': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-bee.png', ar: 1, glb: true },
+    'pet-ghost': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-ghost.png', ar: 1, glb: true },
     'pet-dragon': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-dragon.png', ar: 1, glb: true },
     'pet-minime': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-minime.png', ar: 1, glb: true },
     'pet-owdog': { b: [0, 0, 16, 16], c: ['#7fd0ff', '#132040'], img: 'assets/cosmetics3d/icons/pet-owdog.png', ar: 1, glb: true },
@@ -549,7 +556,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   }
   // ---- Pakete (Bundles): vom Admin zusammengestellt, ein Preis für mehrere Items ----
   const bundleOpen = new Set(), bndSel = new Set(), bndDraft = { name: '', price: '', stock: '', hours: '', hidden: false, codes: '' };
-  let tryOn = null; const eqView = () => ({ ...shop.equip, ...(tryOn || {}), dye: dyeTry ? { ...(shop.dye || {}), ...dyeTry } : (shop.dye || {}) }); let dyeTry = null; // Anprobe: nur in der Vorschau, nichts wird gekauft oder angelegt
+  let tryOn = null; const eqView = () => ({ ...shop.equip, ...(tryOn || {}), petx: window.cloudyPetx ? cloudyPetx() : null, dye: dyeTry ? { ...(shop.dye || {}), ...dyeTry } : (shop.dye || {}) }); let dyeTry = null; // Anprobe: nur in der Vorschau, nichts wird gekauft oder angelegt
   const canPay = p => !shop || shop.admin || shop.coins === null || shop.coins >= p;
   const rndCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (const b of crypto.getRandomValues(new Uint8Array(8))) c += A[b % A.length]; return c; };
   function bundlesHtml() {

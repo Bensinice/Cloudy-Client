@@ -86,6 +86,14 @@
     'pet-cat': { file: 'pet_tabby_cat.glb', kind: 'pet', name: 'Tigerkatze', view: 'front' },
     'pet-owdog': { file: 'pet_dog.glb', kind: 'pet', name: 'Hund Steve', view: 'front' },
     'pet-dragon': { file: 'pet_shadow_dragon.glb', kind: 'pet', name: 'Schattendrache', view: 'front' },
+    'pet-fox': { file: 'pet_fox.glb', kind: 'pet', name: 'Fuchs', view: 'front' },
+    'pet-owl': { file: 'pet_owl.glb', kind: 'pet', name: 'Eule', view: 'front' },
+    'pet-penguin': { file: 'pet_penguin.glb', kind: 'pet', name: 'Pinguin', view: 'front' },
+    'pet-whale': { file: 'pet_whale.glb', kind: 'pet', name: 'Baby-Wal', view: 'front' },
+    'pet-rabbit': { file: 'pet_rabbit.glb', kind: 'pet', name: 'Hase', view: 'front' },
+    'pet-bee': { file: 'pet_bee.glb', kind: 'pet', name: 'Biene', view: 'front' },
+    'pet-ghost': { file: 'pet_ghost.glb', kind: 'pet', name: 'Kleiner Geist', view: 'front' },
+    'petx-bell': { file: 'petx_bell.glb', kind: 'petx', name: 'Glöckchen', view: 'front' }, 'petx-bow': { file: 'petx_bow.glb', kind: 'petx', name: 'Schleife', view: 'front' }, 'petx-star': { file: 'petx_star.glb', kind: 'petx', name: 'Stern', view: 'front' }, 'pet-hut': { file: 'pet_hut.glb', kind: 'petx', name: 'Hütte', view: 'front' },
     'pet-minime': { file: 'pet_mini_me.glb', kind: 'pet', name: 'Mini-Ich', view: 'front' },
     'cape-g7glitch': { file: 'cloudy_glitch_cape.glb', kind: 'cape', name: 'Cloudy-Glitch-Umhang (animiert)', view: 'back' },
     'cape-g7storm': { file: 'storm_chain_cape.glb', kind: 'cape', name: 'Sturmketten-Umhang (animiert)', view: 'back' },
@@ -151,7 +159,7 @@
   function load(id) {
     if (!cache.has(id)) cache.set(id, bytes(MODELS[id].file).then(buf => new Promise((res, rej) => new THREE.GLTFLoader().parse(buf, '', g => {
       g.scene.traverse(o => { if (o.isMesh) { const m = o.material, map = m.map; if (map) { map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true; }
-        o.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.3, transparent: false }); } });
+        o.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.3, transparent: !!m.transparent }); } });
       res(g.scene);
     }, rej))).catch(e => { cache.delete(id); throw e; }));
     return cache.get(id);
@@ -213,14 +221,25 @@ const SK = '#c99a72', SD = '#b5835c', HA = '#4a2f1a', HL = '#5d3d24', SH = '#2fb
     if (P.head) { const v = sample(P.head, t); parts.head.rotation.set(v[1] * D, -v[2] * D, -v[3] * D, 'ZYX'); }
     set(parts.armR, sample(P.armR, t), 1); set(parts.armL, sample(P.armL, t), -1); set(parts.legR, sample(P.legR, t), 1); set(parts.legL, sample(P.legL, t), -1);
   }
+  // ---- Pets: frei gemischte Farben (505), kleiner Hut (498), Halsband (506). Anker: [x, Oberkante, z, Groesse], gleiche Zahlen wie GLB.java ----
+  const ANCH = { 'pet-owdog': [[0, .56, .06, .3], [0, .285, .05, .115]], 'pet-cat': [[0, .575, .01, .25], [0, .3, 0, .1]], 'pet-dragon': [[0, .4, .2, .19], [0, .25, .09, .095]], 'pet-devil': [[0, .56, 0, .25], [0, .29, 0, .1]], 'pet-minime': [[0, .72, 0, .25], [0, .47, 0, .11]] };
+  function tintPet(m, mix) { m.traverse(o => { const r = o.userData && o.userData.cloudyMix, c = r && mix && mix[r]; if (!c) return; o.traverse(x => { if (!x.isMesh) return; const t = x.material.map.clone(); t.offset.x = .5; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; x.material = x.material.clone(); x.material.map = t; x.material.color = new THREE.Color(c); }); }); }
+  async function petExtras(m, id, o) { let A = ANCH[id], root = null; m.traverse(x => { const c = x.userData && x.userData.cloudyPet; if (c) { root = x; if (c.head) A = [c.head, c.neck]; } }); if (!A || !root) return; const at = re => { let f = null; m.traverse(x => { if (!f && x.userData && x.userData.cloudyMove && !x.userData.cloudyEmoteOnly && re.test(x.name)) f = x; }); return f; };
+    const HD = at(/Head(_Belly)?$/i) || at(/Body$|Body_Soft$/i) || root; if (o.hat && MODELS[o.hat]) { const h = await clone(o.hat), g = new THREE.Group(), k = A[0][3] * .8 / .5; g.add(h); g.position.set(A[0][0], A[0][1] - A[0][3] * .8, A[0][2]); g.scale.setScalar(k); HD.add(g); }
+    if (o.collar && MODELS['petx-' + o.collar] && A[1]) { const h = await clone('petx-' + o.collar), g = new THREE.Group(); g.add(h); g.position.set(A[1][0], A[1][1], A[1][2]); g.scale.setScalar(A[1][3]); (at(/Body$|Body_Soft$/i) || root).add(g); } }
+  // Pose eines Pets fuer einen Zeitpunkt (ms); emo = Emote-Name oder leer
+  function posePet(m, emo, now) { let E = null; const san = n => THREE.PropertyBinding.sanitizeNodeName(n); m.traverse(o => { const u = o.userData || {}; if (u.cloudyEmotes && emo) { const e = u.cloudyEmotes.find(x => x.id === emo); if (e) { E = { id: e.id, moves: {} }; for (const k in e.moves || {}) E.moves[san(k)] = e.moves[k]; } } });
+    m.traverse(o => { const u = o.userData || {}; if (!u.cloudyMove && !u.cloudyEmoteOnly) return; o.matrixAutoUpdate = false; o.visible = !u.cloudyEmoteOnly || !!E && (',' + String(u.cloudyEmoteOnly).replace(/\s/g, '') + ',').includes(',' + E.id + ','); const W = E && E.moves[o.name] || u.cloudyMove; if (!W) return; const P = W.pivot || [0, 0, 0], per = W.periodMs || 2000, t = now % per / per * Math.PI * 2, w = v => v ? v[0] + v[1] * Math.sin(t + (v[2] || 0)) : 0, bob = W.bob ? W.bob[0] * Math.sin(now % W.bob[1] / W.bob[1] * Math.PI * 2 + (W.bob[2] || 0)) : 0, T4 = THREE.Matrix4, s = W.s ? Math.max(1e-4, w(W.s)) : 1;
+      o.matrix.copy(new T4().makeTranslation(P[0], P[1] + bob + w(W.ty), P[2]).multiply(new T4().makeRotationY(w(W.ry) + (W.spin ? W.spin * t : 0))).multiply(new T4().makeRotationX(w(W.rx))).multiply(new T4().makeRotationZ(w(W.rz))).multiply(new T4().makeScale(s, s, s)).multiply(new T4().makeTranslation(-P[0], -P[1], -P[2]))); o.matrixWorldNeedsUpdate = true; }); }
   function dress(parts, eq, t) { // haengt die Modelle an Kopf/Koerper; gibt Animations-Funktion zurueck
     const anim = [];
     if (eq.emote) anim.push(((id, t0) => { let e = null; emotes().then(m => { e = m[id] || null; }); return now => { if (!e) return; const cyc = e.dur + 900, tt = eq.emoteT != null ? eq.emoteT : ((now - t0) % cyc) / e.dur; emotePose(parts, e, tt); }; })(eq.emote, performance.now()));
     return Promise.all(['hat', 'cape', 'wings', 'pet'].filter(k => eq[k] && MODELS[eq[k]]).map(async k => {
       const m = await clone(eq[k]), P = PLACE[k], g = new THREE.Group(); g.add(m); g.position.set(P.pos[0], P.pos[1], P.pos[2]); g.scale.setScalar(P.scale);
       (k === 'hat' ? parts.head : parts.body).add(g);
-      { const dy = eq.dye && eq.dye[eq[k]]; if (dy && (dy.c || dy.g)) { const GL = /glow|emis|light|aura|flame|fire|gem|crystal|eye/i; // Färben (Phase 3): Hauptfarbe auf alles, Leuchtfarbe auf leuchtende Teile – gleiche Regel wie GLB.java
-        m.traverse(x => { if (!x.isMesh || !x.material) return; let n = ''; for (let q = x; q && q !== m; q = q.parent) n += ' ' + (q.name || ''); if (/skin/i.test(n)) return; const glow = GL.test(n), col = glow ? dy.g : dy.c; if (!col) return; x.material = x.material.clone(); x.material.color = new THREE.Color(col); if (glow && x.material.emissive) { x.material.emissive = new THREE.Color(col); x.material.emissiveIntensity = 0.45; } }); } }
+      { const dy = eq.dye && eq.dye[eq[k]]; if (dy && (dy.c || dy.g) && k === 'pet' && !(eq.petx && eq.petx.mix && eq.petx.mix[eq[k]])) tintPet(m, { f: dy.c, e: dy.g }); if (k === 'pet' && eq.petx) { const q = eq.petx.mix && eq.petx.mix[eq[k]]; if (q) tintPet(m, q); await petExtras(m, eq[k], { hat: eq.petx.hat && eq.hat, collar: eq.petx.collar }); }
+        if (dy && (dy.c || dy.g)) { const GL = /glow|emis|light|aura|flame|fire|gem|crystal|eye/i; // Färben (Phase 3): Hauptfarbe auf alles, Leuchtfarbe auf leuchtende Teile – gleiche Regel wie GLB.java
+        m.traverse(x => { if (!x.isMesh || !x.material) return; let n = ''; for (let q = x; q && q !== m; q = q.parent) n += ' ' + (q.name || ''); if (/skin/i.test(n) || x.userData.cloudyMix || x.parent && x.parent.userData.cloudyMix) return; const glow = GL.test(n), col = glow ? dy.g : dy.c; if (!col) return; x.material = x.material.clone(); x.material.color = new THREE.Color(col); if (glow && x.material.emissive) { x.material.emissive = new THREE.Color(col); x.material.emissiveIntensity = 0.45; } }); } }
       if (k === 'pet') { // Pets: Befestigung aus extras.cloudyPet, Bewegung je Teil (cloudyMove), Mini-Ich mit dem Skin des Spielers (cloudySkin)
         let mt = 'float', off = [0, 0, 0]; m.traverse(o => { const c = o.userData && o.userData.cloudyPet; if (c) { if (c.mount) mt = c.mount; if (c.offset) off = c.offset; } });
         if (mt === 'shoulder') g.position.set(PLACE.shoulder.pos[0], PLACE.shoulder.pos[1], PLACE.shoulder.pos[2]);
@@ -231,7 +250,7 @@ const SK = '#c99a72', SD = '#b5835c', HA = '#4a2f1a', HL = '#5d3d24', SH = '#2fb
         // Bewegung je Teil (cloudyMove) + Pet-Emotes (cloudyEmotes am Wurzelknoten, cloudyEmoteOnly-Effekte) – wie GLB.java. Start über window.cloudyPetEmote(id)
         const L = [], EM = {}, san = n => THREE.PropertyBinding.sanitizeNodeName(n);
         m.traverse(o => { const u = o.userData || {}; if (u.cloudyEmotes) u.cloudyEmotes.forEach(e => { const mv = {}; for (const k in e.moves || {}) mv[san(k)] = e.moves[k]; EM[e.id] = Object.assign({}, e, { moves: mv }); }); if (u.cloudyMove || u.cloudyEmoteOnly) { o.matrixAutoUpdate = false; L.push(o); } });
-        if (Object.keys(EM).length) { window.__petEmoteList = { pet: eq.pet, list: Object.values(EM).map(e => ({ id: e.id, name: e.name, sound: e.sound || '' })) }; }
+        if (Object.keys(EM).length) { window.__petEmoteList = { pet: eq.pet, list: Object.values(EM).filter(e => e.id[0] !== '_').map(e => ({ id: e.id, name: e.name, sound: e.sound || '' })) }; }
         if (L.length) anim.push(now => { const PE = window.__petEmote; let E = PE && PE.pet === eq.pet ? EM[PE.id] : null; if (E && now - PE.start > E.durationMs) E = null;
           for (const o of L) { const only = o.userData.cloudyEmoteOnly; o.visible = !only || !!(E && (',' + String(only).replace(/\s/g, '') + ',').includes(',' + E.id + ','));
           const own = E && E.moves[o.name], W = own || o.userData.cloudyMove; if (!W) { o.matrix.identity(); o.matrixWorldNeedsUpdate = true; continue; }
@@ -297,6 +316,6 @@ const SK = '#c99a72', SD = '#b5835c', HA = '#4a2f1a', HL = '#5d3d24', SH = '#2fb
     }).catch(() => ''); icons.set(key, p); return p;
   }
   const CLASSIC = new Set(Object.keys(MODELS).slice(Object.keys(MODELS).indexOf('cape-cloud')));
-  const isAnimated = id => !!MODELS[id] && (/animated/.test(MODELS[id].file) || /animiert/.test(MODELS[id].name) || CLASSIC.has(id));
-  window.Glb3d = { MODELS, isAnimated, PLACE, has, usesGlb, mount, iconOf, buildPlayer, dress, load };
+  const isAnimated = id => !!MODELS[id] && (/animated/.test(MODELS[id].file) || /animiert/.test(MODELS[id].name) || CLASSIC.has(id) && !/^pet/.test(id));
+  window.Glb3d = { MODELS, isAnimated, PLACE, has, usesGlb, mount, iconOf, buildPlayer, dress, load, clone, posePet, petExtras, tintPet };
 })();

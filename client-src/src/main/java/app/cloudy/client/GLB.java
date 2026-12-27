@@ -120,6 +120,16 @@ public final class GLB {
 		FILES.put("pet-devil", "pet_little_devil.glb");
 		FILES.put("pet-cat", "pet_tabby_cat.glb");
 		FILES.put("pet-dragon", "pet_shadow_dragon.glb");
+		FILES.put("pet-fox", "pet_fox.glb");
+		FILES.put("pet-owl", "pet_owl.glb");
+		FILES.put("pet-penguin", "pet_penguin.glb");
+		FILES.put("pet-whale", "pet_whale.glb");
+		FILES.put("pet-rabbit", "pet_rabbit.glb");
+		FILES.put("pet-bee", "pet_bee.glb");
+		FILES.put("pet-ghost", "pet_ghost.glb");
+		FILES.put("petx-bell", "petx_bell.glb");
+		FILES.put("petx-bow", "petx_bow.glb");
+		FILES.put("petx-star", "petx_star.glb");
 		FILES.put("pet-minime", "pet_mini_me.glb");
 		FILES.put("pet-owdog", "pet_dog.glb");
 		FILES.put("cape-g7glitch", "cloudy_glitch_cape.glb");
@@ -170,7 +180,7 @@ public final class GLB {
 		// Fluegelschlag aus dem Modell (extras.cloudyWing): Rollen um die Fluegelwurzel, Ketten pendeln nach
 		boolean mot, chain; float[] piv, cpiv; float roll0, rollA, yawA, follow, lag, sway; int per = 3000;
 		// Pets: eigene Bewegung je Teil (extras.cloudyMove) und Spieler-Skin (extras.cloudySkin, Mini-Ich)
-		boolean cm, skin; float[] mPiv, mRx, mRy, mRz, mS, mBob, mTy; float mPer = 2000f, mSpin; String emoteOnly; }
+		boolean cm, skin; float[] mPiv, mRx, mRy, mRz, mS, mBob, mTy; float mPer = 2000f, mSpin; String emoteOnly, mix = ""; }
 	/** Emote eines Pets (extras.cloudyEmotes am Wurzelknoten): Bewegungen je Teil-Name, Dauer, optionaler Ton. */
 	private static final class PetEmote { String id, name, sound; long dur; final Map<String, Part> moves = new HashMap<>(); }
 	private static void fillMove(Part p, JsonObject cmv) {
@@ -178,8 +188,9 @@ public final class GLB {
 		p.mRx = arr3(cmv, "rx"); p.mRy = arr3(cmv, "ry"); p.mRz = arr3(cmv, "rz"); p.mS = arr3(cmv, "s"); p.mBob = arr3(cmv, "bob"); p.mTy = arr3(cmv, "ty"); p.mSpin = cmv.has("spin") ? cmv.get("spin").getAsFloat() : 0f;
 	}
 	private static float[] arr3(JsonObject o, String k) { if (!o.has(k)) return null; JsonArray a = o.getAsJsonArray(k); return new float[] {a.get(0).getAsFloat(), a.size() > 1 ? a.get(1).getAsFloat() : 0f, a.size() > 2 ? a.get(2).getAsFloat() : 0f}; }
+	private static float[] vec4(JsonArray a) { return new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat()}; }
 	private static float[] vec3(JsonArray a) { return new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat()}; }
-	private static final class Model { String mount = "float"; float[] off; Part[] parts; Map<String, PetEmote> emotes = new java.util.LinkedHashMap<>(); Identifier[] tex; Identifier tex(Part p) { return tex[Math.max(0, Math.min(tex.length - 1, p.img))]; } }
+	private static final class Model { String mount = "float"; float[] off, head, neck; Part[] parts; Map<String, PetEmote> emotes = new java.util.LinkedHashMap<>(); Identifier[] tex; Identifier tex(Part p) { return tex[Math.max(0, Math.min(tex.length - 1, p.img))]; } }
 
 	private static final Map<String, Model> MODELS = new HashMap<>();
 	private static final Set<String> FAILED = new HashSet<>();
@@ -213,10 +224,10 @@ public final class GLB {
 		int bin = 20 + jl + 8; // Anfang der BIN-Daten
 		JsonArray nodes = j.getAsJsonArray("nodes"), meshes = j.getAsJsonArray("meshes");
 		java.util.ArrayList<Part> parts = new java.util.ArrayList<>();
-		String mount = "float"; float[] petOff = null; // Pets: Befestigung aus extras.cloudyPet (Wurzelknoten)
+		String mount = "float"; float[] petOff = null, pHead = null, pNeck = null; // Pets: Befestigung aus extras.cloudyPet (Wurzelknoten)
 		Map<String, PetEmote> petEmotes = new java.util.LinkedHashMap<>();
 		for (int ni = 0; ni < nodes.size(); ni++) { JsonObject n = nodes.get(ni).getAsJsonObject();
-			try { if (n.has("extras") && n.getAsJsonObject("extras").has("cloudyPet")) { JsonObject cp = n.getAsJsonObject("extras").getAsJsonObject("cloudyPet"); if (cp.has("mount")) mount = cp.get("mount").getAsString(); if (cp.has("offset")) petOff = vec3(cp.getAsJsonArray("offset")); } } catch (Exception ignored) {}
+			try { if (n.has("extras") && n.getAsJsonObject("extras").has("cloudyPet")) { JsonObject cp = n.getAsJsonObject("extras").getAsJsonObject("cloudyPet"); if (cp.has("mount")) mount = cp.get("mount").getAsString(); if (cp.has("offset")) petOff = vec3(cp.getAsJsonArray("offset")); if (cp.has("head")) pHead = vec4(cp.getAsJsonArray("head")); if (cp.has("neck")) pNeck = vec4(cp.getAsJsonArray("neck")); } } catch (Exception ignored) {}
 			try { if (n.has("extras") && n.getAsJsonObject("extras").has("cloudyEmotes")) for (JsonElement ee : n.getAsJsonObject("extras").getAsJsonArray("cloudyEmotes")) {
 				JsonObject eo = ee.getAsJsonObject(); PetEmote e = new PetEmote(); e.id = eo.get("id").getAsString(); e.name = eo.has("name") ? eo.get("name").getAsString() : e.id; e.dur = eo.has("durationMs") ? eo.get("durationMs").getAsLong() : 2000L; e.sound = eo.has("sound") ? eo.get("sound").getAsString() : null;
 				if (eo.has("moves")) for (Map.Entry<String, JsonElement> me : eo.getAsJsonObject("moves").entrySet()) { Part mp = new Part(); fillMove(mp, me.getValue().getAsJsonObject()); e.moves.put(me.getKey(), mp); }
@@ -239,6 +250,7 @@ public final class GLB {
 				Part p = new Part();
 				p.skin = useSkin;
 				try { if (n.has("extras") && n.getAsJsonObject("extras").has("cloudyEmoteOnly")) p.emoteOnly = "," + n.getAsJsonObject("extras").get("cloudyEmoteOnly").getAsString().replace(" ", "") + ","; } catch (Exception ignored) {}
+				try { if (n.has("extras") && n.getAsJsonObject("extras").has("cloudyMix")) p.mix = n.getAsJsonObject("extras").get("cloudyMix").getAsString(); } catch (Exception ignored) {}
 				if (cmv != null) try {
 					fillMove(p, cmv);
 				} catch (Exception ignored) { p.cm = false; }
@@ -277,7 +289,7 @@ public final class GLB {
 		}
 		Model m = new Model();
 		m.parts = parts.toArray(new Part[0]);
-		m.tex = texs; m.mount = mount; m.off = petOff; m.emotes = petEmotes;
+		m.tex = texs; m.mount = mount; m.off = petOff; m.head = pHead; m.neck = pNeck; if (m.head == null && ANCH.containsKey(id)) { m.head = ANCH.get(id)[0]; m.neck = ANCH.get(id)[1]; } m.emotes = petEmotes;
 		return m;
 	}
 
@@ -312,18 +324,22 @@ public final class GLB {
 
 	// ---------------------------------------------------------------- Zeichnen
 	// Faerben (Phase 3): Hauptfarbe fuer alle Teile, Leuchtfarbe fuer leuchtende Teile (Name enthaelt glow/emis/light/aura/flame/fire/gem/crystal/eye) – gleiche Regel wie glb3d.js
+	/** Pets: eigene Farben, kleiner Hut und Halsband. Anker {x, Oberkante, z, Groesse} und {x, y, z, Radius}, gleiche Zahlen wie glb3d.js. */
+	private static PetLife.Look LOOK; private static float MIXU;
+	private static final Map<String, float[][]> ANCH = Map.of("pet-owdog", new float[][] {{0, .56f, .06f, .3f}, {0, .285f, .05f, .115f}}, "pet-cat", new float[][] {{0, .575f, .01f, .25f}, {0, .3f, 0, .1f}}, "pet-dragon", new float[][] {{0, .4f, .2f, .19f}, {0, .25f, .09f, .095f}}, "pet-devil", new float[][] {{0, .56f, 0, .25f}, {0, .29f, 0, .1f}}, "pet-minime", new float[][] {{0, .72f, 0, .25f}, {0, .47f, 0, .11f}});
+	public static void look(PetLife.Look l) { LOOK = l; }
 	private static int tMain = -1, tGlow = -1; private static boolean tFull;
 	public static void tint(int main, int glow, boolean full) { tMain = main; tGlow = glow; tFull = full; }
 	public static void untint() { tMain = -1; tGlow = -1; tFull = false; }
 	private static boolean glowPart(Part p) { String n = p.name == null ? "" : p.name.toLowerCase(java.util.Locale.ROOT); return n.contains("glow") || n.contains("emis") || n.contains("light") || n.contains("aura") || n.contains("flame") || n.contains("fire") || n.contains("gem") || n.contains("crystal") || n.contains("eye"); }
 	private static void drawPart(MatrixStack ms, VertexConsumer vc, int light, int ov, Part p, float tx, float ty, float tz, float yaw) {
-		int c = -1; boolean full = tFull;
+		int c = -1; boolean full = tFull; if (!p.mix.isEmpty()) { int q = LOOK == null ? p.mix.equals("f") ? tMain : p.mix.equals("e") ? tGlow : -1 : p.mix.equals("f") ? LOOK.f() : p.mix.equals("b") ? LOOK.b() : p.mix.equals("e") ? LOOK.e() : -1; if (q != -1) MIXU = 0.5f; try { drawPart(ms, vc, light, ov, p, tx, ty, tz, yaw, q == -1 ? 255 : (q >> 16) & 255, q == -1 ? 255 : (q >> 8) & 255, q == -1 ? 255 : q & 255, 255); } finally { MIXU = 0f; } return; }
 		if ((tMain != -1 || tGlow != -1) && !p.skin) { boolean g = glowPart(p); c = g ? tGlow : tMain; if (g && tGlow != -1) full = true; }
 		drawPart(ms, vc, full ? 0xF000F0 : light, ov, p, tx, ty, tz, yaw, c == -1 ? 255 : (c >> 16) & 255, c == -1 ? 255 : (c >> 8) & 255, c == -1 ? 255 : c & 255, 255);
 	}
 
 	private static void drawPart(MatrixStack ms, VertexConsumer vc, int light, int ov, Part p, float tx, float ty, float tz, float yaw, int cr, int cg, int cb, int ca) {
-		float du = 0f, dv = 0f;
+		float du = MIXU, dv = 0f;
 		if (p.aFrames > 1) { int fr = (int) ((System.currentTimeMillis() / p.aMs) % p.aFrames); du = (fr % p.aCols) / (float) p.aCols; dv = (fr / p.aCols) / (float) p.aRows; } // animierter Umhang: Bild im Raster waehlen
 		ms.push();
 		ms.translate(tx, ty, tz);
@@ -374,10 +390,19 @@ public final class GLB {
 			Part mv = e != null && e.moves.containsKey(p.name) ? e.moves.get(p.name) : (p.cm ? p : null);
 			long t = mv != null && mv != p ? now - emoteStart : now;
 			ms.push();
-			if (mv == null || move(ms, mv, t)) drawPart(ms, vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(p.skin && skin != null ? skin : m.tex(p))), light, ov, p, p.tx, p.ty, p.tz, p.yaw);
+			if (mv == null || move(ms, mv, t)) drawPart(ms, vcp.getBuffer(p.name.endsWith(" Soft") ? RenderLayer.getEntityTranslucent(m.tex(p)) : RenderLayer.getEntityCutoutNoCull(p.skin && skin != null ? skin : m.tex(p))), light, ov, p, p.tx, p.ty, p.tz, p.yaw);
 			ms.pop();
 		}
+		PetLife.Look l = LOOK; if (l == null || l.hat() == null && l.collar().isEmpty()) return; LOOK = null; untint();
+		if (l.hat() != null && handles(l.hat()) && m.head != null) { Part h = part(m, "head"); if (h == null) h = part(m, "body"); float k = m.head[3] * 1.6f; ms.push(); if (h == null || go(ms, m, h, e, now, emoteStart)) { ms.translate(m.head[0], m.head[1] - m.head[3] * 0.8f, m.head[2]); ms.scale(k, k, k); ms.multiply(new Quaternionf().rotationX((float) Math.PI)); hat(ms, vcp, light, ov, l.hat()); } ms.pop(); }
+		Model cm = l.collar().isEmpty() || !handles("petx-" + l.collar()) ? null : model("petx-" + l.collar());
+		if (cm != null && m.neck != null) { Part h = part(m, "body"); float k = m.neck[3]; ms.push(); if (h == null || go(ms, m, h, e, now, emoteStart)) { ms.translate(m.neck[0], m.neck[1], m.neck[2]); ms.scale(k, k, k); moving(ms, vcp, light, ov, cm); } ms.pop(); }
 	}
+	private static Part part(Model m, String n) { for (Part p : m.parts) if (p.emoteOnly == null && p.name.toLowerCase(java.util.Locale.ROOT).contains(n)) return p; return null; }
+	private static boolean go(MatrixStack ms, Model m, Part p, PetEmote e, long now, long start) { Part mv = e != null && e.moves.containsKey(p.name) ? e.moves.get(p.name) : p.cm ? p : null; return mv == null || move(ms, mv, mv != p ? now - start : now); }
+	/** Pet frei in der Welt: Y oben, Blick nach +Z. */
+	public static void free(MatrixStack ms, VertexConsumerProvider vcp, int light, int ov, String id, String emote, long start, PetLife.Look l) { Model m = model(id); if (m == null) return; LOOK = l; if (m.head != null && l.f() != -1 && !NEWP.contains(id)) tint(l.f(), l.e(), false); try { petParts(ms, vcp, light, ov, m, null, emote, start); } finally { LOOK = null; untint(); } }
+	private static final Set<String> NEWP = Set.of("pet-fox", "pet-owl", "pet-penguin", "pet-whale", "pet-rabbit", "pet-bee", "pet-ghost");
 
 	/** Pet am Koerper (Aufruf nach body.rotate, wie wings). skin = Skin des Spielers fuers Mini-Ich (darf null sein). */
 	public static void pet(MatrixStack ms, VertexConsumerProvider vcp, int light, int ov, String id, Identifier skin) { pet(ms, vcp, light, ov, id, skin, null, 0L); }
@@ -404,7 +429,7 @@ public final class GLB {
 	/** Emotes eines Pets: {id, Name, Dauer ms, Sound oder ""}; leer, wenn das Pet keine hat. */
 	public static java.util.List<String[]> petEmotes(String id) {
 		java.util.List<String[]> out = new java.util.ArrayList<>(); Model m = id == null || !handles(id) ? null : model(id);
-		if (m != null) for (PetEmote e : m.emotes.values()) out.add(new String[] { e.id, e.name, Long.toString(e.dur), e.sound == null ? "" : e.sound });
+		if (m != null) for (PetEmote e : m.emotes.values()) if (!e.id.startsWith("_")) out.add(new String[] { e.id, e.name, Long.toString(e.dur), e.sound == null ? "" : e.sound });
 		return out;
 	}
 

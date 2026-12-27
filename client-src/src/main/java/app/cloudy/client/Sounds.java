@@ -46,9 +46,9 @@ public final class Sounds {
 	}
 
 	// ---------- 471 Musik nach Ort, 485 Lied merken, 486 mitzaehlen ----------
-	static String song = ""; private static JsonObject songs; private static JsonObject songs() { if (songs == null) songs = Store.read("cloudy-lieder.json"); return songs; }
+	static String song = ""; private static long songT; public static boolean lately() { return now() - songT < 120000; } private static JsonObject songs; private static JsonObject songs() { if (songs == null) songs = Store.read("cloudy-lieder.json"); return songs; }
 	/** Die Musik wechselt (Datei des Liedes, zum Beispiel minecraft:music/game/sweden). */
-	public static void song(String file) { song = file; JsonObject n = Store.obj(songs(), "n"), l = new JsonObject(); n.addProperty(file, Store.num(n, file, 0) + 1); l.addProperty("s", file); l.addProperty("t", now()); JsonArray a = Store.arr(songs(), "l"); a.add(l); while (a.size() > 400) a.remove(0); Store.write("cloudy-lieder.json", songs()); }
+	public static void song(String file) { song = file; songT = now(); JsonObject n = Store.obj(songs(), "n"), l = new JsonObject(); n.addProperty(file, Store.num(n, file, 0) + 1); l.addProperty("s", file); l.addProperty("t", now()); JsonArray a = Store.arr(songs(), "l"); a.add(l); while (a.size() > 400) a.remove(0); Store.write("cloudy-lieder.json", songs()); }
 	static String title(String f) { return nice(f.substring(f.lastIndexOf('/') + 1)); }
 	private static boolean fav(String f) { for (var e : Store.arr(songs(), "f")) if (e.getAsString().equals(f)) return true; return false; }
 	private static void keep(String f) { JsonArray a = Store.arr(songs(), "f"); if (fav(f)) { for (int i = a.size() - 1; i >= 0; i--) if (a.get(i).getAsString().equals(f)) a.remove(i); } else a.add(f); Store.write("cloudy-lieder.json", songs()); }

@@ -73,6 +73,16 @@ public final class W {
 	public static void quad(double[] p, int c) { for (int i = 0; i < 12; i += 3) v(p[i], p[i + 1], p[i + 2], c); }
 	public static void end() { try { var b = bb.endNullable(); if (b != null) BufferRenderer.drawWithGlobalProgram(b); } finally { bb = null; RenderSystem.depthMask(true); RenderSystem.enableCull(); RenderSystem.disableBlend(); } }
 
+	// ---------- Frei laufende Pets ----------
+	/** Hoehe des Bodens unter (x, y, z) bis 6 Bloecke tief oder NaN. */
+	public static double floor(double x, double y, double z) { var h = mc().world.raycast(new net.minecraft.world.RaycastContext(new net.minecraft.util.math.Vec3d(x, y, z), new net.minecraft.util.math.Vec3d(x, y - 6, z), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, mc().player)); return h.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK ? h.getPos().y : Double.NaN; }
+	public static boolean asleep() { return mc().player.isSleeping(); }
+	public static void pet(Object ctx0, String id, double x, double y, double z, float yaw, float pitch, float roll, float sc, String emo, long start, PetLife.Look l) {
+		WorldRenderContext ctx = (WorldRenderContext) ctx0; if (ctx.matrixStack() == null) return; var c = ctx.camera().getPos(); var ms = ctx.matrixStack(); BlockPos p = BlockPos.ofFloored(x, y + 0.4, z);
+		int light = mc().world.getLightLevel(net.minecraft.world.LightType.BLOCK, p) << 4 | mc().world.getLightLevel(net.minecraft.world.LightType.SKY, p) << 20; var vcp = mc().getBufferBuilders().getEntityVertexConsumers();
+		ms.push(); try { ms.translate(x - c.x, y - c.y, z - c.z); ms.multiply(new org.joml.Quaternionf().rotationY(yaw)); ms.translate(0, 0.25 * sc, 0); ms.multiply(new org.joml.Quaternionf().rotationXYZ(pitch, 0, roll)); ms.translate(0, -0.25 * sc, 0); ms.scale(sc, sc, sc); GLB.free(ms, vcp, light, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, id, emo, start, l); vcp.draw(); } finally { ms.pop(); }
+	}
+
 	// ---------- Modelle am Koerper ----------
 	private static Identifier white;
 	public static VertexConsumer solid(VertexConsumerProvider p) { if (white == null) { V.upload("white", new int[] {-1, -1, -1, -1}, 2); white = Identifier.of("cloudy-client", "dyn/white"); } return p.getBuffer(RenderLayer.getEntityCutoutNoCull(white)); }

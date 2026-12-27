@@ -48,7 +48,7 @@ public class CosmeticFeature extends RenderLayer<AvatarRenderState, PlayerModel>
 			DYE = Cosmetics::dye; REACT = Effects.react(me);
 			try {
 			drawAll(matrices, vertexConsumers, light, OverlayTexture.NO_OVERLAY, m.head, m.body, m.leftArm, m.rightArm, Cosmetics.hat, ely ? null : Cosmetics.wings, Cosmetics.shield, held, !ely && !camNear && ZZ4.handles(Cosmetics.cape) ? Cosmetics.cape : null, limbDistance);
-			drawPet(matrices, vertexConsumers, light, OverlayTexture.NO_OVERLAY, m.body, m.leftArm, Cosmetics.pet, state.skin != null ? app.cloudy.client.compat.Mc.skin(state.skin) : null, Emotes.progress(null), PetEmote.id(null), PetEmote.start(null));
+			OWN = true; try { drawPet(matrices, vertexConsumers, light, OverlayTexture.NO_OVERLAY, m.body, m.leftArm, PetLife.roams() ? null : Cosmetics.pet, state.skin != null ? app.cloudy.client.compat.Mc.skin(state.skin) : null, Emotes.progress(null), PetEmote.id(null), PetEmote.start(null)); } finally { OWN = false; }
 			} finally { DYE = null; REACT = null; }
 		} catch (RuntimeException e) { /* Cosmetics duerfen das Spiel nie zum Absturz bringen */ } finally { vertexConsumers.endBatch(); }
 	}
@@ -68,7 +68,7 @@ public class CosmeticFeature extends RenderLayer<AvatarRenderState, PlayerModel>
 	}
 
 	/** Gemeinsamer Zeichencode (Spiel und Vorschau). held: 0 = kein Schild, 1 = links, 2 = rechts. */
-	public static boolean PREVIEW;
+	public static boolean PREVIEW; private static boolean OWN;
 	/** Farben des gerade gezeichneten Spielers (null = keine) und reaktiver Umhang-Zustand. */
 	static java.util.function.Function<String, int[]> DYE; static int[] REACT;
 	private static void tintFor(String id, boolean cape) {
@@ -95,8 +95,8 @@ public class CosmeticFeature extends RenderLayer<AvatarRenderState, PlayerModel>
 				if (!arm) matrices.rotate(com.mojang.math.Axis.YP.rotation(emo * (float) Math.PI * 2f * env));
 			}
 			if (!PREVIEW && net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) matrices.scale(0.55f, 0.55f, 0.55f); // Inventar: Pet kleiner und naeher, sonst ragt es aus dem Bildfeld
-			tintFor(pet, false);
-			try { if (arm) GLB.petOnArm(matrices, vcp, light, ov, pet, skin, peId, peStart); else GLB.pet(matrices, vcp, light, ov, pet, skin, peId, peStart); } finally { GLB.untint(); }
+			tintFor(pet, false); if (OWN || PREVIEW) { PetLife.Look lk = PetLife.look(pet); int[] dy = DYE == null ? null : DYE.apply(pet); if (lk.f() == -1 && lk.e() == -1 && dy != null) lk = new PetLife.Look(dy[0], lk.b(), dy[1], lk.hat(), lk.collar()); GLB.look(lk); }
+			try { if (arm) GLB.petOnArm(matrices, vcp, light, ov, pet, skin, peId, peStart); else GLB.pet(matrices, vcp, light, ov, pet, skin, peId, peStart); } finally { GLB.untint(); GLB.look(null); }
 			matrices.popPose();
 		} catch (RuntimeException e) { /* nie abstuerzen */ }
 	}

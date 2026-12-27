@@ -69,6 +69,16 @@ public final class W {
 	public static void quad(double[] p, int c) { for (int i = 0; i < 12; i += 3) v(p[i], p[i + 1], p[i + 2], c); }
 	public static void end() { src.endBatch(); src = null; bb = null; }
 
+	// ---------- Frei laufende Pets ----------
+	/** Hoehe des Bodens unter (x, y, z) bis 6 Bloecke tief oder NaN. */
+	public static double floor(double x, double y, double z) { var h = mc().level.clip(new net.minecraft.world.level.ClipContext(new net.minecraft.world.phys.Vec3(x, y, z), new net.minecraft.world.phys.Vec3(x, y - 6, z), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mc().player)); return h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? h.getLocation().y : Double.NaN; }
+	public static boolean asleep() { return mc().player.isSleeping(); }
+	public static void pet(Object ctx0, String id, double x, double y, double z, float yaw, float pitch, float roll, float sc, String emo, long start, PetLife.Look l) {
+		WorldRenderContext ctx = (WorldRenderContext) ctx0; if (ctx.matrixStack() == null) return; var c = ctx.camera().position(); PoseStack ms = ctx.matrixStack(); BlockPos p = BlockPos.containing(x, y + 0.4, z);
+		int light = mc().level.getBrightness(LightLayer.BLOCK, p) << 4 | mc().level.getBrightness(LightLayer.SKY, p) << 20; var vcp = new MultiBufferSource(ctx.out());
+		ms.pushPose(); try { ms.translate(x - c.x, y - c.y, z - c.z); ms.rotate(new org.joml.Quaternionf().rotationY(yaw)); ms.translate(0, 0.25 * sc, 0); ms.rotate(new org.joml.Quaternionf().rotationXYZ(pitch, 0, roll)); ms.translate(0, -0.25 * sc, 0); ms.scale(sc, sc, sc); GLB.free(ms, vcp, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, id, emo, start, l); vcp.endBatch(); } finally { ms.popPose(); }
+	}
+
 	// ---------- Modelle am Koerper ----------
 	private static Identifier white;
 	public static VertexConsumer solid(MultiBufferSource p) { if (white == null) { V.upload("white", new int[] {-1, -1, -1, -1}, 2); white = Identifier.fromNamespaceAndPath("cloudy-client", "dyn/white"); } return p.getBuffer(RenderType.entityCutoutNoCull(white)); }

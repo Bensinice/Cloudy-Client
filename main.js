@@ -248,6 +248,7 @@ ipcMain.handle('toolTex', (_e, v) => { if (typeof v === 'boolean') cfgPatch({ to
 ipcMain.handle('texCfg', (_e, v) => { const ok = ['toolTex', 'texTotem', 'texInv', 'texTheme', 'texInvDark']; if (v && typeof v === 'object') { const p = {}; for (const k of ok) if (typeof v[k] === 'boolean') p[k] = v[k]; if (typeof v.texColor === 'string' && /^#[0-9a-f]{6}$/i.test(v.texColor)) p.texColor = v.texColor; cfgPatch(p); } const c = cfgPatch({}); return { toolTex: c.toolTex !== false, texTotem: c.texTotem !== false, texInv: c.texInv !== false, texTheme: c.texTheme !== false, texInvDark: c.texInvDark !== false, texColor: c.texColor || '#4aa3ff' }; });
 ipcMain.handle('clientCfg', (_e, p) => { if (!p || typeof p !== 'object') return false; const o = {}; if (Array.isArray(p.widgets)) o.widgets = p.widgets.slice(0, 12).map(w => ({ text: String(w.text || '').slice(0, 80), x: Math.max(0, Math.min(100, +w.x || 0)), on: w.on !== false })); if (typeof p.top === 'boolean') o.top = p.top; if (typeof p.talk === 'boolean') o.talk = p.talk; if (Number.isFinite(+p.lyricsSize)) o.lyricsSize = Math.max(50, Math.min(200, Math.round(+p.lyricsSize))); if (Number.isInteger(p.lyricsFont) && p.lyricsFont >= 0 && p.lyricsFont <= 9) o.lyricsFont = p.lyricsFont;
   if (p.packs && Array.isArray(p.packs.on)) o.packs = { t: Date.now(), on: p.packs.on.filter(x => typeof x === 'string').map(x => path.basename(x)).slice(0, 60) }; // Pakete im laufenden Spiel umschalten
+  if (p.petx && typeof p.petx === 'object') { const q = p.petx, id = v => (/^pet-[a-z]{2,20}$/.test(String(v)) ? String(v) : ''), hx = v => (/^#[0-9a-f]{6}$/i.test(String(v)) ? v : undefined), mix = {}; for (const [k, m] of Object.entries(q.mix || {}).slice(0, 30)) if (id(k) && m && typeof m === 'object') mix[k] = { f: hx(m.f), b: hx(m.b), e: hx(m.e) }; o.petx = { hat: q.hat === true, collar: ['bell', 'bow', 'star'].includes(q.collar) ? q.collar : '', pet2: id(q.pet2) && currentUser && ownedEff(readAuth().users[currentUser.toLowerCase()] || {}).includes(q.pet2) ? q.pet2 : '', mix }; } // Aussehen des Pets im Spiel
   if (p.lang === 'de' || p.lang === 'en') o.lang = p.lang; // Sprache der Cloudy-Menues im Spiel
   if (p.sky2 === null) o.sky2 = null; else if (p.sky2 && Array.isArray(p.sky2.c) && p.sky2.c.length === 7 && p.sky2.c.every(c => /^#[0-9a-f]{6}$/i.test(c))) { const q = p.sky2, z = v => Math.max(0, Math.min(1, +v || 0)); o.sky2 = { on: q.on === true, c: q.c, moon: q.moon === true, stars: z(q.stars), low: z(q.low), b: z(q.b), x: z(q.x), y: z(q.y) }; } /* Project Sky: derselbe Himmel im Spiel */
   cfgPatch(o); return true; });
@@ -662,6 +663,7 @@ ipcMain.handle('libDelete', (_e, id) => {
 });
 ipcMain.handle('modsRemove', (_e, v, f) => fs.rmSync(path.join(modsDir(v), path.basename(f)), { force: true }));
 // .glb-Modelle fuer die 3D-Vorschau (fetch auf file:// geht im Fenster nicht): nur feste Dateinamen aus assets/cosmetics3d
+require('./lib/petwin')({ ipcMain, BrowserWindow, screen: () => require('electron').screen, win: () => win });
 ipcMain.handle('glbRead', (_e, name) => { if (!/^[a-z_]+\.glb$/.test(String(name))) return null; try { return fs.readFileSync(path.join(__dirname, 'assets', 'cosmetics3d', name)); } catch { return null; } });
 ipcMain.handle('openFolder', () => { fs.mkdirSync(root, { recursive: true }); return shell.openPath(root); });
 
@@ -1693,6 +1695,13 @@ const CATALOG = [
   { id: 'pet-devil', cat: 'pet', name: 'Kleiner Teufel', price: 1500 },
   { id: 'pet-cat', cat: 'pet', name: 'Tigerkatze', price: 1200 },
   { id: 'pet-dragon', cat: 'pet', name: 'Schattendrache', price: 2000 },
+  { id: 'pet-fox', cat: 'pet', name: 'Fuchs', price: 1500 },
+  { id: 'pet-owl', cat: 'pet', name: 'Eule', price: 1500 },
+  { id: 'pet-penguin', cat: 'pet', name: 'Pinguin', price: 1300 },
+  { id: 'pet-whale', cat: 'pet', name: 'Baby-Wal', price: 2200 },
+  { id: 'pet-rabbit', cat: 'pet', name: 'Hase', price: 1200 },
+  { id: 'pet-bee', cat: 'pet', name: 'Biene', price: 1200 },
+  { id: 'pet-ghost', cat: 'pet', name: 'Kleiner Geist', price: 1800 },
   { id: 'pet-minime', cat: 'pet', name: 'Mini-Ich', price: 1800 },
   { id: 'pet-owdog', cat: 'pet', name: 'Hund Steve (Owner)', price: 0, owner: true },
   { id: 'cape-g7glitch', cat: 'cape', name: 'Cloudy-Glitch-Umhang (animiert)', price: 1800 },
