@@ -71,7 +71,7 @@ html[data-sky]:not(#x){
   .hero .hzsun::after{content:""!important;display:block!important;position:absolute;inset:0 auto 0 -45%!important;width:40%;height:auto;border-radius:0;background:linear-gradient(100deg,transparent,color-mix(in srgb,#fff 75%,transparent),transparent)!important;opacity:1!important;transform:skewX(-14deg);transition:none;pointer-events:none}
   .hero .hzsun:hover{filter:none;transform:none;translate:0 -3px;box-shadow:inset 0 1px 0 #fff,0 22px 60px -8px var(--sun)!important}.hero .hzsun:hover::before{translate:4px 0;animation:none}.hero .hzsun:hover::after{left:115%!important;transition:left .8s var(--glide)}.hero .hzsun:active{translate:0 1px}
   .hero .hznum{position:absolute;left:calc(var(--nx) - 204px);top:var(--ny);width:var(--nw);height:var(--nh);padding:0;border:0;border-radius:18px;background:none!important;backdrop-filter:none;color:transparent;font-size:0;text-shadow:none;overflow:visible;z-index:2}
-  .hero .hznum::before{content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 6px);font:600 13px/1 var(--font);color:#fff;text-shadow:0 0 10px var(--deep),0 0 3px var(--deep);opacity:.85;transition:.35s var(--glide)}.hero .hznum:hover::before,.hero .hznum:focus-visible::before{opacity:1;translate:0 0}
+  .hero .hznum::before{display:none}
   #hzbg{position:fixed;inset:0;z-index:0;opacity:0;transition:opacity .9s;pointer-events:none}#hzbg>*{width:100%;height:100%;object-fit:cover}
   #hzbg::after{content:"";position:absolute;inset:0;background:linear-gradient(color-mix(in srgb,var(--deep) 45%,transparent),transparent 40%,color-mix(in srgb,var(--deep) 55%,transparent))}
   &[data-own].hzhome:not(.hzup) #hzbg{opacity:1}.hero :is(.hvid,.hvs){display:none!important}

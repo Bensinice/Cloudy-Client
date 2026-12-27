@@ -315,14 +315,14 @@
       <div class="glass set" data-sc="sound"><h3>Klänge der Oberfläche</h3><p class="muted">Echte Tastenklicks für Knöpfe und Schalter. Wind, Portal und Donner kommen aus deinem installierten Minecraft. Im Spiel bleibt es still.</p>
         <label class="cb"><input type="checkbox" id="uiSndOn"> Knopfklänge an</label>
         <div class="tools" style="margin:0"><b>Lautstärke</b><input type="range" id="uiSndVol" min="0" max="100" style="max-width:180px" title="Lautstärke"><button class="btn ghost" data-snd="tap">Klick</button><button class="btn ghost" data-snd="nav">Seite</button><button class="btn ghost" data-snd="launch">Abflug</button></div></div>
-      <div class="glass set"><h3>Cloudy Creamkeys</h3><p class="muted">Cremige Klänge bei jedem Tastendruck und Mausklick – im Launcher und in Minecraft (Minecraft 1.21.4 mit Fabric und der Cloudy-Client-Mod). Du kannst auch eigene Sounds verwenden.</p>
+      <div class="glass set"><h3>Cloudy Creamkeys</h3><p class="muted">Cremige Klänge bei jedem Tastendruck und Mausklick – im Launcher und in Minecraft (Minecraft 1.21.4 oder 26.4.1 mit Fabric und der Cloudy-Client-Mod). Du kannst auch eigene Sounds verwenden.</p>
         <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="crOn"> Creamkeys aktivieren</label>
         <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="crLaun"> Im Launcher</label>
         <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="crGame"> In Minecraft</label>
         <div class="tools"><b style="min-width:90px">Tastatur</b><select id="crKb" class="field"></select><input type="range" id="crKbV" min="0" max="100" style="width:120px" title="Lautstärke"><button class="btn ghost" id="crKbTest">Testen</button><button class="btn ghost" id="crKbAdd">Eigener Sound …</button><button class="btn ghost" id="crKbDel">Entfernen</button></div>
         <div class="tools"><b style="min-width:90px">Maus</b><select id="crMs" class="field"></select><input type="range" id="crMsV" min="0" max="100" style="width:120px" title="Lautstärke"><button class="btn ghost" id="crMsTest">Testen</button><button class="btn ghost" id="crMsAdd">Eigener Sound …</button><button class="btn ghost" id="crMsDel">Entfernen</button></div>
         <p class="muted" id="crAuthor"></p><p class="muted" id="crNote" style="color:var(--accent)"></p></div>
-      <div class="glass set"><h3>Minecraft-HUD</h3><p class="muted">Anzeigen im Spiel (Minecraft 1.21.4 mit Fabric und der Cloudy-Client-Mod).</p>
+      <div class="glass set"><h3>Minecraft-HUD</h3><p class="muted">Anzeigen im Spiel (Minecraft 1.21.4 oder 26.4.1 mit Fabric und der Cloudy-Client-Mod).</p>
         <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="hFps"> FPS</label><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="hPing"> Ping</label><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="hArmor"> Rüstung (mit Haltbarkeit)</label><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="hCoords"> Koordinaten</label>
         <p class="muted">Im Spiel: Taste K oder der Knopf „Cosmetics“ oben rechts im Pause-Menü öffnet deine Cosmetics.</p></div>
       <div class="glass set"><h3>Hintergrundmusik</h3><p class="muted">Die echte Minecraft-Musik aus deinem installierten Spiel, ruhig gemischt, oder eigene Dateien (MP3, OGG, WAV, FLAC). Die Musik pausiert, solange Minecraft läuft.</p>
@@ -598,7 +598,7 @@ async function loadClient(){
   $('#cmCape').checked=cm().cape;$('#cmHud').checked=cm().hud;$('#cmCheat').checked=st.get('cheats',false);
   $('#cCheat').style.display=s.unlocked?'grid':'none';$('#codeIn').parentElement.parentElement.style.display=s.unlocked?'none':'grid';
   const ok=s.jar&&s.supported.includes(version);
-  $('#clMsg').textContent=!s.jar?'Die Client-Mod fehlt noch (client/cloudy-client.jar). Siehe README.':ok?`Aktiv für Minecraft ${version}.`:`Die Client-Mod gibt es ab Minecraft 1.21.4. Gewählt: ${version||'–'}.`;
+  $('#clMsg').textContent=!s.jar?'Die Client-Mod fehlt noch (client/cloudy-client.jar). Siehe README.':ok?`Aktiv für Minecraft ${version}.`:`Für Minecraft ${version||'–'} gibt es die Client-Mod noch nicht. Sie läuft in 1.21.4 und 26.4.1.`;
   if(!capeInit){capeInit=true;const d=await window.cloudy.capeGet();if(d)await loadCapeImg(d);else tpl()}
 }
 async function redeem(){
