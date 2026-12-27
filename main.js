@@ -360,7 +360,7 @@ const offFile = path.join(app.getPath('userData'), 'mods-aus.json'), plain = s =
 const offMods = () => { try { return JSON.parse(fs.readFileSync(offFile, 'utf8')) || {}; } catch { return {}; } };
 const modIdOf = (v, f) => { try { return plain((readJarInfo(path.join(modsDir(v), f)) || {}).id); } catch { return ''; } };
 function offMod(v, f, off) { const id = modIdOf(v, f); if (!id) return; const o = offMods(), l = new Set(o[v] || []); if (off) l.add(id); else l.delete(id); o[v] = [...l]; try { safeWrite(offFile, JSON.stringify(o)); } catch {} }
-const handsOff = v => { const s = new Set(offMods()[v] || []); try { for (const f of X9.held()) if (fs.existsSync(path.join(modsDir(v), path.basename(f)))) s.add(modIdOf(v, path.basename(f))); } catch {} return s; };
+const handsOff = v => { if (X9.isFrozen(v)) return { has: () => true, add() {} }; /* eingefroren: keine Mod anfassen */ const s = new Set(offMods()[v] || []); try { for (const f of X9.held()) if (fs.existsSync(path.join(modsDir(v), path.basename(f)))) s.add(modIdOf(v, path.basename(f))); } catch {} return s; };
 const modOff = (dir, f) => { const to = path.join(dir, f + '.disabled'); fs.renameSync(path.join(dir, f), to); try { const n = new Date(); fs.utimesSync(to, n, n); } catch {} }; // Datum von heute: das Aufräumen zählt ab dem Ausschalten
 
 async function installMod(project, mc, seen = new Set()) {
@@ -665,6 +665,7 @@ ipcMain.handle('glbRead', (_e, name) => { if (!/^[a-z_]+\.glb$/.test(String(name
 ipcMain.handle('openFolder', () => { fs.mkdirSync(root, { recursive: true }); return shell.openPath(root); });
 
 const updateMods = async mc => {
+  if (X9.isFrozen(mc)) return 0;
   const dir = modsDir(mc);
   if (!fs.existsSync(dir)) return 0;
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.jar'));
@@ -3066,6 +3067,7 @@ ipcMain.handle('launchWarm', async (_e, { version, fabric, perf, gfx } = {}) => 
   await warmBusy; return !warmStop;
 });
 let launching = false; // Vorbereitung läuft: ein zweiter Klick (Banner, Server, Dock) darf nicht noch ein Minecraft starten
+X9.repair = () => { if (mcProc || launching) throw new Error('Schließe zuerst Minecraft.'); fastAssets.reset(root); return { n: purgeBrokenJars(path.join(root, 'libraries')) + purgeBrokenJars(path.join(root, 'versions')) }; };
 ipcMain.handle('launch', async (_e, o) => {
   if (launching) return { ok: false, busy: true, error: launchCancelled ? 'Der abgebrochene Start wird noch beendet. Versuch es gleich noch einmal.' : 'Minecraft wird schon gestartet.' };
   launching = true; try { return await launchGame(o); } finally { launching = false; }
@@ -3153,7 +3155,7 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
           if (vk) { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|immediatelyfast|iris)/i.test(f)) modOff(modsDir(version), f); } catch {} send('status', 'Vulkan-Modus (VulkanMod, experimentell) …'); }
           else { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar.disabled') && /^(sodium|immediatelyfast)/i.test(f) && !noTouch.has(modIdOf(version, f))) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f.slice(0, -9))); } catch {} try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^vulkanmod/i.test(f)) modOff(modsDir(version), f); } catch {} }
           send('status', 'Prüfe Leistungs-Mods …'); if (wantMods[0] === 'fabric-api') await installMod(wantMods[0], version).catch(() => {}); await Promise.all(wantMods.filter(m => m !== 'fabric-api').map(m => installMod(m, version).catch(() => {}))); // Fabric API zuerst, weil andere sie als Abhängigkeit laden
-          await dropOldMods(version, wantMods).catch(() => {});
+          if (!X9.isFrozen(version)) await dropOldMods(version, wantMods).catch(() => {});
           try { // Pruefen, ob die Leistungs-Mods wirklich da sind, und es sichtbar sagen (statt still ohne sie zu starten)
             const have = fs.readdirSync(modsDir(version)).filter(f => f.endsWith('.jar')).map(f => f.toLowerCase());
             const miss = (perfOk ? (vk ? PERF_VK : PERF) : []).filter(m => m !== 'fabric-api' && !noTouch.has(plain(m)) && !have.some(f => f.includes(m.replace('-', '')) || f.includes(m)));
