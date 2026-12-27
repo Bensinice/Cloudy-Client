@@ -25,6 +25,7 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
 			boolean mine = who != null ? who == self0 : Cosmetics.isSelf(state.skinTextures);
 			CapePhys.cur = mine ? self0 : who; // Umhang-Physik fuer genau diesen Spieler
 			if (!mine) { renderOther(matrices, vertexConsumers, light, who, limbDistance); return; }
+			if (Wear.any() && (self0 == null || !self0.isInvisible())) { var wm = this.getContextModel(); Wear.draw(matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV, wm.head, wm.body); }
 			if (!Cosmetics.any() || !Cosmetics.ensure()) return;
 			PlayerEntityModel m = this.getContextModel();
 			int held = 0; // 0 = nichts, 1 = Schild in der linken, 2 = in der rechten Hand

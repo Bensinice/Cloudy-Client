@@ -125,10 +125,12 @@ public class CloudyClient implements ClientModInitializer {
 				try { SkyBox.render(ctx); } catch (Throwable t) { warn("Skybox", t); }
 				try { CloudyClouds.render(ctx); } catch (Throwable t) { warn("Wolken", t); }
 				try { Effects.render(ctx); } catch (Throwable t) { warn("Effekte", t); }
+				try { More.world(ctx); } catch (Throwable t) { warn("Helfer", t); }
 				try { Lyrics.world(ctx); } catch (Throwable t) { warn("3D-Lyrics", t); }
 			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register(c -> { try { WorldColors.apply(c.levelState(), c.level()); } catch (Throwable t) { warn("Himmelsfarbe", t); } });
 		} catch (Throwable t) { LOG.warn("Skybox/Wolken nicht verfuegbar", t); }
+		try { More.init(); ClientTickEvents.END_CLIENT_TICK.register(mc -> { try { More.tick(); } catch (Throwable ignored) {} }); } catch (Throwable t) { LOG.warn("Cloudy: Helfer nicht verfuegbar", t); }
 		try { Extras.init(); } catch (Throwable ignored) {}
 		try {
 			KeyMapping lookKey = GLFW.key("key.cloudy.freelook", GLFW.GLFW_KEY_LEFT_ALT);

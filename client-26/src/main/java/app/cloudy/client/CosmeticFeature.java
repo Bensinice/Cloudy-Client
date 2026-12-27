@@ -31,6 +31,7 @@ public class CosmeticFeature extends RenderLayer<AvatarRenderState, PlayerModel>
 			boolean mine = who != null ? who == self0 : Cosmetics.isSelf(state.skin);
 			CapePhys.cur = mine ? self0 : who; // Umhang-Physik fuer genau diesen Spieler
 			if (!mine) { renderOther(matrices, vertexConsumers, light, who, limbDistance); return; }
+			if (Wear.any() && (self0 == null || !self0.isInvisible())) { var wm = this.getParentModel(); Wear.draw(matrices, vertexConsumers, light, OverlayTexture.NO_OVERLAY, wm.head, wm.body); }
 			if (!Cosmetics.any() || !Cosmetics.ensure()) return;
 			PlayerModel m = this.getParentModel();
 			int held = 0; // 0 = nichts, 1 = Schild in der linken, 2 = in der rechten Hand

@@ -12,6 +12,9 @@ import net.minecraft.network.chat.Component;
 public abstract class CScreen extends Screen {
 	private KeyEvent key; private MouseButtonEvent mouse; private boolean dbl;
 	protected CScreen(Component t) { super(t); }
+	/** 26.x schickt getippte Buchstaben nur, wenn ein Textfeld sie anfordert. Die Cloudy-Fenster zeichnen ihre Felder selbst, also hier fuer das ganze Fenster. */
+	@Override public void added() { super.added(); try { net.minecraft.client.Minecraft.getInstance().textInputManager().startTextInput(this); } catch (Throwable ignored) {} }
+	@Override public void removed() { try { net.minecraft.client.Minecraft.getInstance().textInputManager().stopTextInput(this); } catch (Throwable ignored) {} super.removed(); }
 
 	@Override public final void extractRenderState(GuiGraphicsExtractor g) { render(GuiGraphics.of(g), g.mouseX(), g.mouseY(), g.partialTicks()); }
 	@Override public final void extractBackground(GuiGraphicsExtractor g) { renderBackground(GuiGraphics.of(g), g.mouseX(), g.mouseY(), g.partialTicks()); }

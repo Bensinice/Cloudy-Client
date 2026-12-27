@@ -57,6 +57,11 @@ public final class Cosmetics {
 
 	/** Liest Auswahl und Besitz, hängt den Renderer an alle Spieler-Renderer (gezeichnet wird nur für dich) und fügt den Cosmetics-Knopf ein. */
 	public static void init() {
+		try { // Ruecken-Items und Brillen gehen auch ohne Shop-Items
+			LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, helper, context) -> {
+				if (entityRenderer instanceof AvatarRenderer<?> pr) helper.register(new CosmeticFeature(pr));
+			});
+		} catch (Throwable t) { CloudyClient.LOG.warn("Cosmetics nicht verfuegbar", t); }
 		try {
 			String p = System.getProperty("cloudy.cosmetics", "");
 			if (p.isEmpty()) return;
@@ -71,9 +76,6 @@ public final class Cosmetics {
 			try { if (root.has("dye") && root.get("dye").isJsonObject()) for (var en : root.getAsJsonObject("dye").entrySet()) { JsonObject d = en.getValue().getAsJsonObject(); DYE.put(en.getKey(), new int[] { hex(str(d, "c")), hex(str(d, "g")) }); } } catch (Exception ignored) {}
 			try { if (root.has("petlv") && root.get("petlv").isJsonObject()) for (var en : root.getAsJsonObject("petlv").entrySet()) PETLV.put(en.getKey(), en.getValue().getAsInt()); } catch (Exception ignored) {}
 			if (root.has("owned")) for (var e : root.getAsJsonArray("owned")) owned.add(e.getAsString());
-			LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, helper, context) -> {
-				if (entityRenderer instanceof AvatarRenderer<?> pr) helper.register(new CosmeticFeature(pr));
-			});
 			ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 				try { ScreenEvents.afterExtract(screen).register((s, g) -> { var ctx = app.cloudy.client.compat.GuiGraphics.of(g); int mx = g.mouseX(), my = g.mouseY(); try { MouseFx.render(ctx, mx, my); } catch (Throwable ignored) {} }); } catch (Throwable ignored) {}
 				if (client.level != null && !(screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {

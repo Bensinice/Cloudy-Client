@@ -89,5 +89,5 @@ public final class PhotoScreen extends app.cloudy.client.compat.CScreen {
 	public void onClose() { super.onClose(); }
 
 	@Override
-	public void removed() { try { FreeCam.endPhoto(Minecraft.getInstance()); } catch (Throwable ignored) {} }
+	public void removed() { super.removed(); try { FreeCam.endPhoto(Minecraft.getInstance()); } catch (Throwable ignored) {} }
 }

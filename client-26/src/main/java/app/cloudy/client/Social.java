@@ -87,7 +87,7 @@ public final class Social {
 			if (root.has("pmsgs") && root.get("pmsgs").isJsonArray()) {
 				long max = partySeen; boolean first = partySeen < 0;
 				for (JsonElement x : root.getAsJsonArray("pmsgs")) { JsonObject m = x.getAsJsonObject(); long id = m.get("id").getAsLong(); if (id <= partySeen) continue; max = Math.max(max, id);
-					if (!first && ModConfig.isOn("partychat")) say(Component.literal("[Party] ").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD).append(Component.literal(m.get("from").getAsString() + ": ").withStyle(ChatFormatting.LIGHT_PURPLE)).append(Component.literal(m.get("text").getAsString()).withStyle(ChatFormatting.WHITE))); }
+					if (!first && ModConfig.isOn("partychat")) sayParty(Component.literal("[Party] ").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD).append(Component.literal(m.get("from").getAsString() + ": ").withStyle(ChatFormatting.LIGHT_PURPLE)).append(Component.literal(m.get("text").getAsString()).withStyle(ChatFormatting.WHITE))); }
 				partySeen = Math.max(max, 0);
 			}
 		} catch (Throwable ignored) {}
@@ -104,6 +104,7 @@ public final class Social {
 
 	public static String[] songOf(String name) { return name == null || !ModConfig.isOn("songbubble") ? null : songs.get(name.toLowerCase()); }
 
+	private static void sayParty(Component t) { say(t); try { ChatTabs.party(t); } catch (Throwable ignored) {} }
 	static void say(Component t) { Minecraft mc = Minecraft.getInstance(); if (mc.gui != null) app.cloudy.client.compat.Mc.msg(t, false); }
 	private static Component click(String label, String cmd, String hover, ChatFormatting col) { return Component.literal(label).withStyle(s -> s.withColor(col).withClickEvent(new ClickEvent.SuggestCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal(hover)))); }
 	private static void err(JsonObject r) { say(Component.literal(r.has("error") ? r.get("error").getAsString() : "Something went wrong.").withStyle(ChatFormatting.RED)); }

@@ -15,5 +15,9 @@
   "key.cloudy.hudedit": "HUD anordnen",
   "key.cloudy.profile": "Cloudy-Profil des angeschauten Spielers",
   "key.cloudy.post": "Wolken-Post öffnen",
-  "key.cloudy.waypoints": "Wegpunkte"
+  "key.cloudy.waypoints": "Wegpunkte",
+  "key.cloudy.build": "Bau-Helfer",
+  "key.cloudy.recipes": "Rezeptbuch",
+  "key.cloudy.chestname": "Truhe benennen",
+  "key.cloudy.pet": "Pet streicheln oder füttern"
 }

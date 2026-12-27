@@ -25,20 +25,7 @@ public final class Extras {
 		try {
 			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Extras::tick);
 		} catch (Throwable ignored) {}
-		// Tooltips: je nach Fabric-API-Version liegt der Callback in einem anderen Paket – darum ueber Reflection, damit der Build nie daran scheitert
-		for (String cn : new String[]{"net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback", "net.fabricmc.fabric.api.item.v1.ItemTooltipCallback"}) {
-			try {
-				Class<?> cb = Class.forName(cn);
-				Object ev = cb.getField("EVENT").get(null);
-				Object proxy = java.lang.reflect.Proxy.newProxyInstance(cb.getClassLoader(), new Class<?>[]{cb}, (pr, m, a) -> {
-					if (m.getDeclaringClass() == Object.class) return m.getName().equals("hashCode") ? System.identityHashCode(pr) : m.getName().equals("equals") ? pr == a[0] : "tooltip";
-					try { tooltip((ItemStack) a[0], (List<Text>) a[a.length - 1]); } catch (Throwable ignored) {}
-					return null;
-				});
-				ev.getClass().getMethod("register", Object.class).invoke(ev, proxy);
-				break;
-			} catch (Throwable ignored) {}
-		}
+		try { net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, ctx, type, lines) -> { try { tooltip(stack, lines); } catch (Throwable ignored) {} }); } catch (Throwable t) { CloudyClient.LOG.warn("Cloudy: Item-Infos nicht verfuegbar", t); }
 		try {
 			net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> { try { if (!overlay) ggCheck(msg.getString(), false); } catch (Throwable ignored) {} });
 		} catch (Throwable ignored) {}
@@ -84,9 +71,10 @@ public final class Extras {
 
 	@SuppressWarnings("unchecked")
 	private static void tooltip(ItemStack stack, List<Text> lines) {
+		try { More.tip(stack, lines); } catch (Throwable ignored) {}
 		if (!ModConfig.isOn("tooltips") || stack == null || stack.isEmpty()) return;
-		if (stack.isDamageable()) lines.add(Text.literal("Durability: " + (stack.getMaxDamage() - stack.getDamage()) + " / " + stack.getMaxDamage()).formatted(net.minecraft.util.Formatting.GRAY));
-		lines.add(Text.literal(net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString()).formatted(net.minecraft.util.Formatting.DARK_GRAY));
+		if (stack.isDamageable()) lines.add(Text.literal(Lang.t("Durability") + ": " + (stack.getMaxDamage() - stack.getDamage()) + " / " + stack.getMaxDamage()).formatted(net.minecraft.util.Formatting.GRAY));
+		lines.add(Text.literal(net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString()).formatted(net.minecraft.util.Formatting.GRAY));
 	}
 
 	private static void tick(MinecraftClient mc) {

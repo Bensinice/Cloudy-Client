@@ -42,7 +42,16 @@ public class CloudyModsScreen extends Screen {
 		c.fill(0, 0, this.width, this.height, MinecraftClient.getInstance().world == null ? Sky.on ? 0 : 0x55000000 : 0x77050A16);
 	}
 
-	private static boolean hasOptions(ModConfig.Def d) { return d.cat().equals("HUD") || d.id().equals("lyrics") || d.id().equals("zoom") || d.id().equals("autogg") || d.id().equals("sky") || d.id().equals("hotbar") || d.id().equals("wingadj") || d.id().equals("crosshair"); }
+	/** Auswahl der neueren Mods: Zeilen {Name, Schluessel, Werte ...}. */
+	private static final java.util.Set<String> NOPOS = java.util.Set.of("cooldowns", "dmgnumbers", "hitfx");
+	private static final java.util.Map<String, String[][]> OPT = java.util.Map.of("backpack", new String[][] {row0("Item", "backpack", Wear.BACK)}, "facewear", new String[][] {row0("Item", "facewear", Wear.FACE)}, "aura", new String[][] {row0("Aura", "aura", More.AURAS)}, "nameplate", new String[][] {row0("Color", "platecol", More.PCOL), row0("Frame", "plateshape", More.PSHAPE)}, "entrance", new String[][] {row0("Effect", "entrance", More.ENTR)}, "petname", new String[][] {{"Name", "petname"}});
+	private static String[] row0(String n, String k, String[] v) { String[] r = new String[v.length + 2]; r[0] = n; r[1] = k; System.arraycopy(v, 0, r, 2, v.length); return r; }
+	private void pickModal(DrawContext c, int mx, int my, String[][] rows) {
+		String title = optId; for (ModConfig.Def q : ModConfig.DEFS) if (q.id().equals(optId)) title = q.name(); int[] b = smallModal(c, title, rows.length); int y = b[1] + 32;
+		for (String[] r : rows) { if (r.length == 2) { String v = ModConfig.str(r[1]); mrow(c, mx, my, b[0] + 12, y, b[2] - 24, r[0], v.isBlank() ? "Tap to write" : v, 0, () -> V.open(new AskScreen("Name of your pet", v, 18, t -> ModConfig.setStr(r[1], t.trim())))); } else { int n = r.length - 2, k = ModConfig.num(r[1], r[1].equals("plateshape") ? 1 : 0) % n; mrow(c, mx, my, b[0] + 12, y, b[2] - 24, r[0], r[k + 2], 0, () -> ModConfig.setNum(r[1], (k + 1) % n)); } y += 24; }
+		modalButtons(c, mx, my, b[0], b[1], b[2], b[3], () -> { for (String[] r : rows) if (r.length == 2) ModConfig.setStr(r[1], ""); else ModConfig.setNum(r[1], r[1].equals("plateshape") ? 1 : 0); });
+	}
+	private static boolean hasOptions(ModConfig.Def d) { return d.cat().equals("HUD") && !NOPOS.contains(d.id()) || d.id().equals("lyrics") || d.id().equals("zoom") || d.id().equals("autogg") || d.id().equals("sky") || d.id().equals("hotbar") || d.id().equals("wingadj") || d.id().equals("crosshair") || OPT.containsKey(d.id()); }
 
 	private void pill(DrawContext c, int mx, int my, int x, int y, int w, int h, String label, boolean on, Runnable run) {
 		boolean hv = Ui.in(mx, my, x, y, w, h) && optId == null;
@@ -85,7 +94,7 @@ public class CloudyModsScreen extends Screen {
 			Ui.txt(c, t, px + 12, py + 24, okv ? 0xFF7FE3A8 : 0xFFFF8A8A);
 		}
 		if (optId != null) { // Solange ein Optionsfenster offen ist, wird dahinter nichts gezeichnet - so kann kein Text durchscheinen
-			c.fill(px, py + 30, px + pw, py + ph, 0xFF0B1226);
+			if (!Sky.on) c.fill(px, py + 30, px + pw, py + ph, 0xFF0B1226);
 			uiF = Math.min(1f, (this.height - 4) / 300f); // kleine Fenster / grosse GUI-Skalierung: Optionsfenster passend verkleinern
 			int smx = Math.round(mx / uiF), smy = Math.round(my / uiF);
 			c.getMatrices().push(); c.getMatrices().scale(uiF, uiF, 1f);
@@ -194,7 +203,7 @@ public class CloudyModsScreen extends Screen {
 				c.fill(x + cw - 21, oy + 2, x + cw - 20, oy + 18, 0x22FFFFFF);
 				Ui.sp(c, "OPTIONS", x + (cw - 20) / 2, oy + 6, 0xFFFFFFFF);
 				for (int k = 0; k < 3; k++) { c.fill(x + cw - 17, oy + 6 + k * 4, x + cw - 4, oy + 7 + k * 4, 0xFFC8D4F0); c.fill(x + cw - 14 + k * 4, oy + 5 + k * 4, x + cw - 11 + k * 4, oy + 8 + k * 4, 0xFFFFFFFF); } }
-				if (my >= ay && my < ay + ah) hits.add(new Hit(x + 1, oy, cw - 2, 20, () -> { optId = dd.id(); if (dd.id().equals("lyrics")) { optId = null; if (this.client != null) this.client.setScreen(new SpotifyScreen(this, 2)); return; } if (!dd.id().equals("zoom") && !dd.id().equals("autogg") && !dd.id().equals("sky") && !dd.id().equals("hotbar") && !dd.id().equals("wingadj") && !dd.id().equals("crosshair")) HudEditorScreen.ensureOne(dd.id(), this.width, this.height); }));
+				if (my >= ay && my < ay + ah) hits.add(new Hit(x + 1, oy, cw - 2, 20, () -> { optId = dd.id(); if (dd.id().equals("lyrics")) { optId = null; if (this.client != null) this.client.setScreen(new SpotifyScreen(this, 2)); return; } if (!OPT.containsKey(dd.id()) && !dd.id().equals("zoom") && !dd.id().equals("autogg") && !dd.id().equals("sky") && !dd.id().equals("hotbar") && !dd.id().equals("wingadj") && !dd.id().equals("crosshair")) HudEditorScreen.ensureOne(dd.id(), this.width, this.height); }));
 			}
 		}
 		c.disableScissor();
@@ -271,6 +280,7 @@ public class CloudyModsScreen extends Screen {
 	private void modal(DrawContext c, int mx, int my) {
 		c.fill(0, 0, (int) (this.width / uiF), (int) (this.height / uiF), 0x99081022);
 		if (pickT >= 0) { pickerModal(c, mx, my); return; }
+		if (OPT.containsKey(optId)) { pickModal(c, mx, my, OPT.get(optId)); return; }
 		if (optId.equals("zoom")) { zoomModal(c, mx, my); return; }
 		if (optId.equals("autogg")) { ggModal(c, mx, my); return; }
 		if (optId.equals("sky")) { skyModal(c, mx, my); return; }
@@ -283,7 +293,7 @@ public class CloudyModsScreen extends Screen {
 		float[] p = ModConfig.pos.get(optId);
 		int w = 240, h = 128, x = (int) (this.width / uiF) / 2 - w / 2, y = (int) (this.height / uiF) / 2 - h / 2;
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, (d == null ? optId : d.name()) + " options", x + 12, y + 12, 0xFFFFFFFF);
 		Ui.txt(c, "Size", x + 12, y + 34, 0xFFB8C6E8);
@@ -298,8 +308,9 @@ public class CloudyModsScreen extends Screen {
 		for (int i = 0; i < 3; i++) {
 			int bx = x + 12 + i * (bw + 6);
 			boolean hv = Ui.in(mx, my, bx, by, bw, 20);
+			if (Sky.on) { Sky.button(c, bx, by, bw, 20, hv, i == 2, true); Sky.label(c, Text.literal(labels[i]), bx + bw / 2, by + 6, Sky.buttonInk(hv, i == 2, true), false); } else {
 			c.fill(bx, by, bx + bw, by + 20, i == 2 ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : hv ? 0xE62A3558 : 0xCC1A2342);
-			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 2 ? 0xFF0B1226 : 0xFFFFFFFF);
+			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 2 ? 0xFF0B1226 : 0xFFFFFFFF); }
 			mhits.add(new Hit(bx, by, bw, 20, runs[i]));
 		}
 	}
@@ -312,10 +323,10 @@ public class CloudyModsScreen extends Screen {
 
 	private void mrow(DrawContext c, int mx, int my, int x, int y, int w, String name, String val, int swatch, Runnable run) {
 		boolean hv = Ui.in(mx, my, x, y, w, 20);
-		Ui.box(c, x, y, w, 20, 6, hv ? 0xFF222E52 : 0xFF141D3A);
+		Ui.box(c, x, y, w, 20, 6, Sky.on ? hv ? 0x38FFFFFF : 0x1CFFFFFF : hv ? 0xFF222E52 : 0xFF141D3A);
 		Ui.txt(c, name, x + 8, y + 6, 0xFFFFFFFF);
 		int vx = x + w - 8 - Ui.w(val);
-		Ui.txt(c, val, vx, y + 6, Theme.accent);
+		Ui.txt(c, val, vx, y + 6, Sky.on ? Sky.sun : Theme.accent);
 		if (swatch != 0) c.fill(vx - 16, y + 5, vx - 6, y + 15, 0xFF000000 | swatch);
 		c.fill(x + w - 3, y + 6, x + w - 2, y + 14, 0x33FFFFFF);
 		mhits.add(new Hit(x, y, w, 20, run));
@@ -350,7 +361,7 @@ public class CloudyModsScreen extends Screen {
 	private void pickerModal(DrawContext c, int mx, int my) {
 		int w = 250, h = 190, x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		String[] names = {"Lyrics: current word", "Lyrics: already sung", "Sky color", "Cloud color", "Fog color", "Hotbar color", "Hotbar selection", "Heart color", "Armor color", "Food color", "Crosshair color"};
 		Ui.txt(c, "Pick color - " + names[pickT], x + 12, y + 10, 0xFFFFFFFF);
@@ -403,7 +414,7 @@ public class CloudyModsScreen extends Screen {
 		int w = 300, rows = hbPage == 0 ? 7 : 5, h = 34 + rows * 23 + (hbPage == 0 ? 28 : 34) + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Hotbar & hearts", x + 12, y + 12, 0xFFFFFFFF);
 		String[] tabs = {"COLORS", "HEARTS"};
@@ -443,8 +454,9 @@ public class CloudyModsScreen extends Screen {
 		for (int i = 0; i < 2; i++) {
 			int bx = x + 10 + i * (bw + 6);
 			boolean hv = Ui.in(mx, my, bx, by, bw, 20);
+			if (Sky.on) { Sky.button(c, bx, by, bw, 20, hv, i == 1, true); Sky.label(c, Text.literal(labels[i]), bx + bw / 2, by + 6, Sky.buttonInk(hv, i == 1, true), false); } else {
 			c.fill(bx, by, bx + bw, by + 20, i == 1 ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : hv ? 0xFF2A3558 : 0xFF1A2342);
-			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF);
+			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF); }
 			mhits.add(new Hit(bx, by, bw, 20, runs[i]));
 		}
 	}
@@ -455,7 +467,7 @@ public class CloudyModsScreen extends Screen {
 		int w = 300, rows = 6, h = 34 + rows * 23 + 26 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Timer options", x + 12, y + 12, 0xFFFFFFFF);
 		String live = Timer.text();
@@ -476,8 +488,9 @@ public class CloudyModsScreen extends Screen {
 		for (int i = 0; i < 4; i++) {
 			int bx = x + 10 + i * (bw + 6);
 			boolean hv = Ui.in(mx, my, bx, by, bw, 20);
+			if (Sky.on) { Sky.button(c, bx, by, bw, 20, hv, i == 3, true); Sky.label(c, Text.literal(labels[i]), bx + bw / 2, by + 6, Sky.buttonInk(hv, i == 3, true), false); } else {
 			c.fill(bx, by, bx + bw, by + 20, i == 3 ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : hv ? 0xFF2A3558 : 0xFF1A2342);
-			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 3 ? 0xFF0B1226 : 0xFFFFFFFF);
+			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 3 ? 0xFF0B1226 : 0xFFFFFFFF); }
 			mhits.add(new Hit(bx, by, bw, 20, runs[i]));
 		}
 	}
@@ -497,7 +510,7 @@ public class CloudyModsScreen extends Screen {
 		int w = 300, rows = 7, h = 34 + rows * 23 + 40 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Custom crosshair options", x + 12, y + 12, 0xFFFFFFFF);
 		int rx = x + 10, rw = w - 20, ry = y + 30;
@@ -521,8 +534,9 @@ public class CloudyModsScreen extends Screen {
 		for (int i = 0; i < 2; i++) {
 			int bx = x + 10 + i * (bw + 6);
 			boolean hv = Ui.in(mx, my, bx, by, bw, 20);
+			if (Sky.on) { Sky.button(c, bx, by, bw, 20, hv, i == 1, true); Sky.label(c, Text.literal(labels[i]), bx + bw / 2, by + 6, Sky.buttonInk(hv, i == 1, true), false); } else {
 			c.fill(bx, by, bx + bw, by + 20, i == 1 ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : hv ? 0xFF2A3558 : 0xFF1A2342);
-			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF);
+			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF); }
 			mhits.add(new Hit(bx, by, bw, 20, runs[i]));
 		}
 	}
@@ -532,7 +546,7 @@ public class CloudyModsScreen extends Screen {
 		int w = 300, h = 34 + 2 * 23 + 24 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Wing size & height", x + 12, y + 12, 0xFFFFFFFF);
 		int rx = x + 10, rw = w - 20, ry = y + 30;
@@ -546,8 +560,9 @@ public class CloudyModsScreen extends Screen {
 		for (int i = 0; i < 2; i++) {
 			int bx = x + 10 + i * (bw + 6);
 			boolean hv = Ui.in(mx, my, bx, by, bw, 20);
+			if (Sky.on) { Sky.button(c, bx, by, bw, 20, hv, i == 1, true); Sky.label(c, Text.literal(labels[i]), bx + bw / 2, by + 6, Sky.buttonInk(hv, i == 1, true), false); } else {
 			c.fill(bx, by, bx + bw, by + 20, i == 1 ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : hv ? 0xFF2A3558 : 0xFF1A2342);
-			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF);
+			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF); }
 			mhits.add(new Hit(bx, by, bw, 20, runs[i]));
 		}
 	}
@@ -557,7 +572,7 @@ public class CloudyModsScreen extends Screen {
 		int w = 300, rows = 9, h = 34 + rows * 23 + 28 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Custom sky options", x + 12, y + 12, 0xFFFFFFFF);
 		int rx = x + 10, rw = w - 20, ry = y + 30;
@@ -578,8 +593,9 @@ public class CloudyModsScreen extends Screen {
 		for (int i = 0; i < 2; i++) {
 			int bx = x + 10 + i * (bw + 6);
 			boolean hv = Ui.in(mx, my, bx, by, bw, 20);
+			if (Sky.on) { Sky.button(c, bx, by, bw, 20, hv, i == 1, true); Sky.label(c, Text.literal(labels[i]), bx + bw / 2, by + 6, Sky.buttonInk(hv, i == 1, true), false); } else {
 			c.fill(bx, by, bx + bw, by + 20, i == 1 ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : hv ? 0xFF2A3558 : 0xFF1A2342);
-			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF);
+			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF); }
 			mhits.add(new Hit(bx, by, bw, 20, runs[i]));
 		}
 	}
@@ -589,7 +605,7 @@ public class CloudyModsScreen extends Screen {
 		int w = 300, h = 34 + rows * 23 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		Ui.box(c, x, y, w, h, 10, Sky.on ? 0xFF000000 | (Sky.deep & 0xFFFFFF) : 0xFF0A1226);
 		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, title, x + 12, y + 12, 0xFFFFFFFF);
 		return new int[] {x, y, w, h};
@@ -602,8 +618,9 @@ public class CloudyModsScreen extends Screen {
 		for (int i = 0; i < 2; i++) {
 			int bx = x + 10 + i * (bw + 6);
 			boolean hv = Ui.in(mx, my, bx, by, bw, 20);
+			if (Sky.on) { Sky.button(c, bx, by, bw, 20, hv, i == 1, true); Sky.label(c, Text.literal(labels[i]), bx + bw / 2, by + 6, Sky.buttonInk(hv, i == 1, true), false); } else {
 			c.fill(bx, by, bx + bw, by + 20, i == 1 ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : hv ? 0xFF2A3558 : 0xFF1A2342);
-			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF);
+			Ui.sp(c, labels[i], bx + bw / 2, by + 6, i == 1 ? 0xFF0B1226 : 0xFFFFFFFF); }
 			mhits.add(new Hit(bx, by, bw, 20, runs[i]));
 		}
 	}

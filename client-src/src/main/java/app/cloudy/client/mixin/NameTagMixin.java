@@ -17,6 +17,7 @@ public abstract class NameTagMixin {
 		try {
 			PlayerEntity self = (PlayerEntity) (Object) this;
 			MutableText pre = CosmeticNet.tagPrefix(self.getGameProfile().getName());
+			cir.setReturnValue(app.cloudy.client.More.plate(self.getGameProfile().getName(), cir.getReturnValue()));
 			if (pre != null) cir.setReturnValue(pre.append(cir.getReturnValue()));
 		} catch (Throwable ignored) {}
 	}

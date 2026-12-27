@@ -78,7 +78,30 @@ public final class ModConfig {
 		new Def("hudprofiles", "HUD per server", "QoL", "Every server gets its own HUD. It switches by itself when you join and leave"),
 		new Def("petmoods", "Pet moods", "Social", "Every pet has its own little moves: the dragon flies a loop, the cat stretches, the devil hops"),
 		new Def("livingsky", "Living skybox", "QoL", "The skybox follows your real time of day and season; shooting stars at night (needs Skybox)"),
-		new Def("songbubble", "Song bubbles", "Social", "Shows the song other Cloudy players listen to above their heads (they have to share it in the launcher). /song <name> opens it"));
+		new Def("songbubble", "Song bubbles", "Social", "Shows the song other Cloudy players listen to above their heads (they have to share it in the launcher). /song <name> opens it"),
+		new Def("build", "Building helper", "QoL", "Shows circles, domes, houses and saved blueprints as see-through blocks. Press N. It never builds by itself"),
+		new Def("spawnlight", "Mob light", "QoL", "Marks the ground in soft red where monsters can appear, so you know where a torch is missing"),
+		new Def("sorter", "Sort chests", "QoL", "A Sort button on chests, shulker boxes and your inventory. Some servers do not allow this"),
+		new Def("shulker", "Look into shulkers", "QoL", "Hold the mouse over a shulker box to see what is inside"),
+		new Def("recipes", "Recipe book", "QoL", "Search any item and see how to craft it. Press R"),
+		new Def("fishalert", "Fishing alert", "QoL", "A bell and a sign tell you when a fish bites"),
+		new Def("petfinder", "Pet finder", "QoL", "Remembers where you last saw your dogs, cats, parrots and horses and shows the way"),
+		new Def("enchinfo", "Enchantments explained", "QoL", "Tooltips say in simple words what each enchantment does"),
+		new Def("toolwarn", "Tool warning", "QoL", "Warns you before your tool breaks"),
+		new Def("chestnames", "Chest names", "QoL", "Give chests a name that floats above them. Look at one and press U"),
+		new Def("cooldowns", "Cooldowns", "HUD", "Small rings show when ender pearls, shields and the like are ready again"),
+		new Def("dmgnumbers", "Damage numbers", "HUD", "Shows how much damage your hits do"),
+		new Def("hitfx", "Hit marker", "HUD", "A small cross and a soft sound when you hit something"),
+		new Def("chattabs", "Chat tabs", "Social", "Sorts the chat into All, Private, Party and Server"),
+		new Def("translate", "Chat translator", "Social", "Translates messages in other languages. The text is sent to the MyMemory service for that, so it is off by default"),
+		new Def("backpack", "Back items", "Social", "A backpack, a quiver or a guitar on your back (only you see it for now)"),
+		new Def("facewear", "Glasses and masks", "Social", "Sunglasses, a diving mask or a fox mask (only you see it for now)"),
+		new Def("aura", "Auras", "Social", "Soft glow, petals, snow, embers or sparkle around you (only you see it for now)"),
+		new Def("nameplate", "Name tag style", "Social", "Your own name above your head in color, with stars or hearts (only you see it for now)"),
+		new Def("entrance", "Grand entrance", "Social", "You and other Cloudy players arrive with a little cloud, stars or snow"),
+		new Def("petname", "Pet name", "Social", "Give your pet a name that floats above it (seen in third person)"),
+		new Def("petcare", "Pet and feed", "Social", "Press V to pet your companion, with food in your hand you feed it"),
+		new Def("petguard", "Pet watches over you", "Social", "Your pet warns you when you are low on hearts or food"));
 	private static final Map<String, Boolean> on = new HashMap<>();
 	/** Eigene Position je Widget: {x, y} als Anteil der Fenstergroesse (0..1, linke obere Ecke), {s} Groesse. */
 	public static final Map<String, float[]> pos = new HashMap<>();
@@ -142,7 +165,14 @@ public final class ModConfig {
 
 	private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("cloudy-mods.json"); }
 
-	public static boolean isOn(String id) { load(); Boolean b = on.get(id); return b == null ? (id.equals("lyrics") || id.equals("sky") || id.equals("freelook") || id.equals("freecam") || id.startsWith("mousefx") || id.equals("itemphysics") || id.equals("lyricscard") || id.equals("playerhead") || id.equals("clouds3d") || id.equals("partychat") || id.equals("post") || id.equals("profilecard") || id.equals("emotecombo") || id.equals("petemote") || id.equals("petmoods") || id.equals("waypoints") || id.equals("trails") || id.equals("footprints") || id.equals("winfx") || id.equals("reactivecapes") || id.equals("badges") || id.equals("livingsky")) : b; } // Lyrics und die volumetrischen Wolken sind standardmaessig an
+	private static final java.util.Set<String> NEW_ON = java.util.Set.of("build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare");
+	/** Zahlen und Texte der neueren Mods (Auswahl je Mod). */
+	private static final Map<String, Integer> nums = new HashMap<>(); private static final Map<String, String> strs = new HashMap<>();
+	public static int num(String k, int def) { load(); return Math.max(0, nums.getOrDefault(k, def)); }
+	public static void setNum(String k, int v) { load(); nums.put(k, v); save(); }
+	public static String str(String k) { load(); return strs.getOrDefault(k, ""); }
+	public static void setStr(String k, String v) { load(); strs.put(k, v); save(); }
+	public static boolean isOn(String id) { load(); Boolean b = on.get(id); return b == null ? (id.equals("lyrics") || id.equals("sky") || id.equals("freelook") || id.equals("freecam") || id.startsWith("mousefx") || id.equals("itemphysics") || id.equals("lyricscard") || id.equals("playerhead") || id.equals("clouds3d") || id.equals("partychat") || id.equals("post") || id.equals("profilecard") || id.equals("emotecombo") || id.equals("petemote") || id.equals("petmoods") || id.equals("waypoints") || id.equals("trails") || id.equals("footprints") || id.equals("winfx") || id.equals("reactivecapes") || id.equals("badges") || id.equals("livingsky") || NEW_ON.contains(id)) : b; } // Lyrics und die volumetrischen Wolken sind standardmaessig an
 	public static void set(String id, boolean v) { load(); on.put(id, v); save(); }
 	/** Nur das HUD (an/aus, Plaetze, Groesse) fuer Codes und Server-Profile. */
 	public static JsonObject hudSnapshot() {
@@ -174,6 +204,8 @@ public final class ModConfig {
 			if (Files.exists(f)) {
 				JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
 				if (o.has("on")) for (var e : o.getAsJsonObject("on").entrySet()) on.put(e.getKey(), e.getValue().getAsBoolean());
+				if (o.has("nums")) for (var e : o.getAsJsonObject("nums").entrySet()) nums.put(e.getKey(), e.getValue().getAsInt());
+				if (o.has("strs")) for (var e : o.getAsJsonObject("strs").entrySet()) { String v = e.getValue().getAsString(); strs.put(e.getKey(), v.length() > 40 ? v.substring(0, 40) : v); }
 				if (o.has("scale")) scale = Math.max(0.5f, Math.min(2f, o.get("scale").getAsFloat()));
 				if (o.has("pos")) for (var e : o.getAsJsonObject("pos").entrySet()) { var a = e.getValue().getAsJsonArray(); pos.put(e.getKey(), new float[]{a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat()}); }
 				if (o.has("top")) top = o.get("top").getAsBoolean();
@@ -259,6 +291,7 @@ public final class ModConfig {
 			o.add("pos", pp);
 			o.add("on", m); o.addProperty("scale", scale); o.addProperty("top", top); o.addProperty("menu", menu); o.addProperty("lyricsMode", lyricsMode); o.addProperty("lyricsOffset", lyricsOffset); { var pa = new com.google.gson.JsonArray(); for (int v : pick) pa.add(v); o.add("pickCols", pa); } o.addProperty("bgStyle", bgStyle); { var ko = new com.google.gson.JsonObject(); for (var e : keys.entrySet()) ko.addProperty(e.getKey(), e.getValue()); o.add("keys", ko); } o.addProperty("hbStyle", hbStyle); o.addProperty("hbCol", hbCol); o.addProperty("hbSel", hbSel); o.addProperty("heartMode", heartMode); o.addProperty("heartCol", heartCol); o.addProperty("lyricsMotion", lyricsMotion); o.addProperty("lyricsAlpha", lyricsAlpha); o.addProperty("lyricsSize", lyricsSize); o.addProperty("lyricsCard", lyricsCard); o.addProperty("skyBeat", skyBeat); o.addProperty("armCol", armCol); o.addProperty("wingSize", wingSize); o.addProperty("crossStyle", crossStyle); o.addProperty("crossSize", crossSize); o.addProperty("crossThick", crossThick); o.addProperty("crossGap", crossGap); o.addProperty("crossCol", crossCol); o.addProperty("crossOutline", crossOutline); o.addProperty("crossDyn", crossDyn); o.addProperty("wingY", wingY); o.addProperty("heartStyle", heartStyle); o.addProperty("heartAnim", heartAnim); o.addProperty("heartScale", heartScale); o.addProperty("heartDx", heartDx); o.addProperty("heartDy", heartDy); o.addProperty("timerMode", timerMode); o.addProperty("timerCount", timerCount); o.addProperty("timerTenths", timerTenths); o.addProperty("timerMs", Timer.elapsed()); o.addProperty("foodCol", foodCol); o.addProperty("fogMode", fogMode); o.addProperty("fogCol", fogCol); o.addProperty("fogDist", fogDist); { var fa = new com.google.gson.JsonArray(); for (String s : favs) fa.add(s); o.add("favs", fa); } o.addProperty("cloudMode", cloudMode); o.addProperty("cloudCol", cloudCol); o.addProperty("skySrc", skySrc); o.addProperty("skyCol", skyCol); o.addProperty("skyStr", skyStr); o.addProperty("lyricsLife", lyricsLife); o.addProperty("lyricsFont", lyricsFont); o.addProperty("lyricsFx", lyricsFx); o.addProperty("lyricsCur", lyricsCur); o.addProperty("lyricsOld", lyricsOld);
 			o.addProperty("lyricsReveal", lyricsReveal); o.addProperty("menuLang", menuLang); o.addProperty("skyboxId", skyboxId); o.addProperty("perfProfile", perfProfile); o.addProperty("perfFromCfg", perfFromCfg); o.addProperty("cloudsAmount", cloudsAmount); o.addProperty("cloudsSize", cloudsSize); o.addProperty("cloudsLength", cloudsLength); o.addProperty("lyricsSkyOnly", lyricsSkyOnly); o.addProperty("zoomHold", zoomHold); o.addProperty("zoomSens", zoomSens); o.addProperty("zoomLevel", zoomLevel); o.addProperty("autoggMsg", autoggMsg); o.addProperty("cfTheme", cfTheme);
+			{ JsonObject a = new JsonObject(), b = new JsonObject(); nums.forEach(a::addProperty); strs.forEach(b::addProperty); o.add("nums", a); o.add("strs", b); }
 			Files.createDirectories(file().getParent());
 			Files.writeString(file(), o.toString());
 		} catch (Exception e) { CloudyClient.LOG.warn("cloudy-mods.json konnte nicht gespeichert werden", e); }

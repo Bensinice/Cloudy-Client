@@ -15,6 +15,7 @@ public abstract class NameTagMixin {
 	private void cloudy$tags(CallbackInfoReturnable<net.minecraft.network.chat.Component> cir) {
 		try {
 			var pre = CosmeticNet.tagPrefix(((net.minecraft.world.entity.player.Player) (Object) this).getGameProfile().name());
+			cir.setReturnValue(More.plate(((net.minecraft.world.entity.player.Player) (Object) this).getGameProfile().name(), cir.getReturnValue()));
 			if (pre != null) cir.setReturnValue(pre.append(cir.getReturnValue()));
 		} catch (Throwable ignored) {}
 	}

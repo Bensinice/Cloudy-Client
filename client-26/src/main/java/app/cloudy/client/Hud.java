@@ -100,7 +100,7 @@ public final class Hud {
 		if (ModConfig.isOn("armor") && !ModConfig.pos.containsKey("armor")) armor(c, mc, 6, ModConfig.top ? y : 20, false);
 		if (ModConfig.isOn("keys") && !ModConfig.pos.containsKey("keys")) keys(c, mc, 8, sh / 2 - 22);
 		ms.popPose();
-		try { if (ModConfig.isOn("waypoints")) Waypoints.render(c, ww, wh); FpsTest.frame(c, ww); } catch (Throwable ignored) {}
+		try { if (ModConfig.isOn("waypoints")) Waypoints.render(c, ww, wh); FpsTest.frame(c, ww); } catch (Throwable ignored) {} try { More.hud(c, ww, wh); } catch (Throwable ignored) {}
 		try { Lyrics.render(c, mc); } catch (Throwable ignored) {}
 		if (CloudyClient.CHEATS) { // Anzeigeliste wie bei Meteor
 			int yy = 6, w = c.guiWidth();
