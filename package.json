@@ -22,6 +22,7 @@
     "electron-builder": "^24.13.3"
   },
   "build": {
+    "protocols": [{ "name": "Cloudy", "schemes": ["cloudy"] }],
     "appId": "app.cloudy.launcher",
     "productName": "Cloudy",
     "mac": {

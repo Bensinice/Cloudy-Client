@@ -117,6 +117,7 @@
   function paintMsgs() {
     const b = $('#frMsgs'), me = D.me;
     b.innerHTML = msgs.map(m => `<div class="mrow ${m.from === me ? 'me' : ''}"><span class="mav" data-i="${esc((m.from || '?')[0].toUpperCase())}"></span><div class="msg ${m.from === me ? 'me' : ''}"><small style="display:block;opacity:.75;font-weight:700">${esc(m.from)}${D.adm ? ` <button class="mdel" data-del="${m.id}" title="${esc(L('Nachricht löschen'))}">🗑</button>` : ''}</small><span>${esc(cens(m.text))}</span></div></div>`).join('');
+    try { window.cloudyMsgs && window.cloudyMsgs(msgs, b, { me, room: 'grp:' + cur, send: async t => { const r = await api('/group/msg', { id: cur, text: t }); if (r.ok) load(); return r; } }); } catch (e) { console.warn(e); }
     b.querySelectorAll('[data-del]').forEach(x => x.onclick = async () => { if (!confirm(L('Nachricht löschen') + '?')) return; const r = await api('/group/delmsg', { id: cur, mid: +x.dataset.del }); if (r.ok) { msgs = msgs.filter(m => m.id !== +x.dataset.del); paintMsgs(); } });
     b.scrollTop = b.scrollHeight;
   }

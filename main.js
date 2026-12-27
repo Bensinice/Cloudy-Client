@@ -404,6 +404,7 @@ ipcMain.handle('shotList', (_e, v) => {
   try { files = fs.readdirSync(shotDir(v)).filter(n => /\.(png|jpe?g)$/i.test(n)).map(n => ({ file: n, mtime: fs.statSync(path.join(shotDir(v), n)).mtimeMs })).sort((a, b) => b.mtime - a.mtime).slice(0, 60); } catch {}
   return files.map(x => { let thumb = null; try { thumb = nativeImage.createFromPath(path.join(shotDir(v), x.file)).resize({ width: 360 }).toDataURL(); } catch {} return { ...x, thumb }; });
 });
+ipcMain.handle('shotData', (_e, v, f) => { try { const i = nativeImage.createFromPath(path.join(shotDir(v), path.basename(String(f)))), z = i.getSize(); return i.isEmpty() ? '' : 'data:image/jpeg;base64,' + (z.width > 1600 ? i.resize({ width: 1600 }) : i).toJPEG(88).toString('base64'); } catch { return ''; } });
 ipcMain.handle('shotOpen', (_e, v, f) => shell.openPath(path.join(shotDir(v), path.basename(f))));
 ipcMain.handle('shotDelete', (_e, v, f) => shell.trashItem(path.join(shotDir(v), path.basename(f)))); // in den Papierkorb
 ipcMain.handle('shotFolder', (_e, v) => { fs.mkdirSync(shotDir(v), { recursive: true }); return shell.openPath(shotDir(v)); });
@@ -660,11 +661,14 @@ const updateMods = async mc => {
 };
 ipcMain.handle('modsUpdate', (_e, mc) => updateMods(mc));
 require('./lib/plus50')({ ipcMain, root, gameDir, modsDir, bv, shell, updateMods, busy: () => !!mcProc || launching });
-const X9 = require('./lib/plus96')({ ipcMain, app, root, gameDir, modsDir, bv, shell, dialog, win: () => win, send, NET: require('./lib/net'), busy: () => !!mcProc || launching, spawnPlay: id => playArg('--cloudy-play=' + id) });
+const X9 = require('./lib/plus96')({ ipcMain, app, root, gameDir, modsDir, bv, shell, dialog, win: () => win, send, NET: require('./lib/net'), busy: () => !!mcProc || launching, spawnPlay: id => playArg('--cloudy-play=' + id), addSkin: (...a) => addSkin(...a), qstat: () => qstatFile });
 // „--cloudy-play=1.21.4“: Start aus der Taskleiste oder von einem Desktop-Symbol
 let pendPlay = '', uiUp = false; function playArg(a) { const m = /^--cloudy-play=([\w.~+ -]{1,60})$/.exec(String(a || '')); if (!m || m[1].includes('..')) return; if (uiUp) send('x9play', m[1]); else pendPlay = m[1]; }
-process.argv.forEach(playArg); app.on('second-instance', (_e, argv) => argv.forEach(playArg));
-ipcMain.handle('x9ready', () => { uiUp = true; const p = pendPlay; pendPlay = ''; return p; });
+// Einladungslink „cloudy://freund/NAME“
+let pendInv = ''; function invArg(a) { const m = /^cloudy:\/\/freund\/([A-Za-z0-9_]{3,16})\/?$/i.exec(String(a || '')); if (!m) return; if (uiUp) send('x9invite', m[1]); else pendInv = m[1]; }
+const args9 = l => l.forEach(a => { playArg(a); invArg(a); }); args9(process.argv); app.on('second-instance', (_e, argv) => args9(argv)); app.on('open-url', (e, u) => { e.preventDefault(); invArg(u); });
+try { if (app.isPackaged) app.setAsDefaultProtocolClient('cloudy'); } catch {}
+ipcMain.handle('x9ready', () => { uiUp = true; const p = pendPlay, i = pendInv; pendPlay = pendInv = ''; if (i) setTimeout(() => send('x9invite', i), 3000); return p; });
 
 // ---- Ressourcenpakete & Shader ----
 const PACKS = { resourcepack: 'resourcepacks', shader: 'shaderpacks' };
@@ -797,7 +801,8 @@ ipcMain.handle('uninstall', (_e, { removeData }) => { // Cloudy vom Rechner entf
 ipcMain.handle('changelogEn', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'assets', 'changelog-en.json'), 'utf8')); } catch { return {}; } });
 ipcMain.handle('changelog', () => { try { const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'assets', 'changelog.json'), 'utf8')); return Array.isArray(j) ? j : []; } catch { return []; } });
 ipcMain.handle('appVersion', () => ({ v: app.getVersion(), suffix: (() => { try { return require('./package.json').versionSuffix || ''; } catch { return ''; } })(), repo: DEFAULT_REPO, platform: process.platform, packaged: app.isPackaged }));
-ipcMain.handle('notify', (_e, { title, body, kind, id }) => { // Desktop-Hinweis (z. B. „Anruf läuft“); Klick holt Cloudy nach vorn
+ipcMain.handle('notify', (_e, { title, body, kind, id }) => { if (X9.quiet() && kind !== 'pause') return false; // Ruhe-Modus
+ // Desktop-Hinweis (z. B. „Anruf läuft“); Klick holt Cloudy nach vorn
   try {
     if (!Notification.isSupported()) return false;
     const n = new Notification({ title: String(title || 'Cloudy').slice(0, 80), body: String(body || '').slice(0, 200), silent: false });

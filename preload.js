@@ -23,7 +23,7 @@ contextBridge.exposeInMainWorld('cloudy', {
   bgGet: () => inv('bgGet'),
   bgPick: () => inv('bgPick'),
   bgClear: () => inv('bgClear'),
-  shotList: v => inv('shotList', v),
+  shotList: v => inv('shotList', v), shotData: (v, f) => inv('shotData', v, f),
   shotOpen: (v, f) => inv('shotOpen', v, f),
   shotDelete: (v, f) => inv('shotDelete', v, f),
   shotFolder: v => inv('shotFolder', v),

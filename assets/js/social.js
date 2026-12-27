@@ -80,12 +80,12 @@
     let b = document.getElementById('frBubble'); if (!b) { b = document.createElement('div'); b.id = 'frBubble'; document.body.appendChild(b); }
     const f = ((fr.state && fr.state.friends) || []).find(x => x.name === name), av = o.av !== undefined ? o.av : (f && f.av);
     const hide = () => { b.classList.add('hide'); b.classList.remove('show'); setTimeout(() => { if (!b.classList.contains('show')) b.classList.remove('hide'); }, 400); };
-    b.innerHTML = `<div class="bav">${av ? `<img src="${av}" alt="">` : esc((name[0] || '?').toUpperCase())}</div><div style="min-width:0"><b>${esc(name)}</b><span class="t">${esc(cens(txt) || L('hat dir geschrieben'))}</span><small>${esc(o.hint || L('Tippen zum Antworten'))}</small></div>`;
+    txt = window.cloudyMsgText ? window.cloudyMsgText(txt) : txt; b.innerHTML = `<div class="bav">${av ? `<img src="${av}" alt="">` : esc((name[0] || '?').toUpperCase())}</div><div style="min-width:0"><b>${esc(name)}</b><span class="t">${esc(cens(txt) || L('hat dir geschrieben'))}</span><small>${esc(o.hint || L('Tippen zum Antworten'))}</small></div>`;
     b.onclick = () => { hide(); try { if (o.onClick) o.onClick(); else { go('friends'); fr.chat = name; fr.last = 0; fr.msgs = []; paintChat(); loadMsgs(); paintFriends(); } } catch {} };
     b.classList.remove('hide', 'show'); void b.offsetWidth; b.classList.add('show');
     clearTimeout(bubT); bubT = setTimeout(hide, o.ms || 7000);
   }
-  window.__frBubble = showBubble;
+  window.__frBubble = showBubble; window.cloudyFr = { api, state: () => fr.state, chat: () => fr.chat, poll: () => poll() };
   // Banner: Rang- und Clan-Tags neben deinem Namen
   function paintMyTags(tags) {
     try {
@@ -104,7 +104,7 @@
   function paintFriends() {
     const s = fr.state; if (!s) return;
     $('#frReq').innerHTML = s.incoming.map(n => `<div class="frrow"><b>${esc(n)}</b><span class="muted" style="flex:1">${L('möchte dein Freund sein')}</span><button class="btn" data-ac="${esc(n)}">✓</button><button class="btn ghost" data-dc="${esc(n)}">✕</button></div>`).join('');
-    $('#frList').innerHTML = s.friends.length ? s.friends.map(f => `<div class="frrow clk ${fr.chat === f.name ? 'sel' : ''}" data-f="${esc(f.name)}"><i class="dot ${f.online ? 'on' : ''}"></i><b style="flex:1">${esc(f.name)}${(window.cloudyTags || (() => ''))(f.tags)}${f.calling ? ' <span title="Anruf">📞</span>' : ''}${f.server ? `<br><small class="fron">🎮 ${esc(f.server.label || L('Server online'))}${f.server.ver ? ' · ' + esc(f.server.ver) : ''}</small>` : ''}</b>${f.server ? `<button class="btn frplay" data-j="${esc(f.name)}" title="${L('Mitspielen')}">▶</button>` : ''}${f.unread ? `<span class="badge">${f.unread}</span>` : ''}</div>`).join('') : `<p class="muted">${L('Noch keine Freunde. Füge oben jemanden hinzu.')}</p>`;
+    $('#frList').innerHTML = s.friends.length ? (window.cloudySort || (x => x))(s.friends).map(f => `<div class="frrow clk ${fr.chat === f.name ? 'sel' : ''}" data-f="${esc(f.name)}"><i class="dot ${f.online ? 'on' : ''}"></i><b style="flex:1">${esc(f.name)}${(window.cloudyTags || (() => ''))(f.tags)}${f.calling ? ' <span title="Anruf">📞</span>' : ''}${f.server ? `<br><small class="fron">🎮 ${esc(f.server.label || L('Server online'))}${f.server.ver ? ' · ' + esc(f.server.ver) : ''}</small>` : ''}</b>${f.server ? `<button class="btn frplay" data-j="${esc(f.name)}" title="${L('Mitspielen')}">▶</button>` : ''}${f.unread ? `<span class="badge">${f.unread}</span>` : ''}</div>`).join('') : `<p class="muted">${L('Noch keine Freunde. Füge oben jemanden hinzu.')}</p>`;
     $$('#frReq [data-ac]').forEach(b => b.onclick = async () => { await api('POST', '/friend/accept', { name: b.dataset.ac }); poll(); });
     $$('#frReq [data-dc]').forEach(b => b.onclick = async () => { await api('POST', '/friend/decline', { name: b.dataset.dc }); poll(); });
     $$('#frList [data-j]').forEach(b => b.onclick = e => { e.stopPropagation(); joinFriend(b.dataset.j, b); });
@@ -163,6 +163,7 @@
       return null;
     };
     box.innerHTML = fr.msgs.map(m => `<div class="mrow ${m.from === me ? 'me' : ''}">${head(m.from)}<div class="msg ${m.from === me ? 'me' : ''}"><span>${esc(cens(m.text))}</span>${fr.state && fr.state.adm ? `<button class="mdel" data-del="${m.id}" title="${L('Nachricht löschen')}">🗑</button>` : ''}${isCode(m.text) && m.from !== me ? `<button class="btn rdm" data-rc="${esc(m.text.trim())}">${L('Einlösen')}</button><em class="rdr"></em>` : (() => { const sv = !isCode(m.text) && srvOf(m.text); return sv ? `<div class="svcard"><small>🌐 ${esc(sv.code ? L('Server-Code erkannt') : L('Server erkannt') + ': ' + sv.host + (sv.port !== 25565 ? ':' + sv.port : ''))}</small><button class="btn rdm" data-sv="${esc(sv.code || (sv.host + ':' + sv.port))}">▶ ${L('Verbinden')}</button><em class="rdr"></em></div>` : ''; })()}<small>${new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div>`).join('');
+    try { window.cloudyMsgs && window.cloudyMsgs(fr.msgs, box, { me, room: 'dm:' + fr.chat, send: async t => { const r = await api('POST', '/msg', { to: fr.chat, text: t }); if (r.ok) loadMsgs(); return r; } }); } catch (e) { console.warn(e); }
     box.querySelectorAll('[data-del]').forEach(x => x.onclick = async () => { if (!confirm(L('Nachricht löschen') + '?')) return; const r = await api('POST', '/msg/del', { with: fr.chat, mid: +x.dataset.del }); if (r.ok) { fr.msgs = fr.msgs.filter(m => m.id !== +x.dataset.del); paintChat(); } });
     box.querySelectorAll('[data-sv]').forEach(b => b.onclick = async () => {
       const out = b.parentNode.querySelector('.rdr'), v = b.dataset.sv; b.disabled = true;
