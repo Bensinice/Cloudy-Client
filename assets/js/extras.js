@@ -255,7 +255,7 @@
     $('#spOptBg').onclick = () => { S.set('reactOn', !S.get('reactOn', true)); lab(); paintNow(); };
     $('#spOptMu').onclick = () => { S.set('muteOn', !S.get('muteOn', true)); lab(); };
     lab(); window.__spLab = lab;
-    document.querySelectorAll('#spNow [data-mk]').forEach(b => b.onclick = async () => { const k = b.dataset.mk; if (k === 'playpause' && np.title) { np.playing = !np.playing; paintNow(); } try {
+    document.querySelectorAll('#spPanel [data-mk]').forEach(b => b.onclick = async () => { const k = b.dataset.mk; if (k === 'playpause' && np.title) { np.playing = !np.playing; paintNow(); } try {
         const p = window.cloudy.mediaKey(k); setTimeout(pollNow, 250); setTimeout(pollNow, 700); const ok = await p;
         const note = $('#spNote');
         if (ok === false && note && k !== 'volup' && k !== 'voldown') { // Steuerung hat nicht geklappt: sagen, woran es liegt
@@ -322,11 +322,11 @@
   }
 
   function buildPerf() {
-    const page = $('#p-settings'); if (!page || $('#perfCard')) return;
-    const card = document.createElement('div'); card.id = 'perfCard'; card.className = 'glass set';
+    const page = $('#p-settings'); if (!page || $('#launcherPerfCard')) return;
+    const card = document.createElement('div'); card.id = 'launcherPerfCard'; card.className = 'glass set';
     card.innerHTML = '<h3></h3><p class="muted" style="font-size:12px" id="pfHelp"></p><select id="pfSel" class="field" style="width:auto"><option value="auto"></option><option value="on"></option><option value="off"></option></select>';
     (page.querySelector('.sgrid') || page).appendChild(card);
-    const tx = () => { card.querySelector('h3').textContent = en() ? 'Performance' : 'Leistung'; $('#pfHelp').textContent = en() ? 'Reduces blur and animations when the launcher lags. Auto switches it on by itself.' : 'Verringert Weichzeichner und Animationen, wenn der Launcher ruckelt. „Automatisch“ schaltet es selbst ein.'; const o = $('#pfSel').options; o[0].textContent = en() ? 'Automatic' : 'Automatisch'; o[1].textContent = en() ? 'Performance mode on' : 'Leistungsmodus an'; o[2].textContent = en() ? 'Full effects' : 'Alle Effekte'; };
+    const tx = () => { card.querySelector('h3').textContent = en() ? 'Launcher performance' : 'Leistung des Launchers'; $('#pfHelp').textContent = en() ? 'Reduces blur and animations when the launcher lags. Auto switches it on by itself.' : 'Verringert Weichzeichner und Animationen, wenn der Launcher ruckelt. „Automatisch“ schaltet es selbst ein.'; const o = $('#pfSel').options; o[0].textContent = en() ? 'Automatic' : 'Automatisch'; o[1].textContent = en() ? 'Performance mode on' : 'Leistungsmodus an'; o[2].textContent = en() ? 'Full effects' : 'Alle Effekte'; };
     tx(); $('#pfSel').value = S.get('perf', 'auto'); card._tx = tx;
     $('#pfSel').onchange = e => { S.set('perf', e.target.value); perfMeasure(); };
   }

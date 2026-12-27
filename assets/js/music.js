@@ -38,7 +38,7 @@
   }
   function paint() {
     const t = cur(), none = t.mix && !S.game.length;
-    $('#mPlay').textContent = S.playing ? L('Pause') : L('Abspielen'); $('#mMute').textContent = S.muted ? L('Ton an') : L('Stumm');
+    $('#mPlay').textContent = S.playing ? L('Pause') : L('Abspielen'); $('#mMute').textContent = S.muted || S.vol === 0 ? L('Ton an') : L('Stumm');
     $('#lgVol').value = Math.round(S.vol * 100); $('#lgMute').classList.toggle('off', S.muted || S.vol === 0);
     $('#mVol').value = Math.round(S.vol * 100); $('#mAuto').checked = S.auto; $('#mNow').textContent = none ? L('Die Musik ist da, sobald Minecraft einmal geladen wurde.') : L('Aktuell:') + ' ' + (S.playing && title ? title : L(t.name));
     $('#musicBtn span').textContent = S.playing && !S.muted ? L('Musik aus') : L('Musik an'); $('#musicBtn').title = none ? L('Die Musik ist da, sobald Minecraft einmal geladen wurde.') : S.playing && title ? title : L('Musik an/aus');
@@ -50,10 +50,10 @@
   const setMute = m => { S.muted = m; st.set('mMuted', m); apply(); }, setVol = e => { S.vol = e.target.value / 100; st.set('mVol', S.vol); if (S.vol > 0 && S.muted) setMute(false); apply(); paint(); };
   $('#mPlay').onclick = toggle; $('#musicBtn').onclick = () => { if (S.muted) { setMute(false); if (!S.playing) play(); else paint(); } else toggle(); if (!S.playing && cur().mix && !S.game.length && window.toast) window.toast(L('Die Musik ist da, sobald Minecraft einmal geladen wurde.')); };
   $('#mNext').onclick = () => { if (cur().mix && S.game.length && !S.playing) start(1.2); else advance(true); };
-  $('#lgMute').onclick = () => { setMute(!S.muted); if (!S.muted && !S.playing) play(); else paint(); };
+  $('#lgMute').onclick = () => { if (S.vol === 0) { S.vol = .4; st.set('mVol', S.vol); setMute(false); } else setMute(!S.muted); if (!S.muted && !S.playing) play(); else paint(); };
   $('#lgVol').oninput = setVol; $('#mVol').oninput = setVol;
   $('#lgMore').onclick = e => { e.stopPropagation(); $('#lgMenu').classList.toggle('on'); }; document.addEventListener('click', e => { if (!e.target.closest('#lgMenu')) $('#lgMenu').classList.remove('on'); });
-  $('#mMute').onclick = () => { setMute(!S.muted); paint(); };
+  $('#mMute').onclick = () => { if (S.vol === 0) { S.vol = .4; st.set('mVol', S.vol); setMute(false); } else setMute(!S.muted); paint(); };
   $('#mAuto').onchange = e => { S.auto = e.target.checked; st.set('mAuto', S.auto); };
   $('#mAdd').onclick = async () => { const r = await window.cloudy.musicAdd(); if (r && r.added) await load(); };
   // Musik pausiert, solange Minecraft läuft

@@ -52,3 +52,6 @@
 }
 @media (max-width:820px){#p-shop#p-shop .shtop{display:flex}#p-shop#p-shop .shp{position:relative}}
 @media (hover:none){#p-shop#p-shop .shtools{opacity:1;translate:0 0}}
+
+#p-shop .shc{margin-bottom:10px}#p-shop .bnd{padding-top:12px}#p-shop .shi .btn{white-space:normal;height:auto;min-height:36px;line-height:1.2;padding:6px 10px}#p-shop .deals .shi .btn{min-height:32px}
+#p-shop{overflow-x:hidden}html[data-sky] #shopNav{z-index:6}

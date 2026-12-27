@@ -49,7 +49,7 @@
     if (dlg) dlg.remove(); const h = get();
     dlg = document.createElement('div'); dlg.style.cssText = 'position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(10,25,50,.38);backdrop-filter:blur(6px)';
     const cb = (id, label, on) => `<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}</label>`;
-    dlg.innerHTML = `<div class="glass set" style="width:min(560px,94%);max-height:88vh;overflow:auto;display:grid;gap:10px"><h3>Startseite anpassen</h3>
+    dlg.innerHTML = `<div class="glass set" style="width:min(560px,94%);max-height:88vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:10px"><h3>Startseite anpassen</h3>
       <label class="muted">Banner-Titel <small>({gruss} = Guten Morgen/Tag/Abend, {name} = dein Name, {version} = Version)</small><input id="hdT" class="field" value="${esc(h.title)}" maxlength="60"></label>
       <label class="muted">Untertitel (leer = Standard)<input id="hdS" class="field" value="${esc(h.sub)}" maxlength="90"></label>
       <label class="muted">Kleines Label über dem Titel<input id="hdE" class="field" value="${esc(h.eyebrow)}" maxlength="30"></label>
@@ -59,7 +59,7 @@
       ${cb('hdCl', 'Wolke im Banner zeigen', h.cloud)}
       <div class="muted">Knöpfe im Banner</div><div class="tools" style="margin:0">${cb('hdB1', '„Version wählen“', h.b.ver)}${cb('hdB2', '„Mods entdecken“', h.b.mods)}${cb('hdB3', '„Nach Updates suchen“', h.b.upd)}</div>
       <div class="muted">Bereiche auf der Startseite</div><div class="tools" style="margin:0">${cb('hdS1', 'Schnellzugriff', h.s.qa)}${cb('hdS2', 'System', h.s.sys)}${cb('hdS3', 'Deine Server', h.s.srv)}</div>
-      <div class="muted">Schnellzugriff-Kacheln (ein Klick öffnet direkt den Bereich)</div><div id="hdTiles" style="display:grid;gap:6px"></div><div class="tools" style="margin:0"><button class="btn ghost" id="hdTileAdd">+ Kachel hinzufügen</button></div>
+      <div class="muted">Schnellzugriff-Kacheln (ein Klick öffnet direkt den Bereich)</div><div id="hdTiles" style="display:grid;grid-template-columns:minmax(0,1fr);gap:6px"></div><div class="tools" style="margin:0"><button class="btn ghost" id="hdTileAdd">+ Kachel hinzufügen</button></div>
       <div class="tools" style="margin:6px 0 0"><button class="btn" id="hdOk">Fertig</button><button class="btn ghost" id="hdReset">Zurücksetzen</button></div></div>`;
     document.body.appendChild(dlg); $('#hdZ').value = h.size;
     const save = p => { const c = get(); st.set('home', { ...c, ...p, b: { ...c.b, ...(p.b || {}) }, s: { ...c.s, ...(p.s || {}) } }); window.paintHome(); };
@@ -77,7 +77,7 @@
     const onEsc = e => { if (e.key === 'Escape') close(); }, close = () => { document.removeEventListener('keydown', onEsc); dlg.remove(); dlg = null; if (window.setLang) window.setLang(document.documentElement.lang || 'de'); };
     const paintTiles = () => {
       const tl = (get().tiles || DEF_TILES).map(x => ({ ...x })), opts = [...Object.entries(TG).map(([k, v]) => [k, v[0]]), ...secs().map(([i, n]) => ['settings#' + i, 'Einstellungen › ' + n])];
-      $('#hdTiles').innerHTML = tl.map((t, i) => `<div class="tools" style="margin:0;flex-wrap:nowrap"><input class="field" data-e="${i}" value="${esc(t.e || tinfo(t).e)}" maxlength="3" style="width:52px;text-align:center" title="Symbol"><select class="field" data-t="${i}" style="min-width:0;flex:1">${opts.map(([k, n]) => `<option value="${esc(k)}" ${k === (t.t || 'settings') ? 'selected' : ''}>${esc(L(n))}</option>`).join('')}</select><input class="field" data-n="${i}" value="${esc(t.n || '')}" placeholder="${esc(L(tinfo({ t: t.t }).n))}" maxlength="20" style="min-width:0;flex:1"><button class="chip" data-u="${i}">↑</button><button class="chip" data-d="${i}">↓</button><button class="chip" data-x="${i}">✕</button></div>`).join('');
+      $('#hdTiles').innerHTML = tl.map((t, i) => `<div class="tools" style="margin:0;flex-wrap:nowrap"><input class="field" data-e="${i}" value="${esc(t.e || tinfo(t).e)}" maxlength="3" style="width:52px;text-align:center" title="Symbol"><select class="field" data-t="${i}" style="min-width:0;width:0;flex:1 1 0">${opts.map(([k, n]) => `<option value="${esc(k)}" ${k === (t.t || 'settings') ? 'selected' : ''}>${esc(L(n))}</option>`).join('')}</select><input class="field" data-n="${i}" value="${esc(t.n || '')}" placeholder="${esc(L(tinfo({ t: t.t }).n))}" maxlength="20" style="min-width:0;flex:1"><button class="chip" data-u="${i}">↑</button><button class="chip" data-d="${i}">↓</button><button class="chip" data-x="${i}">✕</button></div>`).join('');
       const upd = fn => { const a = get().tiles ? get().tiles.map(x => ({ ...x })) : DEF_TILES.map(x => ({ ...x })); fn(a); save({ tiles: a }); paintTiles(); };
       $$('#hdTiles [data-t]').forEach(s => s.onchange = () => upd(a => { a[+s.dataset.t].t = s.value; delete a[+s.dataset.t].d; delete a[+s.dataset.t].e; }));
       $$('#hdTiles [data-e]').forEach(s => s.onchange = () => upd(a => { a[+s.dataset.e].e = s.value; }));

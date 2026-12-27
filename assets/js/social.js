@@ -16,9 +16,9 @@
   }
   const cens = t => { try { return window.cloudy.censorText(t); } catch { return t; } };
   const log = l => { const p = $('#hLog'); p.textContent += l + '\n'; if (p.textContent.length > 20000) p.textContent = p.textContent.slice(-15000); p.scrollTop = p.scrollHeight; };
-  async function refreshHost() { host = { ...(await window.cloudy.serverStatus()) }; paintHost(); }
+  async function refreshHost() { host = { status: host.status, ...(await window.cloudy.serverStatus()) }; paintHost(); }
   window.cloudy.on('serverLog', log);
-  window.cloudy.on('serverState', s => { host = { ...host, ...s, busy: false }; if (s.status) host.status = s.status; paintHost(); });
+  window.cloudy.on('serverState', s => { host = { ...host, ...s, busy: host.busy && !s.running }; if (s.status) host.status = s.status; paintHost(); });
   $('#hStart').onclick = async () => {
     host.busy = true; host.status = L('Starte …'); paintHost(); $('#hLog').textContent = '';
     const r = await window.cloudy.serverStart({ version: $('#hv').value, ram: $('#hr').value, port: $('#hp').value, online: $('#hOnline').checked, eula: $('#hEula').checked, motd: $('#hMotd').value, type: $('#hType').value });
@@ -27,7 +27,7 @@
   { const cb = $('#hCodeCopy'); if (cb) cb.onclick = () => { try { navigator.clipboard.writeText($('#hCode').textContent); cb.textContent = L('Kopiert ✓'); setTimeout(() => cb.textContent = L('Code kopieren'), 1500); } catch {} }; }
   $('#hStop').onclick = () => { window.cloudy.serverStop(); log(L('Server wird gestoppt …')); };
   $('#hFolder').onclick = () => window.cloudy.serverFolder($('#hv').value, $('#hType').value);
-  $('#hJoin').onclick = () => { version = $('#hv').value; st.set('version', version); paintVersion(); play({ name: 'Mein Server', host: 'localhost', port: host.port || 25565 }); };
+  $('#hJoin').onclick = () => { version = host.version || $('#hv').value; st.set('version', version); paintVersion(); play({ name: 'Mein Server', host: 'localhost', port: host.port || 25565 }); };
   $('#hSend').onclick = () => { const v = $('#hCmd').value.trim(); if (v) { window.cloudy.serverCmd(v); log('> ' + v); $('#hCmd').value = ''; } };
   $('#hCmd').onkeydown = e => { if (e.key === 'Enter') $('#hSend').click(); };
   $('#frCodeCopy').onclick = () => { try { navigator.clipboard.writeText(fr.code); $('#frMsg').textContent = L('Code kopiert ✓'); } catch {} };
@@ -60,7 +60,8 @@
     if (!r.ok) { $('#frMsg').textContent = L(r.error); return; } $('#frPass').value = ''; fr.tab = 'chat'; frCheck();
   };
   $('#frLogin').onclick = connect('login'); $('#frReg').onclick = connect('register');
-  $('#frOut').onclick = async () => { await window.cloudy.frDisconnect(); fr.chat = null; clearTimeout(fr.timer); frCheck(); };
+  $('#frOut').onclick = async () => { await window.cloudy.frDisconnect(); fr.chat = null; clearTimeout(fr.timer); $('#frBadge').style.display = 'none'; frCheck(); };
+  window.cloudy.on('notifyClick', o => { if (!o || !o.id && o.kind !== 'party') return; if (o.kind === 'dm') { go('friends'); if (window.grpClose) grpClose(); window.__frSetChat(o.id); } if (o.kind === 'party') go('friends'); });
   async function api(method, path, body) { const r = await window.cloudy.frApi({ method, path, body }); if (r.auth) { frCheck(); } return r; }
   // Kleine Nachrichten-Bubble unten rechts, wenn ein Freund schreibt (nicht, solange du genau mit ihm im Chat bist)
   let seenUn = null, bubT = null, callSeen = {};
@@ -71,7 +72,7 @@
     const onChat = $('#p-friends').classList.contains('on');
     for (const f of d.friends || []) {
       if ((f.unread || 0) <= (prev[f.name] || 0) || (onChat && fr.chat === f.name)) continue;
-      let txt = ''; try { const r = await api('GET', `/msgs?with=${encodeURIComponent(f.name)}&after=0`); const l = r.ok && r.data.msgs && r.data.msgs[r.data.msgs.length - 1]; if (l && l.from !== d.me) txt = String(l.text || '').slice(0, 80); } catch {}
+      let txt = ''; try { const r = await api('GET', `/msgs?with=${encodeURIComponent(f.name)}&after=0&peek=1`); const l = r.ok && r.data.msgs && r.data.msgs[r.data.msgs.length - 1]; if (l && l.from !== d.me) txt = String(l.text || '').slice(0, 80); } catch {}
       showBubble(f.name, txt); break;
     }
   }
@@ -81,7 +82,7 @@
     const f = ((fr.state && fr.state.friends) || []).find(x => x.name === name), av = o.av !== undefined ? o.av : (f && f.av);
     const hide = () => { b.classList.add('hide'); b.classList.remove('show'); setTimeout(() => { if (!b.classList.contains('show')) b.classList.remove('hide'); }, 400); };
     txt = window.cloudyMsgText ? window.cloudyMsgText(txt) : txt; b.innerHTML = `<div class="bav">${av ? `<img src="${av}" alt="">` : esc((name[0] || '?').toUpperCase())}</div><div style="min-width:0"><b>${esc(name)}</b><span class="t">${esc(cens(txt) || L('hat dir geschrieben'))}</span><small>${esc(o.hint || L('Tippen zum Antworten'))}</small></div>`;
-    b.onclick = () => { hide(); try { if (o.onClick) o.onClick(); else { go('friends'); fr.chat = name; fr.last = 0; fr.msgs = []; paintChat(); loadMsgs(); paintFriends(); } } catch {} };
+    b.onclick = () => { hide(); try { if (o.onClick) o.onClick(); else { go('friends'); if (window.grpClose) grpClose(); fr.chat = name; fr.last = 0; fr.msgs = []; paintChat(); loadMsgs(); paintFriends(); } } catch {} };
     b.classList.remove('hide', 'show'); void b.offsetWidth; b.classList.add('show');
     clearTimeout(bubT); bubT = setTimeout(hide, o.ms || 7000);
   }
@@ -140,7 +141,7 @@
   async function loadMsgs() {
     if (!fr.chat) return; const who = fr.chat, r = await api('GET', `/msgs?with=${encodeURIComponent(who)}&after=${fr.last}`);
     if (!r.ok || who !== fr.chat) return;
-    if (r.data.msgs.length) { fr.msgs.push(...r.data.msgs); fr.last = fr.msgs[fr.msgs.length - 1].id; paintChat(true); }
+    const have = new Set(fr.msgs.map(m => m.id)); r.data.msgs = r.data.msgs.filter(m => !have.has(m.id)); if (r.data.msgs.length) { fr.msgs.push(...r.data.msgs); fr.last = fr.msgs[fr.msgs.length - 1].id; paintChat(true); }
   }
   window.__frSetChat = n => { fr.chat = n; fr.last = 0; fr.msgs = []; paintChat(); if (n) loadMsgs(); paintFriends(); };
   function paintChat(scroll) {
@@ -163,7 +164,7 @@
       return null;
     };
     box.innerHTML = fr.msgs.map(m => `<div class="mrow ${m.from === me ? 'me' : ''}">${head(m.from)}<div class="msg ${m.from === me ? 'me' : ''}"><span>${esc(cens(m.text))}</span>${fr.state && fr.state.adm ? `<button class="mdel" data-del="${m.id}" title="${L('Nachricht löschen')}">🗑</button>` : ''}${isCode(m.text) && m.from !== me ? `<button class="btn rdm" data-rc="${esc(m.text.trim())}">${L('Einlösen')}</button><em class="rdr"></em>` : (() => { const sv = !isCode(m.text) && srvOf(m.text); return sv ? `<div class="svcard"><small>🌐 ${esc(sv.code ? L('Server-Code erkannt') : L('Server erkannt') + ': ' + sv.host + (sv.port !== 25565 ? ':' + sv.port : ''))}</small><button class="btn rdm" data-sv="${esc(sv.code || (sv.host + ':' + sv.port))}">▶ ${L('Verbinden')}</button><em class="rdr"></em></div>` : ''; })()}<small>${new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div>`).join('');
-    try { window.cloudyMsgs && window.cloudyMsgs(fr.msgs, box, { me, room: 'dm:' + fr.chat, send: async t => { const r = await api('POST', '/msg', { to: fr.chat, text: t }); if (r.ok) loadMsgs(); return r; } }); } catch (e) { console.warn(e); }
+    if (fr.chat) try { window.cloudyMsgs && window.cloudyMsgs(fr.msgs, box, { me, room: 'dm:' + fr.chat, send: async t => { const r = await api('POST', '/msg', { to: fr.chat, text: t }); if (r.ok) loadMsgs(); return r; } }); } catch (e) { console.warn(e); }
     box.querySelectorAll('[data-del]').forEach(x => x.onclick = async () => { if (!confirm(L('Nachricht löschen') + '?')) return; const r = await api('POST', '/msg/del', { with: fr.chat, mid: +x.dataset.del }); if (r.ok) { fr.msgs = fr.msgs.filter(m => m.id !== +x.dataset.del); paintChat(); } });
     box.querySelectorAll('[data-sv]').forEach(b => b.onclick = async () => {
       const out = b.parentNode.querySelector('.rdr'), v = b.dataset.sv; b.disabled = true;
@@ -185,7 +186,7 @@
   }
   async function send() {
     const v = $('#frText').value.trim(); if (!v || !fr.chat) return; $('#frText').value = '';
-    const r = await api('POST', '/msg', { to: fr.chat, text: v }); if (!r.ok) $('#frOff').textContent = L(r.error || ''); else loadMsgs();
+    const r = await api('POST', '/msg', { to: fr.chat, text: v }); if (!r.ok) { $('#frOff').textContent = L(r.error || 'Das hat nicht geklappt.'); if (!$('#frText').value) $('#frText').value = v; } else loadMsgs();
   }
   $('#frSend').onclick = send; $('#frText').onkeydown = e => { if (e.key === 'Enter') send(); };
   $('#frAdd').onclick = async () => { const n = $('#frAddName').value.trim(); if (!n) return; const r = await api('POST', '/friend/add', { name: n }); $('#frAddMsg').textContent = r.ok ? L('Anfrage gesendet ✓') : L(r.error || ''); if (r.ok) { $('#frAddName').value = ''; poll(); } };

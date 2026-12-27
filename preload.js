@@ -96,8 +96,8 @@ contextBridge.exposeInMainWorld('cloudy', {
   clientUnlock: c => inv('clientUnlock', c),
   capeGet: () => inv('capeGet'),
   capePick: () => inv('capePick'),
-  capeSave: d => inv('capeSave', d),
-  capeClear: () => inv('capeClear'),
+  capeSave: (d, by) => inv('capeSave', d, by),
+  capeClear: by => inv('capeClear', by),
   on: (ch, fn) => ipcRenderer.on(ch, (_e, d) => fn(d))
 });
 // Betriebssystem als Klasse am <html> (z. B. os-darwin): der Mac bekommt sparsamere Effekte (siehe overhaul.css)

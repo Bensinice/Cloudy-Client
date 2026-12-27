@@ -91,7 +91,7 @@ public final class Lyrics {
 			var img = net.minecraft.client.texture.NativeImage.read(in);
 			var id = net.minecraft.util.Identifier.of("cloudy-client", "cover" + (coverN++));
 			MinecraftClient.getInstance().getTextureManager().registerTexture(id, new net.minecraft.client.texture.NativeImageBackedTexture(img));
-			coverId = id;
+			var old = coverId; coverId = id; if (old != null) MinecraftClient.getInstance().getTextureManager().destroyTexture(old); // altes Bild freigeben, sonst sammelt sich pro Lied Grafikspeicher an
 		} catch (Throwable e) { coverId = null; }
 	}
 

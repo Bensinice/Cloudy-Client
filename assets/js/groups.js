@@ -13,7 +13,7 @@
   const cropSquare = (file, size) => new Promise(res => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), r = Math.min(im.width, im.height); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.drawImage(im, (im.width - r) / 2, (im.height - r) / 2, r, r, 0, 0, size, size); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .82)); }; im.onerror = () => { URL.revokeObjectURL(u); res(''); }; im.src = u; });
   const pickImage = size => new Promise(res => { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.onchange = async () => { const file = f.files && f.files[0]; res(file ? await cropSquare(file, size) : ''); }; f.click(); });
   const avHtml = g => `<span class="grpav">${g.av ? `<img src="${g.av}" alt="">` : esc((g.name[0] || '?').toUpperCase())}</span>`;
-  const colTag = (t, c) => t ? `<span class="ctag clan"${c ? ` style="background:${c}40;border-color:${c};color:#fff"` : ''}>${esc(t)}</span>` : '';
+  const colTag = (t, c) => t ? `<span class="ctag clan"${c ? ` style="background:${c}40;border-color:${c}"` : ''}>${esc(t)}</span>` : '';
   let D = { friends: [], groups: [], me: '' }, cur = null, lastId = 0, msgs = [], tools = false, timer = null, call = null, early = new Map(), note = '';
   const dock = document.createElement('div'); dock.id = 'callDock'; document.body.appendChild(dock);
   function paintDock() {
@@ -52,9 +52,10 @@
     }
     first = false;
   }
-  if (window.cloudy.on) window.cloudy.on('notifyClick', o => { if (o && o.kind === 'group' && o.id) { const b = document.querySelector('[data-tab="friends"]'); if (b) b.click(); open(o.id); } });
+  if (window.cloudy.on) window.cloudy.on('notifyClick', o => { if (o && o.kind === 'group' && o.id) { go('friends'); open(o.id); } });
   window.grpUpdate = d => { D = { friends: d.friends || [], groups: d.groups || [], me: d.me || '', adm: !!d.adm }; news(D.groups); if (cur && !grp()) { cur = null; window.__frSetChat && window.__frSetChat(null); } paintList(); if (cur && !tools) paintHead(); };
-  list.addEventListener('click', () => { if (cur) { cur = null; clearInterval(timer); paintList(); } }, true);
+  const shut = () => { if (cur) { cur = null; clearInterval(timer); paintList(); } }; window.grpClose = shut; // erst die Gruppe schließen, sonst ginge eine private Antwort an alle
+  list.addEventListener('click', e => { if (e.target.closest('[data-f]') && !e.target.closest('button')) shut(); }, true);
 
   // ---------- Neue Gruppe ----------
   $('#grpNew').onclick = () => { const f = $('#grpForm'); f.style.display = f.style.display === 'none' ? '' : 'none'; $('#gfFr').innerHTML = D.friends.length ? D.friends.map(x => `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-gf="${esc(x.name)}"> ${esc(x.name)}</label>`).join('') : L('Du brauchst erst Freunde.'); };
@@ -71,7 +72,7 @@
   // ---------- Chat ----------
   function open(id) {
     cur = id; lastId = 0; msgs = []; tools = false; note = ''; if (window.__frSetChat) window.__frSetChat(null);
-    $('#frChatBox').style.display = ''; $('#frMsgs').innerHTML = ''; paintHead(); paintList(); load(); clearInterval(timer); timer = setInterval(load, 3000);
+    $('#frChatBox').style.display = ''; $('#frMsgs').innerHTML = ''; paintHead(); paintList(); paintMsgs(); load(); clearInterval(timer); timer = setInterval(load, 3000);
   }
   function paintHead() {
     const g = grp(); if (!g) return;
@@ -112,7 +113,7 @@
   }
   async function load() {
     const id = cur; if (!id) return; const r = await api('/group/msgs', { id, after: lastId }); if (!r.ok || id !== cur) return;
-    if (r.data.msgs.length) { msgs.push(...r.data.msgs); lastId = msgs[msgs.length - 1].id; paintMsgs(); }
+    const have = new Set(msgs.map(m => m.id)), neu = r.data.msgs.filter(m => !have.has(m.id)); if (neu.length) { msgs.push(...neu); lastId = msgs[msgs.length - 1].id; paintMsgs(); }
   }
   function paintMsgs() {
     const b = $('#frMsgs'), me = D.me;
@@ -121,14 +122,14 @@
     b.querySelectorAll('[data-del]').forEach(x => x.onclick = async () => { if (!confirm(L('Nachricht löschen') + '?')) return; const r = await api('/group/delmsg', { id: cur, mid: +x.dataset.del }); if (r.ok) { msgs = msgs.filter(m => m.id !== +x.dataset.del); paintMsgs(); } });
     b.scrollTop = b.scrollHeight;
   }
-  async function send() { const v = $('#frText').value.trim(); if (!v || !cur) return; $('#frText').value = ''; const r = await api('/group/msg', { id: cur, text: v }); if (r.ok) load(); }
+  async function send() { const v = $('#frText').value.trim(); if (!v || !cur) return; $('#frText').value = ''; const id = cur, r = await api('/group/msg', { id, text: v }).catch(() => ({ ok: false })); if (r.ok) load(); else { if (cur === id && !$('#frText').value) $('#frText').value = v; note = L(r.error || 'Das hat nicht geklappt.'); paintHead(); } }
   $('#frSend').addEventListener('click', e => { if (cur) { e.stopImmediatePropagation(); send(); } }, true);
   $('#frText').addEventListener('keydown', e => { if (cur && e.key === 'Enter') { e.stopImmediatePropagation(); e.preventDefault(); send(); } }, true);
 
   // ---------- eigenes Chat-Profilbild ----------
   const out = $('#frOut');
   if (out) {
-    const wrap = document.createElement('span'); wrap.innerHTML = `<button class="btn ghost" id="pfpSet">🖼 ${L('Chat-Profilbild')}</button><button class="btn ghost" id="pfpReset" title="${L('Zurücksetzen')}">✕</button>`;
+    const wrap = document.createElement('span'); wrap.innerHTML = `<button class="btn ghost" id="pfpSet"><span>${L('Chat-Profilbild')}</span></button><button class="btn ghost" id="pfpReset" title="${L('Zurücksetzen')}">✕</button>`;
     out.after(wrap);
     $('#pfpSet').onclick = async () => { const img = await pickImage(64); if (img && st) { st.set('chatPfp', img); window.pushHead && window.pushHead(); } };
     $('#pfpReset').onclick = () => { if (st) { st.set('chatPfp', ''); window.pushHead && window.pushHead(); } };
@@ -137,7 +138,8 @@
   // ---------- Sprachanruf (WebRTC) ----------
   const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
   const sig = (to, data) => api('/call/signal', { id: call && call.gid, to, data });
-  async function startCall(gid, label) {
+  let starting = false; const startCall = async (gid, label) => { if (starting) return; starting = true; try { await startCall0(gid, label); } finally { starting = false; } };
+  async function startCall0(gid, label) {
     if (call) { if (call.gid === gid) return; note = L('Du bist schon in einem Anruf.'); paintDock(); return; } note = '';
     let stream;
     try {

@@ -91,7 +91,7 @@ public final class Lyrics {
 			var img = com.mojang.blaze3d.platform.NativeImage.read(in);
 			var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("cloudy-client", "cover" + (coverN++));
 			DynamicTexture.register(id, new app.cloudy.client.compat.DynamicTexture(img));
-			coverId = id;
+			var old = coverId; coverId = id; if (old != null) Minecraft.getInstance().getTextureManager().release(old); // altes Bild freigeben, sonst sammelt sich pro Lied Grafikspeicher an
 		} catch (Throwable e) { coverId = null; }
 	}
 

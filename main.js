@@ -72,12 +72,23 @@ async function dohFetch(u, o) {
     rq.on('error', rej); rq.on('timeout', () => rq.destroy(new Error('timeout'))); if (body) rq.write(body); rq.end();
   });
 }
-const getJSON = async u => { const r = await mfetch(u, HDR); if (!r.ok) throw new Error(r.status + ' ' + u); return r.json(); };
+// Antwort lesen: kommt 30 s lang nichts mehr an, wird abgebrochen (früher hing der Start dann bis zum Neustart von Cloudy). „Abbrechen“ beendet auch laufende Downloads des Starts
+async function bodyBuf(r) {
+  if (!r.body || !r.body.getReader) return Buffer.from(await r.arrayBuffer());
+  const rd = r.body.getReader(), out = [], mine = launching;
+  for (;;) {
+    let t, c; const x = await Promise.race([rd.read(), new Promise((_, no) => { const t0 = Date.now(); t = setInterval(() => { if (Date.now() - t0 > 30000) no(new Error('Die Verbindung ist stehen geblieben.')); else if (mine && launchCancelled) no(new Error('Abgebrochen.')); }, 250); c = no; })]).catch(e => { rd.cancel().catch(() => {}); throw e; }).finally(() => clearInterval(t)); void c;
+    if (x.done) return Buffer.concat(out); out.push(Buffer.from(x.value));
+  }
+}
+// Erst daneben schreiben, dann umbenennen: ein Absturz mittendrin lässt nie eine halbe Datei zurück
+function safeWrite(f, data) { const tmp = f + '.neu'; fs.writeFileSync(tmp, data); try { fs.renameSync(tmp, f); } catch { fs.writeFileSync(f, data); fs.rmSync(tmp, { force: true }); } }
+const getJSON = async u => { const r = await mfetch(u, HDR); if (!r.ok) throw new Error(r.status + ' ' + u); return JSON.parse((await bodyBuf(r)).toString('utf8')); };
 async function download(url, dest) {
   const r = await mfetch(url, HDR);
   if (!r.ok) throw new Error('Download fehlgeschlagen: ' + url);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
+  safeWrite(dest, await bodyBuf(r));
 }
 
 const IS_MAC = process.platform === 'darwin', IS_WIN = process.platform === 'win32';
@@ -139,7 +150,11 @@ ipcMain.handle('forceUpdate', () => forceUpdate());
 
 // Konfiguration für den Minecraft-Client (Theme, Widgets) – wird beim Start als -Dcloudy.cfg übergeben
 const cfgFile = path.join(app.getPath('userData'), 'cloudy-client.json');
-function cfgPatch(p) { let c = {}; try { c = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); } catch {} Object.assign(c, p); try { fs.writeFileSync(cfgFile, JSON.stringify(c)); } catch {} return c; }
+let cfgMem = null, cfgTxt = ''; // im Speicher halten und nur bei echten Änderungen schreiben. Ist die Datei kaputt, gilt die letzte gute Kopie
+function cfgPatch(p) {
+  if (!cfgMem) { for (const f of [cfgFile, cfgFile + '.bak']) { try { const t = fs.readFileSync(f, 'utf8'), j = JSON.parse(t); if (j && typeof j === 'object') { cfgMem = j; if (f === cfgFile) { cfgTxt = t; fs.writeFileSync(cfgFile + '.bak', t); } break; } } catch {} } cfgMem ||= {}; }
+  Object.assign(cfgMem, p); const t = JSON.stringify(cfgMem); if (t !== cfgTxt) { try { safeWrite(cfgFile, t); cfgTxt = t; } catch {} } return JSON.parse(t);
+}
 let themeRelaunch = false;
 ipcMain.handle('themeColor', (_e, { bg, fg, sky, accent, dark, id }) => {
   if (win && !win.isDestroyed()) { try { win.setBackgroundColor(id === 'glass' && !IS_MAC ? '#00000000' : bg); } catch {} }
@@ -340,6 +355,14 @@ const PERF = ['fabric-api', 'sodium', 'lithium', 'ferrite-core', 'entityculling'
 const PERF_VK = ['fabric-api', 'lithium', 'ferrite-core', 'entityculling', 'modernfix', 'vulkanmod']; // Vulkan-Modus: VulkanMod ersetzt Sodium & ImmediatelyFast
 const GC_FLAGS = ['-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=40', '-XX:+UnlockExperimentalVMOptions', '-XX:G1NewSizePercent=30', '-XX:G1MaxNewSizePercent=40']; // weniger Ruckler durch Speicherbereinigung
 
+// Mods, die man selbst ausgeschaltet oder auf eine alte Version zurückgesetzt hat, fasst der Start nicht mehr an
+const offFile = path.join(app.getPath('userData'), 'mods-aus.json'), plain = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const offMods = () => { try { return JSON.parse(fs.readFileSync(offFile, 'utf8')) || {}; } catch { return {}; } };
+const modIdOf = (v, f) => { try { return plain((readJarInfo(path.join(modsDir(v), f)) || {}).id); } catch { return ''; } };
+function offMod(v, f, off) { const id = modIdOf(v, f); if (!id) return; const o = offMods(), l = new Set(o[v] || []); if (off) l.add(id); else l.delete(id); o[v] = [...l]; try { safeWrite(offFile, JSON.stringify(o)); } catch {} }
+const handsOff = v => { const s = new Set(offMods()[v] || []); try { for (const f of X9.held()) if (fs.existsSync(path.join(modsDir(v), path.basename(f)))) s.add(modIdOf(v, path.basename(f))); } catch {} return s; };
+const modOff = (dir, f) => { const to = path.join(dir, f + '.disabled'); fs.renameSync(path.join(dir, f), to); try { const n = new Date(); fs.utimesSync(to, n, n); } catch {} }; // Datum von heute: das Aufräumen zählt ab dem Ausschalten
+
 async function installMod(project, mc, seen = new Set()) {
   if (seen.has(project)) return true;
   const top = seen.size === 0, fkey = 'md:' + mc + ':' + project;
@@ -378,7 +401,7 @@ ipcMain.handle('modsInstall', async (_e, id, version) => { try { await ensureFab
 ipcMain.handle('modsDisableMatch', (_e, v, word) => { // schaltet Mods ab, deren Dateiname das Wort enthält
   let n = 0; const d = modsDir(v), w = String(word || '').toLowerCase();
   if (!w) return 0;
-  try { for (const f of fs.readdirSync(d)) if (f.endsWith('.jar') && f.toLowerCase().includes(w)) { fs.renameSync(path.join(d, f), path.join(d, f + '.disabled')); n++; } } catch {}
+  try { for (const f of fs.readdirSync(d)) if (f.endsWith('.jar') && f.toLowerCase().includes(w)) { offMod(v, f, true); modOff(d, f); n++; } } catch {}
   return n;
 });
 // ---- Eigener Hintergrund ----
@@ -399,10 +422,18 @@ ipcMain.handle('bgPick', async () => {
 });
 // ---- Screenshot-Manager ----
 const shotDir = v => path.join(gameDir(v), 'screenshots');
-ipcMain.handle('shotList', (_e, v) => {
+const thumbDir = path.join(app.getPath('userData'), 'vorschau');
+ipcMain.handle('shotList', async (_e, v) => {
   let files = [];
   try { files = fs.readdirSync(shotDir(v)).filter(n => /\.(png|jpe?g)$/i.test(n)).map(n => ({ file: n, mtime: fs.statSync(path.join(shotDir(v), n)).mtimeMs })).sort((a, b) => b.mtime - a.mtime).slice(0, 60); } catch {}
-  return files.map(x => { let thumb = null; try { thumb = nativeImage.createFromPath(path.join(shotDir(v), x.file)).resize({ width: 360 }).toDataURL(); } catch {} return { ...x, thumb }; });
+  const out = []; try { fs.mkdirSync(thumbDir, { recursive: true }); } catch {} // kleine Vorschaubilder aufheben und einzeln machen, damit Cloudy dabei nicht stehen bleibt
+  for (const x of files) {
+    const c = path.join(thumbDir, crypto.createHash('sha1').update(v + '|' + x.file + '|' + x.mtime).digest('hex').slice(0, 20) + '.jpg'); let b = null;
+    try { b = await fs.promises.readFile(c); } catch { try { b = nativeImage.createFromPath(path.join(shotDir(v), x.file)).resize({ width: 360 }).toJPEG(84); await fs.promises.writeFile(c, b); } catch {} await new Promise(r => setImmediate(r)); }
+    out.push({ ...x, thumb: b && b.length ? 'data:image/jpeg;base64,' + b.toString('base64') : null });
+  }
+  try { const l = fs.readdirSync(thumbDir); if (l.length > 1500) for (const f of l.slice(0, 700)) fs.rmSync(path.join(thumbDir, f), { force: true }); } catch {}
+  return out;
 });
 ipcMain.handle('shotData', (_e, v, f) => { try { const i = nativeImage.createFromPath(path.join(shotDir(v), path.basename(String(f)))), z = i.getSize(); return i.isEmpty() ? '' : 'data:image/jpeg;base64,' + (z.width > 1600 ? i.resize({ width: 1600 }) : i).toJPEG(88).toString('base64'); } catch { return ''; } });
 ipcMain.handle('shotOpen', (_e, v, f) => shell.openPath(path.join(shotDir(v), path.basename(f))));
@@ -424,23 +455,18 @@ ipcMain.handle('cfgImport', async () => {
 
 // ---- Leistungsanzeige (CPU, RAM, GPU, Minecraft) ----
 let cpuPrev = os.cpus(), gpuCache = { t: 0, v: null }, mcProc = null;
+// Beide Abfragen laufen nebenher und liefern den letzten bekannten Wert. Früher hielten sie Cloudy alle paar Sekunden kurz an
+const execQ = (c, a, f) => require('child_process').execFile(c, a, { encoding: 'utf8', timeout: 4000, windowsHide: true }, (e, out) => f(e, out || ''));
+let gpuBusy = false, gpuNone = 0, memBusy = false, memCache = { t: 0, v: null, pid: 0 };
 function gpuStats() {
-  if (IS_MAC) return null; // Macs haben kein nvidia-smi – nicht alle paar Sekunden vergeblich (und blockierend) starten
-  if (Date.now() - gpuCache.t < 3000) return gpuCache.v;
-  let v = null;
-  try {
-    const r = spawnSync('nvidia-smi', ['--query-gpu=name,utilization.gpu,memory.used,memory.total', '--format=csv,noheader,nounits'], { encoding: 'utf8', timeout: 1500, windowsHide: true });
-    if (r.status === 0) { const [name, util, mu, mt] = r.stdout.trim().split('\n')[0].split(',').map(s => s.trim()); v = { name, util: +util, memUsed: +mu, memTotal: +mt }; }
-  } catch {}
-  gpuCache = { t: Date.now(), v }; return v;
+  if (IS_MAC || gpuNone > 1) return null; // Macs und PCs ohne NVIDIA-Karte: nicht immer wieder vergeblich fragen
+  if (!gpuBusy && Date.now() - gpuCache.t > 5000) { gpuBusy = true; execQ('nvidia-smi', ['--query-gpu=name,utilization.gpu,memory.used,memory.total', '--format=csv,noheader,nounits'], (e, o) => { gpuBusy = false; let v = null; if (!e && o.trim()) { const [name, util, mu, mt] = o.trim().split('\n')[0].split(',').map(s => s.trim()); v = { name, util: +util, memUsed: +mu, memTotal: +mt }; gpuNone = 0; } else gpuNone++; gpuCache = { t: Date.now(), v }; }); }
+  return gpuCache.v;
 }
 function mcMemory() {
-  if (!mcProc || !mcProc.pid) return null;
-  try {
-    if (IS_WIN) { const o = spawnSync('tasklist', ['/FI', `PID eq ${mcProc.pid}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8', timeout: 1500, windowsHide: true }).stdout; const m = /"([\d.,\s]+)\s*K"\s*$/m.exec(o.trim()); return m ? parseInt(m[1].replace(/\D/g, ''), 10) * 1024 : null; }
-    const o = spawnSync('ps', ['-o', 'rss=', '-p', String(mcProc.pid)], { encoding: 'utf8', timeout: 1500 }).stdout.trim();
-    return o ? parseInt(o, 10) * 1024 : null;
-  } catch { return null; }
+  const pid = mcProc && mcProc.pid; if (!pid) return null; if (memCache.pid !== pid) memCache = { t: 0, v: null, pid };
+  if (!memBusy && Date.now() - memCache.t > 5000) { memBusy = true; execQ(IS_WIN ? 'tasklist' : 'ps', IS_WIN ? ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'] : ['-o', 'rss=', '-p', String(pid)], (e, o) => { memBusy = false; let v = null; if (!e) { const m = IS_WIN ? /"([\d.,\s]+)\s*K"\s*$/m.exec(o.trim()) : /(\d+)/.exec(o); if (m) v = parseInt(m[1].replace(/\D/g, ''), 10) * 1024; } memCache = { t: Date.now(), v, pid }; }); }
+  return memCache.v;
 }
 ipcMain.handle('sysStats', () => {
   const cur = os.cpus(); let idle = 0, total = 0;
@@ -477,7 +503,7 @@ function listMods(v) {
   const out = files.map(f => {
     const k = modKey(v, f);
     if (!c[k]) { c[k] = { local: readJarInfo(path.join(modsDir(v), f)) }; dirty = true; }
-    if (!c[k].compat || c[k].compat.mc !== v) { const r = checkJar(path.join(modsDir(v), f), v); c[k].compat = { mc: v, level: r.level || '', reason: r.reason || '' }; dirty = true; }
+    if (!c[k].compat || c[k].compat.mc !== v) { const r = checkJar(path.join(modsDir(v), f), bv(v)); c[k].compat = { mc: v, level: r.level || '', reason: r.reason || '' }; dirty = true; }
     const { local = {}, mr } = c[k];
     return {
       file: f, enabled: f.endsWith('.jar'), warn: c[k].compat.level ? { level: c[k].compat.level, reason: c[k].compat.reason } : null,
@@ -539,7 +565,7 @@ ipcMain.handle('modInfo', async (_e, id) => {
 });
 ipcMain.handle('modsToggle', (_e, v, f) => {
   const d = modsDir(v), b = path.basename(f), to = b.endsWith('.disabled') ? b.slice(0, -9) : b + '.disabled';
-  fs.renameSync(path.join(d, b), path.join(d, to));
+  offMod(v, b, to !== b.slice(0, -9)); if (to.endsWith('.disabled')) modOff(d, b); else fs.renameSync(path.join(d, b), path.join(d, to));
 });
 ipcMain.handle('openInstance', (_e, v) => { fs.mkdirSync(gameDir(v), { recursive: true }); return shell.openPath(gameDir(v)); });
 const pinFile = path.join(app.getPath('userData'), 'lib-pins.json');
@@ -548,30 +574,30 @@ ipcMain.handle('libPin', (_e, id) => { id = String(id || '').trim(); if (!id || 
 ipcMain.handle('libList', () => {
   const vd = path.join(root, 'versions');
   const dirs = fs.existsSync(vd) ? fs.readdirSync(vd) : [];
-  const pend = pins().filter(id => !dirs.includes(id) || !fs.existsSync(path.join(vd, id, id + '.jar'))).map(id => ({ id, mods: 0, played: Date.now(), fabric: false, pending: true }));
+  const pend = pins().filter(id => !id.includes('~') && !dirs.includes(id) || !fs.existsSync(path.join(vd, id, id + '.jar'))).map(id => ({ id, mods: 0, played: Date.now(), fabric: false, pending: true }));
   return dirs.filter(d => fs.existsSync(path.join(vd, d, d + '.jar'))).map(id => {
     let mods = 0, played = 0;
     try { mods = fs.readdirSync(modsDir(id)).filter(f => f.endsWith('.jar')).length; } catch {}
     try { played = fs.statSync(gameDir(id)).mtimeMs; } catch {}
     return { id, mods, played, fabric: dirs.some(d => d.startsWith('fabric-loader-') && d.endsWith('-' + id)) };
   }).concat((() => { // eigene Kopien („1.21.4~abc“) – eigener Spielordner, gleiche Programmdateien
-    try { return fs.readdirSync(path.join(root, 'instances')).filter(k => k.includes('~') && fs.existsSync(path.join(vd, bv(k), bv(k) + '.jar'))).map(k => {
+    try { return fs.readdirSync(path.join(root, 'instances')).filter(k => k.includes('~')).map(k => {
       let mods = 0, played = 0; try { mods = fs.readdirSync(modsDir(k)).filter(f => f.endsWith('.jar')).length; } catch {} try { played = fs.statSync(gameDir(k)).mtimeMs; } catch {}
-      return { id: k, base: bv(k), inst: true, mods, played, fabric: dirs.some(d => d.startsWith('fabric-loader-') && d.endsWith('-' + bv(k))) };
+      return { id: k, base: bv(k), inst: true, ...(fs.existsSync(path.join(vd, bv(k), bv(k) + '.jar')) ? {} : { needs: true }), mods, played, fabric: dirs.some(d => d.startsWith('fabric-loader-') && d.endsWith('-' + bv(k))) };
     }); } catch { return []; }
   })()).concat(pend).sort((a, b) => b.played - a.played);
 });
-ipcMain.handle('instCreate', (_e, { from, worlds, bare }) => {
+ipcMain.handle('instCreate', async (_e, { from, worlds, bare }) => {
   const base = bv(from).replace(/[^\w.-]/g, ''); if (!base) return { ok: false };
   const key = base + '~' + Date.now().toString(36).slice(-5), dst = gameDir(key); fs.mkdirSync(dst, { recursive: true });
-  try { const src = gameDir(from); if (!bare && fs.existsSync(src)) fs.cpSync(src, dst, { recursive: true, filter: s => { const r = path.relative(src, s).split(path.sep)[0]; return !['logs', 'crash-reports', 'screenshots'].includes(r) && (worlds || r !== 'saves'); } }); } catch (e) { return { ok: false, error: e.message }; }
+  try { const src = gameDir(from); if (!bare && fs.existsSync(src)) await fs.promises.cp(src, dst, { recursive: true, filter: s => { const r = path.relative(src, s).split(path.sep)[0]; return !['logs', 'crash-reports', 'screenshots'].includes(r) && (worlds || r !== 'saves'); } }); } catch (e) { return { ok: false, error: e.message }; }
   return { ok: true, key };
 });
 // ---- Modrinth-Modpacks (.mrpack): als eigene Instanz („1.21.4~xyz“) installieren – deine anderen Mods bleiben unberührt ----
 const MP_HOSTS = ['cdn.modrinth.com', 'github.com', 'raw.githubusercontent.com', 'gitlab.com'];
 const safeRel = p => { const n = path.posix.normalize(String(p || '').replace(/\\/g, '/')); return n && !n.startsWith('/') && !n.startsWith('../') && n !== '..' && !/^[a-zA-Z]:/.test(n) && !n.includes('\0') ? n : null; };
 async function importMrpack(file, hint) {
-  const z = openZip(file);
+  let z; try { z = openZip(file); } catch { return { ok: false, error: 'Diese Datei ist beschädigt oder kein Modpack.' }; }
   try {
     const raw = z.read('modrinth.index.json', 64 * 1048576); if (!raw) return { ok: false, error: 'Das ist kein Modrinth-Modpack (modrinth.index.json fehlt).' };
     const idx = JSON.parse(raw.toString('utf8')), dep = idx.dependencies || {}, mc = String(dep.minecraft || '');
@@ -624,7 +650,7 @@ ipcMain.handle('mpImportFile', async () => {
   if (r.canceled || !r.filePaths[0]) return { ok: false, error: '' };
   return importMrpack(r.filePaths[0], path.basename(r.filePaths[0], '.mrpack'));
 });
-ipcMain.handle('instDelete', (_e, key) => { if (!String(key).includes('~')) return false; try { fs.rmSync(gameDir(path.basename(String(key))), { recursive: true, force: true }); return true; } catch { return false; } });
+ipcMain.handle('instDelete', (_e, key) => { if (!String(key).includes('~')) return false; try { fs.rmSync(gameDir(path.basename(String(key))), { recursive: true, force: true }); try { safeWrite(pinFile, JSON.stringify(pins().filter(x => x !== key))); } catch {} return true; } catch { return false; } });
 // löscht nur die Programmdateien der Version (Welten und Mods bleiben erhalten)
 ipcMain.handle('libDelete', (_e, id) => {
   const vd = path.join(root, 'versions');
@@ -837,11 +863,11 @@ ipcMain.handle('discordSet', (_e, { on, id }) => { cfgPatch({ discordOn: !!on, d
 app.whenReady().then(() => setTimeout(dcUpdate, 3000)).catch(() => {});
 ipcMain.handle('autoUpdGet', () => autoUpdOn());
 ipcMain.handle('autoUpdSet', (_e, on) => { fs.writeFileSync(autoFile, JSON.stringify({ on: !!on })); return !!on; });
-const localUpdate = require('./update/localupdate').init({ app, ipcMain, shell, auto: autoUpdOn });
+const localUpdate = require('./update/localupdate').init({ app, ipcMain, shell, auto: autoUpdOn, before: () => stopServer() });
 // Neue Update-ZIP im Update-Ordner: mit Auto-Accept sofort installieren, sonst fragt die Oberfläche nach 10 s (nicht während Minecraft läuft)
 const announced = new Set();
 setInterval(() => { try {
-  if (!app.isPackaged || mcProc) return;
+  if (!app.isPackaged || mcProc || launching || srvProc || srvStarting || clientBuilding) return;
   const name = localUpdate.pending(); if (!name) return;
   if (autoUpdOn()) { localUpdate.applyOnStart(); return; }
   if (uiReady && !announced.has(name)) { announced.add(name); send('updateFound', { name }); }
@@ -862,7 +888,7 @@ const encK = t => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv
 const decK = t => { const b = Buffer.from(t.slice(2), 'base64'), dc = crypto.createDecipheriv('aes-256-gcm', locKey(), b.subarray(0, 12)); dc.setAuthTag(b.subarray(12, 28)); return Buffer.concat([dc.update(b.subarray(28)), dc.final()]).toString('utf8'); };
 const enc = t => IS_MAC || !safeStorage.isEncryptionAvailable() ? encK(t) : 'e:' + safeStorage.encryptString(t).toString('base64');
 const dec = t => t.startsWith('k:') ? decK(t) : t.startsWith('e:') ? safeStorage.decryptString(Buffer.from(t.slice(2), 'base64')) : t.slice(2);
-const saveAcc = (name, uuid, refresh) => fs.writeFileSync(accFile, JSON.stringify({ name, uuid, refresh: enc(refresh) }));
+const saveAcc = (name, uuid, refresh) => safeWrite(accFile, JSON.stringify({ name, uuid, refresh: enc(refresh) }));
 let msmc; try { msmc = require('msmc'); } catch {}
 ipcMain.handle('accountGet', () => {
   const a = readAcc(); if (!a) return { ms: false };
@@ -1044,17 +1070,19 @@ ipcMain.handle('clientUnlock', (_e, code) => {
   return { ok: true };
 });
 ipcMain.handle('capeGet', () => capeData());
-ipcMain.handle('capeSave', (_e, dataUrl) => {
-  try { saveCape(Buffer.from(String(dataUrl).replace(/^data:image\/png;base64,/, ''), 'base64')); return { ok: true }; }
+// Selbst gemalte Umhänge liegen zusätzlich in cape-own.png: ein Umhang aus dem Shop überschreibt sie nicht mehr, nach dem Ablegen sind sie wieder da
+const ownCape = capeFile.replace(/\.png$/i, '') + '-own.png', keepCape = () => { try { if (hasCape() && !fs.existsSync(ownCape)) fs.copyFileSync(capeFile, ownCape); } catch {} };
+ipcMain.handle('capeSave', (_e, dataUrl, by) => {
+  try { if (by === 'first') keepCape(); saveCape(Buffer.from(String(dataUrl).replace(/^data:image\/png;base64,/, ''), 'base64')); if (!by) fs.copyFileSync(capeFile, ownCape); return { ok: true }; }
   catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('capePick', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Umhang auswählen', filters: [{ name: 'PNG', extensions: ['png'] }], properties: ['openFile'] });
   if (r.canceled || !r.filePaths[0]) return { ok: false, cancel: true };
-  try { saveCape(fs.readFileSync(r.filePaths[0])); return { ok: true, data: capeData() }; }
+  try { saveCape(fs.readFileSync(r.filePaths[0])); fs.copyFileSync(capeFile, ownCape); return { ok: true, data: capeData() }; }
   catch (e) { return { ok: false, error: e.message }; }
 });
-ipcMain.handle('capeClear', () => fs.rmSync(capeFile, { force: true }));
+ipcMain.handle('capeClear', (_e, by) => { if (by === 'first') keepCape(); fs.rmSync(capeFile, { force: true }); if (!by) fs.rmSync(ownCape, { force: true }); else if (by === 'shop' && fs.existsSync(ownCape)) fs.copyFileSync(ownCape, capeFile); });
 
 // ---- Hintergrundmusik: eigene Dateien ----
 const musicDir = path.join(app.getPath('userData'), 'music');
@@ -1149,7 +1177,7 @@ const authFile = path.join(app.getPath('userData'), 'cloudy-accounts.json'), ses
 const pwHash = (pw, salt) => crypto.scryptSync(String(pw), salt, 64);
 const sha = t => crypto.createHash('sha256').update(t).digest();
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const saveAuth = a => fs.writeFileSync(authFile, JSON.stringify(a));
+const saveAuth = a => safeWrite(authFile, JSON.stringify(a));
 const mkUser = (name, pass, extra) => { const salt = crypto.randomBytes(16).toString('hex'); return Object.assign({ name, salt, hash: pwHash(pass, salt).toString('hex'), created: Date.now(), token: null }, extra); };
 // Admin-Passwort: adminonlyacc. Tester-Konto: Tester / 12345 (Passwort muss beim ersten Login geändert werden).
 const readAuth = () => {
@@ -1929,9 +1957,12 @@ function recolorDark(img) { // dunkles Inventar: Graeue Flaechen abdunkeln, Abst
     for (let k = 0; k < 3; k++) px[i + k] = Math.round(v * 0.88 + C[k] * (0.05 + lum * 0.26) * 0.12);
   }
 }
+let zipMem = {}; // gleiches Theme, gleiche Minecraft-Datei: das Texturpaket nicht jedes Mal neu bauen
 function themedGameZip(accentHex, opt) {
   const hex = String((opt.useTheme === false && opt.color) ? opt.color : accentHex || '#4aa3ff').replace('#', ''), n = parseInt(hex, 16) || 0x4aa3ff, C = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  const jp = jarPath(); if (!jp) return null;
+  const jp = jarPath(); if (!jp) return null; const zk = jp + fs.statSync(jp).mtimeMs + accentHex + JSON.stringify(opt); if (zipMem.k === zk) return zipMem.z; const z = themedGameZip0(jp, hex, C, opt); zipMem = { k: zk, z }; return z;
+}
+function themedGameZip0(jp, hex, C, opt) {
   const jar = fs.readFileSync(jp), ents = zipEntries(jar), files = [{ name: 'pack.mcmeta', data: Buffer.from(JSON.stringify({ pack: { pack_format: 46, supported_formats: { min_inclusive: 34, max_inclusive: 999 }, min_format: 34, max_format: 999, description: 'Cloudy Theme Textures' } })) }];
   const add = (name, fn) => { const ent = ents.get(name); if (!ent) return; try { const img = pngDecode(zipRead(jar, ent)); img.C = C; fn(img); files.push({ name, data: pngRGBA(img.w, img.h, img.px) }); } catch {} };
   if (opt.pick !== false) for (const t of ['wooden', 'stone', 'iron', 'golden', 'diamond', 'netherite']) for (const tl of ['pickaxe', 'sword', 'axe', 'shovel', 'hoe']) add(`assets/minecraft/textures/item/${t}_${tl}.png`, img => recolorPick(img, t, tl));
@@ -2430,13 +2461,16 @@ ipcMain.handle('srvBrowse', async (_e, list) => {
   return Promise.all(L0.map(async x => { const k = x.host + ':' + (x.port || ''); const c = slpCache.get(k); if (c && now - c.t < 60000) return { host: x.host, ...c.v }; const v = await slp(x.host, +x.port || 0); slpCache.set(k, { t: now, v }); return { host: x.host, ...v }; }));
 });
 ipcMain.handle('serverFolder', (_e, v, type) => { const d = srvDir(v, type); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); });
+let srvStarting = false; // ein Doppelklick während des Downloads darf keinen zweiten Server starten
 ipcMain.handle('serverStart', async (_e, { version, ram = 2, port = 25565, online = false, eula, motd, type = 'vanilla' }) => {
   type = type === 'paper' ? 'paper' : 'vanilla';
   if (srvProc) return { ok: false, error: 'Der Server läuft schon.' };
+  if (srvStarting) return { ok: false, error: 'Der Server wird schon gestartet.' };
   if (!eula) return { ok: false, error: 'Bitte akzeptiere die Minecraft-EULA.' };
   version = String(version || '').replace(/[^\w.-]/g, ''); port = parseInt(port, 10) || 25565;
   if (!version) return { ok: false, error: 'Wähle eine Version.' };
   if (port < 1024 || port > 65535) return { ok: false, error: 'Der Port muss zwischen 1024 und 65535 liegen.' };
+  srvStarting = true;
   try {
     const dir = srvDir(version, type); fs.mkdirSync(dir, { recursive: true });
     const jar = path.join(dir, 'server.jar');
@@ -2468,12 +2502,15 @@ ipcMain.handle('serverStart', async (_e, { version, ram = 2, port = 25565, onlin
     proc.on('close', code => { if (srvProc === proc) { srvProc = null; srvInfo = null; clearTimeout(srvStopTimer); clearInterval(presTimer); presence(false); } send('serverLog', `Server beendet (Code ${code}).`); send('serverState', srvState()); });
     send('serverState', srvState());
     return { ok: true };
-  } catch (e) { send('serverState', srvState()); return { ok: false, error: String(e.message || e) }; }
+  } catch (e) { send('serverState', { ...srvState(), status: String(e.message || e) }); return { ok: false, error: String(e.message || e) }; }
+  finally { srvStarting = false; }
 });
-ipcMain.handle('serverStop', () => {
-  if (!srvProc) return false; const p = srvProc;
-  try { p.stdin.write('stop\n'); } catch {} srvStopTimer = setTimeout(() => { try { p.kill(); } catch {} }, 20000); return true;
-});
+// Server sauber beenden: „stop“ schicken und warten, bis er die Welt gespeichert hat. Erst nach 90 Sekunden wird er hart beendet
+function stopServer() {
+  const p = srvProc; if (!p) return Promise.resolve(); if (p.cloudyStop) return p.cloudyStop;
+  return p.cloudyStop = new Promise(ok => { const t = setTimeout(() => { try { p.kill(); } catch {} ok(); }, 90000); p.once('close', () => { clearTimeout(t); ok(); }); try { p.stdin.write('stop\n'); } catch {} });
+}
+ipcMain.handle('serverStop', () => { if (!srvProc) return false; stopServer(); return true; });
 ipcMain.handle('serverCmd', (_e, c) => { if (srvProc && /^[^\r\n]{1,200}$/.test(String(c))) { try { srvProc.stdin.write(c + '\n'); return true; } catch {} } return false; });
 
 // ---- Plugins für den eigenen Server (Paper) ----
@@ -2556,7 +2593,7 @@ ipcMain.handle('frApi', async (_e, { method = 'GET', path: p, body }) => {
     return { ok: r.status === 200, data: r.data, error: r.data.error };
   } catch { return { ok: false, offline: true, error: 'Freundesserver nicht erreichbar.' }; }
 });
-app.on('before-quit', () => { try { discord.stop(); } catch {} try { if (srvProc) srvProc.kill(); } catch {} try { if (relaySrv) relaySrv.close(); } catch {} });
+app.on('before-quit', e => { if (srvProc) { e.preventDefault(); try { win && win.hide(); } catch {} stopServer().then(() => app.quit()); return; } try { discord.stop(); } catch {} try { if (relaySrv) relaySrv.close(); } catch {} });
 
 // Java 19+ : Klassen-Archiv (CDS) beim ersten Beenden anlegen, danach startet Minecraft deutlich schneller
 // Abgebrochene Downloads erkennen: eine .jar ohne ZIP-Ende ("zip END header not found") wird gelöscht und beim Start neu geladen
@@ -3001,7 +3038,7 @@ const modernQP = v => { const m = /^1\.(\d+)/.exec(String(v)); return (m && +m[1
 /* Vorbereiten, solange man noch im Launcher ist: Anmeldung, Fabric und Mod-Updates vorab, danach alle Startdateien einmal lesen, damit sie beim Start schon im Arbeitsspeicher liegen */
 let warmBusy = null, warmStop = false, warmFor = '';
 async function warmMods(version, perf, gfx) {
-  const list = perf && /^1\.(1[7-9]|2[01])(\.|$)/.test(bv(version)) ? (gfx === 'vulkan' ? PERF_VK : PERF) : ['fabric-api'];
+  const no = handsOff(version), list = (perf && /^1\.(1[7-9]|2[01])(\.|$)/.test(bv(version)) ? (gfx === 'vulkan' ? PERF_VK : PERF) : ['fabric-api']).filter(m => !no.has(plain(m)));
   if (modsFresh(version, list) || !(await modrinthUp())) return;
   for (const m of list) { if (warmStop) return; await installMod(m, version).catch(() => {}); }
 }
@@ -3052,6 +3089,7 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
   const t0 = Date.now();
   const launcher = new Client();
   const tail = []; let use26 = false; // Sodium & Co. in 26.x bei diesem Start aktiv?
+  try { const n = new Date(); fs.utimesSync(gameDir(version), n, n); } catch {} // „zuletzt gespielt“ für Bibliothek und Aufräumen
   let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; send('gameReady', { ms: Date.now() - t0, version }); CLIPS.start(); } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
   launcher.on('progress', p => send('progress', { task: p.task, total: p.total, type: p.type }));
   launcher.on('debug', log);
@@ -3079,7 +3117,7 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
     if (!safe) syncCosFromGame();
     lastTail = tail.slice(-60);
     try { if (win && !win.isDestroyed()) win.webContents.setFrameRate(60); } catch {}
-    send('closed', { code, hs, safe, why: explainCrash(head + '\n' + tail.join('\n'), code), log: head + tail.slice(-30).join('\n') });
+    send('closed', { version, code, hs, safe, why: explainCrash(head + '\n' + tail.join('\n'), code), log: head + tail.slice(-30).join('\n') });
   });
   try {
     // Anmeldung läuft gleichzeitig mit Java- und Fabric-Prüfung (spart Wartezeit)
@@ -3099,21 +3137,21 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
         fs.mkdirSync(modsDir(version), { recursive: true });
         const perf1 = /^1\.(1[7-9]|2[01])(\.|$)/.test(bv(version)), perfOk = perf1 || (use26 = !!perf && +perf26 > 0 && +bv(version).split('.')[0] >= 26 && !(perf26Bad()[bv(version)] > +perf26)); // 26.x nur, wenn in den Einstellungen erlaubt und noch nicht damit abgestürzt. Sodium & Co. nur für getestete Versionen (1.17–1.21); neue Versionen (z. B. 26.x) stürzen damit auf manchen PCs nativ ab
         if (!perfOk) { // schon installierte Leistungs-Mods für diese Version abschalten (Absturz 0xC0000005 vermeiden)
-          try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|lithium|ferritecore|ferrite-core|entityculling|modernfix|iris|trender)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {}
+          try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|lithium|ferritecore|ferrite-core|entityculling|modernfix|iris|trender)/i.test(f)) modOff(modsDir(version), f); } catch {}
           if (perf) send('status', 'Neue Version: Leistungs-Mods werden zur Sicherheit übersprungen …');
         }
-        const wantMods = ['fabric-api', ...(perf && perfOk ? (gfx === 'vulkan' && perf1 ? PERF_VK : PERF).slice(1) : [])];
+        const noTouch = handsOff(version), wantMods = ['fabric-api', ...(perf && perfOk ? (gfx === 'vulkan' && perf1 ? PERF_VK : PERF).slice(1) : [])].filter(m => !noTouch.has(plain(m)));
         const mrOk = (perf || clientMods.length > 0) && !modsFresh(version, wantMods) ? await modrinthUp() : true; // alles frisch geprüft: keine Netzabfrage nötig
         if (!mrOk) send('status', 'Modrinth ist nicht erreichbar – Mod-Downloads werden übersprungen, Minecraft startet trotzdem.');
         if (perf && mrOk) {
           const vk = gfx === 'vulkan' && perf1;
-          if (vk) { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|immediatelyfast|iris)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {} send('status', 'Vulkan-Modus (VulkanMod, experimentell) …'); }
-          else { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar.disabled') && /^(sodium|immediatelyfast)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f.slice(0, -9))); } catch {} try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^vulkanmod/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {} }
-          send('status', 'Prüfe Leistungs-Mods …'); await installMod(wantMods[0], version).catch(() => {}); await Promise.all(wantMods.slice(1).map(m => installMod(m, version).catch(() => {}))); // Fabric API zuerst, weil andere sie als Abhängigkeit laden
+          if (vk) { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|immediatelyfast|iris)/i.test(f)) modOff(modsDir(version), f); } catch {} send('status', 'Vulkan-Modus (VulkanMod, experimentell) …'); }
+          else { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar.disabled') && /^(sodium|immediatelyfast)/i.test(f) && !noTouch.has(modIdOf(version, f))) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f.slice(0, -9))); } catch {} try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^vulkanmod/i.test(f)) modOff(modsDir(version), f); } catch {} }
+          send('status', 'Prüfe Leistungs-Mods …'); if (wantMods[0] === 'fabric-api') await installMod(wantMods[0], version).catch(() => {}); await Promise.all(wantMods.filter(m => m !== 'fabric-api').map(m => installMod(m, version).catch(() => {}))); // Fabric API zuerst, weil andere sie als Abhängigkeit laden
           await dropOldMods(version, wantMods).catch(() => {});
           try { // Pruefen, ob die Leistungs-Mods wirklich da sind, und es sichtbar sagen (statt still ohne sie zu starten)
             const have = fs.readdirSync(modsDir(version)).filter(f => f.endsWith('.jar')).map(f => f.toLowerCase());
-            const miss = (perfOk ? (vk ? PERF_VK : PERF) : []).filter(m => m !== 'fabric-api' && !have.some(f => f.includes(m.replace('-', '')) || f.includes(m)));
+            const miss = (perfOk ? (vk ? PERF_VK : PERF) : []).filter(m => m !== 'fabric-api' && !noTouch.has(plain(m)) && !have.some(f => f.includes(m.replace('-', '')) || f.includes(m)));
             if (!perfOk) send('status', 'Hinweis: Für ' + bv(version) + ' werden Sodium & Co. nicht installiert – dadurch weniger FPS. (Einstellungen → Spiel)');
             else if (miss.length) send('status', 'Leistungs-Mods fehlen: ' + miss.join(', ') + ' (Modrinth-Download fehlgeschlagen?) – Minecraft startet trotzdem.');
           } catch {}

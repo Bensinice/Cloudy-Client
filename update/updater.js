@@ -112,13 +112,15 @@ exports.init = function init({ app, ipcMain, shell, send, defaultRepo, userAgent
     if (!res.ok || !res.body) throw new Error('Download fehlgeschlagen (' + res.status + ')');
     const total = +res.headers.get('content-length') || asset.size, ws = fs.createWriteStream(dest);
     let got = 0, last = 0;
+    let bad = null; ws.on('error', e => { bad = e; }); // volle Platte oder Virenscanner: Fehler melden statt hängen bleiben
     for await (const chunk of res.body) {
-      if (!ws.write(chunk)) await new Promise(r => ws.once('drain', r));
+      if (bad) throw bad;
+      if (!ws.write(chunk)) await new Promise(r => { const f = () => { ws.off('drain', f); ws.off('error', f); r(); }; ws.once('drain', f); ws.once('error', f); });
       got += chunk.length;
       const now = Date.now();
       if (now - last > 120) { last = now; send('update-progress', { phase: 'download', pct: total ? Math.min(100, got / total * 100) : 0, got, total }); }
     }
-    await new Promise((ok, bad) => { ws.on('error', bad); ws.end(ok); });
+    if (bad) throw bad; await new Promise((ok, no) => { ws.on('error', no); ws.end(ok); });
     if (asset.size && got !== asset.size) throw new Error('Datei unvollständig – bitte erneut versuchen.');
     if (asset.sha256) { // Prüfsumme vom Server: beschädigte oder manipulierte Downloads werden nicht installiert
       send('update-progress', { phase: 'verify', pct: 100, got, total });
@@ -178,7 +180,7 @@ else hdiutil detach -quiet "$M"; open "$DMG"; fi
         const dir = path.join(app.getPath('userData'), 'update'); fs.mkdirSync(dir, { recursive: true });
         fs.copyFileSync(file, path.join(dir, 'cloudy-update-' + Date.now() + '.zip'));
         const r = force ? require('./localupdate').applyForce() : require('./localupdate').applyNow(); if (r.ok) busy = false;
-        if (!r.ok) { if (found.alt) throw new Error(r.msg || 'Update fehlgeschlagen.'); return { ok: false, error: r.msg || 'Update fehlgeschlagen.' }; }
+        if (!r.ok) { if (found.alt) throw new Error(r.msg || 'Update fehlgeschlagen.'); busy = false; return { ok: false, error: r.msg || 'Update fehlgeschlagen.' }; }
         return { ok: true };
       }
       install(file); return { ok: true };

@@ -79,7 +79,7 @@ public class CloudyClient implements ClientModInitializer {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (mc.level == null || mc.player == null || (mc.level.getGameTime() % 100) == 0) try { mc.getWindow().setTitle("Cloudy"); } catch (Throwable ignored) {}
+			if (mc.level == null || mc.player == null || (mc.level.getGameTime() % 100) == 0) try { mc.getWindow().setTitle("Minecraft - Cloudy"); } catch (Throwable ignored) {}
 		});
 		zoomKey = GLFW.key("key.cloudy.zoom", GLFW.GLFW_KEY_C);
 		modsKey = GLFW.key("key.cloudy.mods", GLFW.GLFW_KEY_H);

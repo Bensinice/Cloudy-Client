@@ -3,7 +3,8 @@
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 
-exports.init = function init({ app, ipcMain, shell, auto }) {
+exports.init = function init({ app, ipcMain, shell, auto, before }) {
+  const again = async ms => { await new Promise(r => setTimeout(r, ms)); try { if (before) await before(); } catch {} app.relaunch(); app.exit(0); }; // vorher den eigenen Server speichern lassen
   const appDir = path.resolve(__dirname, '..');
   const dirs = () => [path.join(app.getPath('userData'), 'update'), path.join(appDir, 'update')]; // beide Ordner werden geprüft
   for (const d of dirs()) try { fs.mkdirSync(d, { recursive: true }); } catch {}
@@ -42,7 +43,8 @@ exports.init = function init({ app, ipcMain, shell, auto }) {
         const rel = path.relative(root, src);
         return !(rel.startsWith('config' + path.sep) && fs.existsSync(path.join(appDir, rel)));
       } });
-      mark('angewendet'); fs.rmSync(tmp, { recursive: true, force: true });
+      mark('angewendet'); for (const d of dirs()) try { for (const f of fs.readdirSync(d)) if (/\.zip$/i.test(f)) fs.renameSync(path.join(d, f), path.join(d, f + '.uebersprungen')); } catch {} // liegen noch andere ZIPs da, sollen sie beim nächsten Start nicht wieder zurückstufen
+      fs.rmSync(tmp, { recursive: true, force: true });
       return { ok: true, version: pj.version };
     } catch (e) { mark('fehlgeschlagen'); return { ok: false, msg: 'Update fehlgeschlagen: ' + String((e && e.message) || e) }; }
   }
@@ -50,7 +52,7 @@ exports.init = function init({ app, ipcMain, shell, auto }) {
 
   // ---- weitere Wege: Datei auswählen und Update von einer eigenen Adresse (beliebiger HTTPS-Server, JSON-Manifest oder direkte ZIP) ----
   const { dialog } = require('electron');
-  const toRelaunch = r => { if (r.ok) setTimeout(() => { app.relaunch(); app.exit(0); }, 700); return r; };
+  const toRelaunch = r => { if (r.ok) again(700); return r; };
   exports.applyNow = () => toRelaunch(apply(false));
   exports.applyForce = () => toRelaunch(apply(false, true)); // erzwungen: auch gleiche oder ältere Version
   ipcMain.handle('updatePickFile', async () => {
@@ -86,6 +88,6 @@ exports.init = function init({ app, ipcMain, shell, auto }) {
     return toRelaunch(apply(false));
   });
   ipcMain.handle('localUpdateFolder', () => shell.openPath(dirs()[0]));
-  ipcMain.handle('localUpdateRun', (_e, o) => { const r = apply(!!(o && o.force)); if (r.ok) setTimeout(() => { app.relaunch(); app.exit(0); }, 700); return r; });
-  return { pending() { const z = findZip(false); return z ? path.basename(z) : null; }, force() { const r = apply(true); if (r.ok) setTimeout(() => { app.relaunch(); app.exit(0); }, 400); return r; }, applyOnStart() { if (auto && !auto()) return false; const r = apply(); if (r.ok) { app.relaunch(); app.exit(0); return true; } return false; } };
+  ipcMain.handle('localUpdateRun', (_e, o) => { const r = apply(!!(o && o.force)); if (r.ok) again(700); return r; });
+  return { pending() { const z = findZip(false); return z ? path.basename(z) : null; }, force() { const r = apply(true); if (r.ok) again(400); return r; }, applyOnStart() { if (auto && !auto()) return false; const r = apply(); if (r.ok) { again(0); return true; } return false; } };
 };

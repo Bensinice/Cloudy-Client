@@ -194,7 +194,7 @@ void main(){
     const min = Math.min(...top); const flat = []; let from = 0; for (let x = 1; x <= W; x++) { if (x < W && Math.abs(top[x] - top[from]) <= 1) continue; const w = x - from; if (top[from] <= min + 16) flat.push({ x: from + w / 2, w, y: top[from] }); from = x; } const wide = Math.max(...flat.map(f => f.w)); return flat.find(f => f.w > wide * .55); // die erste, die breit genug ist: links, weg von der Sonne
   }
   function layout() {
-    const w = innerWidth, hh = innerHeight, narrow = w < 980 || ls('cloudy.layout', '') === 'compact', left = narrow ? 96 : 236, v = intro >= 0 ? 'Cloudy' : String((typeof version !== 'undefined' && version) || 'Cloudy');
+    const w = innerWidth, hh = innerHeight, narrow = w < 980 || ls('cloudy.layout', '') === 'compact', left = narrow ? 96 : 236, v = intro >= 0 ? 'Cloudy' : String((typeof version !== 'undefined' && version && bvr(version)) || 'Cloudy'), full = intro < 0 && typeof version !== 'undefined' && version ? iname(version) : v;
     if (v !== word && ok) { word = v; const g = tc.getContext('2d'); g.clearRect(0, 0, 2048, 512); g.font = '800 400px Unbounded'; g.letterSpacing = '-14px'; const m = g.measureText(v), k = Math.min(1, 1960 / m.width); g.font = `800 ${400 * k}px Unbounded`; g.letterSpacing = -14 * k + 'px'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; const wd = g.measureText(v).width; g.fillText(v, 0, 440); ratio = wd / (300 * k); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); tc.k = k; tc.w = wd; tc.spot = spot(g, wd); }
     root.classList.toggle('hzrail', narrow);
     const px = Math.min(w - left - 40, hh * .26 * ratio), cap = px / ratio, base = Math.min(hh * .755, hh - 168); // px = Breite der Zahl, cap = Höhe der Ziffern
@@ -202,7 +202,7 @@ void main(){
     const cx = left + 1024 * s, cy = base + (256 - 440) * s;
     geo.c = [ux(cx) * D0 / F, (uy(cy) + PITCH[0]) * D0 / F + CAM[0]]; geo.h = [2048 * s / hh * D0 / F, 512 * s / hh * D0 / F];
     const st = root.style; st.setProperty('--nx', left + 'px'); st.setProperty('--ny', base - cap + 'px'); st.setProperty('--nw', px + 'px'); st.setProperty('--nh', cap + 'px');
-    const sp = tc.spot || { x: px / s / 4, w: 200, y: 140 }, feet = 74; /* Fußbreite der Figur bei Größe 1 */ st.setProperty('--fx', left + sp.x * s + 'px'); st.setProperty('--fy', base + (sp.y - 440) * s + 'px'); st.setProperty('--sk', Math.max(.2, Math.min(.75, (base - cap - 150) / 375, sp.w * s * .92 / feet)).toFixed(3)); numB.setAttribute('aria-label', T('Version wechseln') + ' ' + v); numB.dataset.v = v; geo.left = left; place(); foot(); fitHi(); wake();
+    const sp = tc.spot || { x: px / s / 4, w: 200, y: 140 }, feet = 74; /* Fußbreite der Figur bei Größe 1 */ st.setProperty('--fx', left + sp.x * s + 'px'); st.setProperty('--fy', base + (sp.y - 440) * s + 'px'); st.setProperty('--sk', Math.max(.2, Math.min(.75, (base - cap - 150) / 375, sp.w * s * .92 / feet)).toFixed(3)); numB.setAttribute('aria-label', T('Version wechseln') + ' ' + full); numB.dataset.v = v; geo.left = left; place(); foot(); fitHi(); wake();
   }
   // Begrüßung bleibt einzeilig: lange Namen werden kleiner geschrieben, statt auf die Zeile darunter zu rutschen
   const hi = $('#hi');

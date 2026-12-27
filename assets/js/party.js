@@ -12,8 +12,10 @@
     return c;
   }
 
+  let lastSig = '';
   function paint() {
-    const c = host(); if (!c) return;
+    const c = host(); if (!c) return; const sig = JSON.stringify([st, friends, msgs, note, document.documentElement.lang]); if (sig === lastSig) return; lastSig = sig; // nur neu zeichnen, wenn sich etwas geändert hat
+    const old = $('#pMsg'), keep = old && { v: old.value, f: document.activeElement === old, s: old.selectionStart };
     if (!st) { c.style.display = 'none'; return; } c.style.display = '';
     const pa = st.party, inv = st.invites || [];
     const invRow = inv.map(i => `<div class="pinv">🎉 <b>${esc(i.from)}</b> ${L('lädt dich in seine Party ein')} <button class="btn" data-pa="${esc(i.id)}">${L('Beitreten')}</button><button class="btn ghost" data-pd="${esc(i.id)}">${L('Ablehnen')}</button></div>`).join('');
@@ -28,6 +30,7 @@
         <div class="prow"><input class="field" id="pMsg" maxlength="300" placeholder="${L('Nachricht an die Party …')}" autocomplete="off"><button class="btn" id="pSend">${L('Senden')}</button></div>`;
       const ch = $('#pChat'); if (ch) ch.scrollTop = ch.scrollHeight;
     }
+    if (keep && $('#pMsg')) { const n = $('#pMsg'); n.value = keep.v; if (keep.f) { n.focus(); n.setSelectionRange(keep.s, keep.s); } }
     if (note) c.insertAdjacentHTML('beforeend', `<small class="pnote">${esc(note)}</small>`);
     c.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => act('accept', { id: b.dataset.pa }));
     c.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => act('decline', { id: b.dataset.pd }));
@@ -46,6 +49,7 @@
   async function playAll() {
     let srv = null;
     if (window.__playSrv) srv = { kind: 'addr', v: window.__playSrv.host + (window.__playSrv.port && window.__playSrv.port !== 25565 ? ':' + window.__playSrv.port : ''), label: String(window.__playSrv.name || window.__playSrv.host).slice(0, 30) };
+    if (!srv) try { const h = await window.cloudy.serverStatus(); if (h && h.running && h.ready) { const c = await window.cloudy.srvShareCode({ port: h.port || 25565 }); if (c && c.ok) srv = { kind: 'code', v: c.code, label: L('Eigener Server') }; } } catch {}
     if (!srv) { toast(L('Starte zuerst selbst einen Server (Server-Liste → Play), dann kannst du alle mitnehmen.')); return; }
     const r = await api('play', { srv, ver: (window.__curVersion || '') }); toast(r.ok ? L('Anfrage an die Party geschickt.') : r.error);
   }

@@ -192,8 +192,7 @@ async function loadPacks() {
 }
 async function refreshPacks() {
   if (!pver) { $('#plist').innerHTML = '<p class="muted">Wähle zuerst eine Version.</p>'; return; }
-  paintPacks(await window.cloudy.packList(pver, ptype));
-  const v = pver, t = ptype;
+  const v = pver, t = ptype, l = await window.cloudy.packList(v, t); if (v !== pver || t !== ptype) return; paintPacks(l);
   window.cloudy.packEnrich(v, t).then(m => { if (v === pver && t === ptype) paintPacks(m); }).catch(() => {});
 }
 function paintPacks(m) {
@@ -212,18 +211,18 @@ function paintPacks(m) {
   $$('#plist [data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Dieses Paket löschen?')) return; await window.cloudy.packRemove(pver, ptype, b.dataset.rm); refreshPacks(); });
   $$('#plist [data-o]').forEach(n => n.onclick = () => openMod(n.dataset.o, { type: ptype, ver: pver }));
 }
-let pPage = 0;
+let pPage = 0, pSeq = 0;
 async function searchPacks(pg) {
-  if (!pver) return; pPage = typeof pg === 'number' ? pg : 0;
+  if (!pver) return; pPage = typeof pg === 'number' ? pg : 0; const my = ++pSeq;
   $('#pmres').innerHTML = '<p class="muted">Suche …</p>';
   try {
-    const qq = catFromQuery($('#pmq').value.trim(), PACK_CATS[ptype] || []); const r = await window.cloudy.packSearch({ q: qq.q, version: pver, type: ptype, cat: pSearchCat || qq.cat, offset: pPage * 20 });
+    const qq = catFromQuery($('#pmq').value.trim(), PACK_CATS[ptype] || []); const r = await window.cloudy.packSearch({ q: qq.q, version: pver, type: ptype, cat: pSearchCat || qq.cat, offset: pPage * 20 }); if (my !== pSeq) return; // eine neuere Suche läuft schon
     $('#pmres').innerHTML = r.map(m => `<div class="glass srv" data-p="${esc(m.id)}"><img class="mi" src="${esc(m.icon || '')}" alt=""><div class="tx"><b>${esc(m.title)}</b> <small style="display:inline">von ${esc(m.author)} · ${fmt(m.downloads)} Downloads</small><small class="d">${esc(m.desc)}</small></div><button class="btn" data-i="${esc(m.id)}">Installieren</button></div>`).join('') || '<p class="muted">Nichts für diese Version gefunden.</p>';
     $$('#pmres > .srv').forEach((el, i) => { const c = r[i] && r[i].cats; if (c && c.length && el.querySelector('.tx')) el.querySelector('.tx').insertAdjacentHTML('beforeend', '<small class="cats">' + c.map(x => esc(catName(x))).join(' · ') + '</small>'); });
     $$('#pmres [data-i]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Lädt …'; const ok = await window.cloudy.packInstall(b.dataset.i, pver, ptype); b.textContent = ok ? 'Installiert ✓' : 'Nicht verfügbar'; if (ok) refreshPacks(); });
     $$('#pmres [data-p]').forEach(r => r.onclick = e => { if (!e.target.closest('button')) openMod(r.dataset.p, { type: ptype, ver: pver }); });
     window.pager($('#pmres'), pPage, r.length >= 20, searchPacks);
-  } catch (e) { const d = String((e && e.message) || e || '').replace(/^Error invoking remote method '[^']+': (Error: )?/, '').slice(0, 140); $('#pmres').innerHTML = '<p class="muted">' + L('Modrinth ist nicht erreichbar.') + (d ? ' <small>(' + esc(d) + ')</small>' : '') + '</p><button class="btn ghost" id="pmRetry">' + L('Erneut versuchen') + '</button>'; const rb = $('#pmRetry'); if (rb) rb.onclick = () => searchPacks(pPage); }
+  } catch (e) { if (my !== pSeq) return; const d = String((e && e.message) || e || '').replace(/^Error invoking remote method '[^']+': (Error: )?/, '').slice(0, 140); $('#pmres').innerHTML = '<p class="muted">' + L('Modrinth ist nicht erreichbar.') + (d ? ' <small>(' + esc(d) + ')</small>' : '') + '</p><button class="btn ghost" id="pmRetry">' + L('Erneut versuchen') + '</button>'; const rb = $('#pmRetry'); if (rb) rb.onclick = () => searchPacks(pPage); }
 }
 const PACK_CATS = { resourcepack: ['decoration', 'utility', 'vanilla-like', 'realistic', 'simplistic', 'themed', 'tweaks', 'combat', 'cursed', 'fantasy', 'gui', 'audio', 'modded'], shader: ['semi-realistic', 'realistic', 'cartoon', 'fantasy', 'vanilla-like', 'cursed', 'atmosphere', 'shadows', 'reflections', 'path-tracing', 'colored-lighting'] };
 let pSearchCat = '';

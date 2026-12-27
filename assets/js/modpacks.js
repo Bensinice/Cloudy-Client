@@ -24,15 +24,16 @@
     if (btn) btn.textContent = 'Installiert ✓';
     try { if (typeof loadLib === 'function') loadLib(); } catch {}
   }
+  let seq = 0;
   async function search(p) {
-    pg = typeof p === 'number' ? p : 0; $('#mpres').innerHTML = '<p class="muted">Suche …</p>';
+    const my = ++seq; pg = typeof p === 'number' ? p : 0; $('#mpres').innerHTML = '<p class="muted">Suche …</p>';
     try {
-      const r = await window.cloudy.mpSearch({ q: $('#mpq').value.trim(), offset: pg * 20, index: $('#mpsort').value });
+      const r = await window.cloudy.mpSearch({ q: $('#mpq').value.trim(), offset: pg * 20, index: $('#mpsort').value }); if (my !== seq) return;
       $('#mpres').innerHTML = r.map(m => `<div class="glass srv">${m.icon ? `<img class="mi" src="${esc(m.icon)}" alt="">` : `<span class="ph">${esc((m.title[0] || '?').toUpperCase())}</span>`}<div class="tx"><b>${esc(m.title)}</b> <small>von ${esc(m.author)} · ${fmt(m.downloads)} Downloads${m.versions ? ' · bis MC ' + esc(m.versions) : ''}</small><small>${esc(m.desc)}</small></div><button class="btn" data-mpi="${esc(m.id)}">Installieren</button></div>`).join('') || '<p class="muted">Keine Modpacks gefunden.</p>';
-      $('#mpres').querySelectorAll('[data-mpi]').forEach(b => b.onclick = async () => { if (busy) return; busy = true; b.disabled = true; b.textContent = 'Lädt …'; done(await window.cloudy.mpInstall({ id: b.dataset.mpi }), b); });
+      $('#mpres').querySelectorAll('[data-mpi]').forEach(b => b.onclick = async () => { if (busy) return; busy = true; b.disabled = true; b.textContent = 'Lädt …'; done(await window.cloudy.mpInstall({ id: b.dataset.mpi }).catch(() => null), b); });
       if (window.pager) window.pager($('#mpres'), pg, r.length >= 20, search);
     } catch { $('#mpres').innerHTML = '<p class="muted">Modrinth ist nicht erreichbar.</p>'; }
   }
   $('#mpgo').onclick = () => search(0); $('#mpq').onkeydown = e => { if (e.key === 'Enter') search(0); }; $('#mpsort').onchange = () => search(0);
-  $('#mpfile').onclick = async () => { if (busy) return; busy = true; msg('Importiere …'); done(await window.cloudy.mpImportFile()); };
+  $('#mpfile').onclick = async () => { if (busy) return; busy = true; msg('Importiere …'); done(await window.cloudy.mpImportFile().catch(() => null)); };
 })();

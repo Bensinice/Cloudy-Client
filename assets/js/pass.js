@@ -17,6 +17,9 @@
     return `<div class="pcell${prem ? ' prem' : ''}${x.claimed ? ' got' : ''}${locked || noPlus ? ' lock' : ''}">${what}${st}</div>`;
   }
   function paint() {
+    const oc = root.querySelector('#pCode'), keep = oc && [oc.value, oc === document.activeElement]; paint0(); const n = root.querySelector('#pCode'); if (n && keep && keep[0]) { n.value = keep[0]; if (keep[1]) n.focus(); }
+  }
+  function paint0() {
     const head = window.passTabs('pass') + `<h2>Cloudy Pass</h2>`;
     if (err) { root.innerHTML = head + `<div class="glass set"><p>${esc(err)}</p><button class="btn ghost" id="pRetry">${T('Erneut versuchen', 'Try again')}</button></div>`; window.passTabsBind(root); const r = root.querySelector('#pRetry'); if (r) r.onclick = () => { err = ''; paint(); refresh(); }; return; }
     if (!data) { root.innerHTML = head + `<p class="muted">${T('Lädt …', 'Loading …')}</p>`; window.passTabsBind(root); return; }

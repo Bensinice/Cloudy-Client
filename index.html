@@ -399,7 +399,7 @@ function paintUser(){
   const m=who()||'Spieler',n=dispName()||'Spieler';$('#accName').textContent=n;$('#hi').textContent='Hallo, '+n+'!';window.paintHome&&window.paintHome();
   $('#av').innerHTML=`<img alt="" src="https://mc-heads.net/avatar/${encodeURIComponent(m)}/64" onerror="this.remove()">`+n[0].toUpperCase();
 }
-function paintVersion(){$('#mres').innerHTML='';$('#vchip').textContent=version?iname(version):'…';$('#heroSub').textContent=version?(iname(version)!==version?`${iname(version)} (Minecraft ${bvr(version)}) ist startklar.`:`Minecraft ${version} ist startklar.`):'Wähle eine Version.';window.paintHome&&window.paintHome();try{version&&window.cloudy.libPin&&window.cloudy.libPin(version)}catch{}}
+function paintVersion(){$('#mres').innerHTML='';$('#vchip').textContent=version?iname(version):'…';$('#heroSub').textContent=version?(iname(version)!==version?`${iname(version)} (Minecraft ${bvr(version)}) ist startklar.`:`Minecraft ${version} ist startklar.`):'Wähle eine Version.';if(document.querySelector('#p-versions.on'))renderVersions();window.paintHome&&window.paintHome();try{version&&window.cloudy.libPin&&window.cloudy.libPin(version)}catch{}}
 function renderVersions(){
   const q=$('#q').value.trim();
   const list=all.filter(v=>(filter==='all'||v.type===filter)&&v.id.includes(q)).slice(0,80);
@@ -415,8 +415,8 @@ function renderServers(){
   const html=servers.map((s,i)=>`<div class="glass srv">${avs(s,i)}<div style="flex:1"><b>${esc(s.name)}</b><br><small>${esc(s.host)}${s.port!=25565?':'+s.port:''}</small></div>${pick(s,i)}${s.img?`<button class="btn ghost" data-noimg="${i}" title="Thumbnail entfernen">✕ Bild</button>`:''}<button class="btn" data-j="${i}">Beitreten</button><button class="btn ghost" data-d="${i}">Entfernen</button></div>`).join('')||'<p class="muted">Noch keine Server. Füge oben einen hinzu.</p>';
   $('#slist').innerHTML=html;
   $('#homeSrv').innerHTML=servers.slice(0,4).map((s,i)=>`<div class="glass tile" data-j="${i}" ${s.img?`style="background-image:linear-gradient(rgba(10,14,30,.55),rgba(10,14,30,.7)),url('${s.img}');background-size:cover;background-position:center"`:''}><b>${esc(s.name)}</b><br><small class="muted">${esc(s.host)}</small><br><span class="pill">Beitreten</span></div>`).join('')||'<p class="muted">Füge Server im Reiter „Server“ hinzu.</p>';
-  $$('[data-j]').forEach(b=>b.onclick=()=>play(servers[b.dataset.j]));
-  $$('[data-d]').forEach(b=>b.onclick=()=>{servers.splice(b.dataset.d,1);st.set('servers',servers);renderServers()});
+  $$('#slist [data-j],#homeSrv [data-j]').forEach(b=>b.onclick=()=>play(servers[b.dataset.j]));
+  $$('#slist [data-d]').forEach(b=>b.onclick=()=>{servers.splice(b.dataset.d,1);st.set('servers',servers);renderServers()});
   $$('#slist [data-img]').forEach(b=>b.onclick=e=>{e.stopPropagation();pickSrvImg(+b.dataset.img)});
   $$('#slist [data-noimg]').forEach(b=>b.onclick=()=>{delete servers[+b.dataset.noimg].img;st.set('servers',servers);renderServers()});
 }
@@ -436,7 +436,7 @@ $('#ram').value=st.get('ram',4);$('#ramv').textContent=$('#ram').value+' GB';
 $('#ram').oninput=e=>{$('#ramv').textContent=e.target.value+' GB';st.set('ram',+e.target.value)};
 $('#folder').onclick=()=>window.cloudy.openFolder();
 
-function reset(msg){$('#cancel').style.display='none';$('#play').disabled=false;$('#play').textContent='Spielen';$('#bar').style.display='none';$('#dockT').textContent='Bereit';$('#status').textContent=msg||''}
+function reset(msg,keep){if(!keep)window.__playSrv=null;$('#cancel').style.display='none';$('#play').disabled=false;$('#play').textContent='Spielen';$('#bar').style.display='none';$('#dockT').textContent='Bereit';$('#status').textContent=msg||''}
 async function play(server,opt={}){if($('#play').disabled){$('#status').textContent=t(document.documentElement.classList.contains('gaming')?'Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.':'Minecraft wird schon gestartet.');return}if(window.__offline)server=null;window.__playSrv=server&&server.host&&!/^(localhost|127\.)/.test(String(server.host))?{host:server.host,port:server.port||25565,name:server.name||server.host}:null;
   if(!version)return go('versions');
   const v=all.find(x=>x.id===bvr(version));
@@ -447,7 +447,7 @@ async function play(server,opt={}){if($('#play').disabled){$('#status').textCont
 }
 $('#cancel').onclick=()=>{window.__cancelAt=Date.now();window.cloudy.launchCancel();reset('Start abgebrochen.')};
 $('#play').onclick=()=>play();
-window.cloudy.on('progress',p=>{$('#fill').style.width=Math.min(100,p.task/p.total*100)+'%';$('#status').textContent=`Lade ${p.type} (${p.task}/${p.total})`});
+window.cloudy.on('progress',p=>{if(!(p.total>0))return;$('#fill').style.width=Math.min(100,p.task/p.total*100)+'%';if(!(window.__eta&&window.__eta.k===p.type+p.total&&Date.now()-window.__eta.t<4000))$('#status').textContent=`Lade ${p.type} (${p.task}/${p.total})`});
 window.cloudy.on('log',m=>{if(/Launching|Started|Setting/i.test(m))$('#status').textContent=window.__remote?'Minecraft startet am PC – öffne am Handy Moonlight und tippe auf „Desktop“, um es zu sehen.':'Minecraft startet …'});
 window.cloudy.on('status',t=>$('#status').textContent=t);
 window.cloudy.on('closed',({code,log})=>{if(Date.now()-(window.__cancelAt||0)<10000){reset('Start abgebrochen.');return}reset(code?`Minecraft wurde beendet (Code ${code}).`:'Bis bald!');if(code){$('#logtxt').textContent=log||'(kein Log)';$('#modal').style.display='grid'}});
@@ -500,17 +500,18 @@ window.pager=(host,page,hasNext,go)=>{let el=host.nextElementSibling;if(!el||!el
   el.innerHTML=`<button class="pg" data-g="${page-1}" ${page?'':'disabled'}>‹</button>${nums[0]>0?'<button class="pg" data-g="0">1</button><span>…</span>':''}${nums.map(i=>`<button class="pg ${i===page?'on':''}" data-g="${i}">${i+1}</button>`).join('')}<button class="pg" data-g="${page+1}" ${hasNext?'':'disabled'}>›</button><small class="muted">Seite ${page+1}</small>`;
   el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(!b.disabled){go(+b.dataset.g);try{host.scrollIntoView({block:'start',behavior:'smooth'})}catch{}}})};
 let mPage=0;
+let mSeq=0;
 async function searchMods(pg){
-  if(!modVer)return;mPage=typeof pg==='number'?pg:0;
+  if(!modVer)return;const my=++mSeq;mPage=typeof pg==='number'?pg:0;
   $('#mres').innerHTML='<p class="muted">Suche …</p>';
   try{
-    const qq=catFromQuery($('#mq').value.trim(),MOD_CATS);const r=await window.cloudy.modsSearch({q:qq.q,version:modVer,cat:mCat||qq.cat,offset:mPage*20});
+    const qq=catFromQuery($('#mq').value.trim(),MOD_CATS);const r=await window.cloudy.modsSearch({q:qq.q,version:modVer,cat:mCat||qq.cat,offset:mPage*20});if(my!==mSeq)return;
     $('#mres').innerHTML=r.map(m=>`<div class="glass srv clk" data-o="${esc(m.id)}">${m.icon?`<img class="mi" src="${esc(m.icon)}" alt="">`:`<span class="ph">${esc((m.title[0]||'?').toUpperCase())}</span>`}<div class="tx"><b>${esc(m.title)}</b> <small>von ${esc(m.author)} · ${fmt(m.downloads)} Downloads</small><small>${esc(m.desc)}</small></div><button class="btn" data-i="${m.id}">Installieren</button></div>`).join('')||'<p class="muted">Keine Mods für diese Version gefunden.</p>';
     $$('#mres > .srv').forEach((el,i)=>{const c=r[i]&&r[i].cats;if(c&&c.length&&el.querySelector('.tx'))el.querySelector('.tx').insertAdjacentHTML('beforeend','<small class="cats">'+c.map(x=>esc(catName(x))).join(' · ')+'</small>')});
     $$('#mres [data-o]').forEach(r=>r.onclick=()=>openMod(r.dataset.o));window.pager($('#mres'),mPage,r.length>=20,searchMods);
     $$('[data-i]').forEach(b=>b.onclick=async e=>{e.stopPropagation();b.disabled=true;b.textContent='Lädt …';const ok=await window.cloudy.modsInstall(b.dataset.i,modVer);b.textContent=ok?'Installiert ✓':'Nicht verfügbar'});
     try{const have=new Set(await window.cloudy.modsInstalledIds(modVer));$$('#mres [data-i]').forEach(b=>{if(have.has(b.dataset.i)){b.disabled=true;b.textContent='Installiert ✓'}})}catch{}
-  }catch{$('#mres').innerHTML='<p class="muted">Modrinth ist nicht erreichbar.</p>'}
+  }catch{if(my===mSeq)$('#mres').innerHTML='<p class="muted">Modrinth ist nicht erreichbar.</p>'}
 }
 $('#msearch').onclick=()=>searchMods(0);$('#mq').onkeydown=e=>{if(e.key==='Enter')searchMods(0)};
 
@@ -641,7 +642,7 @@ function openLib(id){
   $('#dPlay').onclick=()=>{version=id;st.set('version',id);paintVersion();play()};
   $('#dFolder').onclick=()=>window.cloudy.openInstance(id);
   $('#dNameSave').onclick=()=>{const m={...(st.get('instNames',{})||{})};const v=$('#dName').value.trim();if(v)m[id]=v;else delete m[id];st.set('instNames',m);paintVersion();loadLib().then(()=>openLib(id))};
-  $('#dDup').onclick=async()=>{const w=confirm('Welten mitkopieren?\nOK = ja (kann groß sein), Abbrechen = nur Einstellungen und Mods.');const r=await window.cloudy.instCreate({from:id,worlds:w});if(r&&r.ok){const m={...(st.get('instNames',{})||{})};m[r.key]=iname(id)+' 2';st.set('instNames',m);await loadLib();openLib(r.key)}else alert(r&&r.error||'Duplizieren fehlgeschlagen.')};
+  $('#dDup').onclick=async()=>{const w=confirm('Welten mitkopieren?\nOK = ja (kann groß sein), Abbrechen = nur Einstellungen und Mods.');const r=await window.cloudy.instCreate({from:id,worlds:w});if(r&&r.ok){const m={...(st.get('instNames',{})||{})};m[r.key]=iname(id)+' 2';st.set('instNames',m);st.set('inst:'+r.key,{...(st.get('inst:'+id,{})||{})});{const a=st.get('instArt',{})||{};if(a[id])st.set('instArt',{...a,[r.key]:a[id]})}await loadLib();openLib(r.key)}else alert(r&&r.error||'Duplizieren fehlgeschlagen.')};
   $('#dDel').onclick=async()=>{if(id.includes('~')){if(confirm('Diese Kopie samt Mods und Einstellungen löschen?')){await window.cloudy.instDelete(id);if(version===id){version=bvr(id);st.set('version',version);paintVersion()}loadLib()}return}if(confirm(`Programmdateien von Minecraft ${id} löschen? Welten und Mods bleiben erhalten, die Version wird beim nächsten Start neu geladen.`)){await window.cloudy.libDelete(id);loadLib()}};
   $('#dRam').oninput=e=>{$('#dRamv').textContent=e.target.value+' GB';setCfg(id,'ram',+e.target.value)};
   $('#dFab').onchange=e=>setCfg(id,'fabric',e.target.checked);

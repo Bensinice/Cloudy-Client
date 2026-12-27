@@ -52,3 +52,8 @@ html[data-sky].hzhome:not(.hzscr,#x) #p-home{-webkit-mask-image:none;mask-image:
 .x9show{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.x9show>p{grid-column:1/-1}.x9show .c{display:grid;gap:4px;align-content:start;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--ink) 7%,transparent)}.x9show .ic{display:flex;gap:6px;min-height:58px;font-size:13px}.x9show .ic img{width:54px;height:54px;object-fit:contain}.x9show .x9pic img{max-width:100%;width:100%}.x9up{min-width:62px}
 #x9bar svg,.x9rx svg,.x9pin svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.x9pin[aria-pressed=true] svg{fill:currentColor}.x9pic{display:block;width:fit-content;max-width:100%}.x9pic img{max-width:100%}
 .x9clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;max-height:56vh;overflow:auto}.x9clips figure{margin:0;display:grid;gap:6px;font-size:13px}.x9clips video{width:100%;aspect-ratio:16/9;border-radius:14px;background:#0b1526;object-fit:contain}
+
+html[data-sky].hzup:not(#x) #x9home{display:none}
+html[data-sky]:not(#x) #x9home{overflow-x:auto;scrollbar-width:none}
+.x9alb{align-items:start}.x9alb>div{align-content:start}
+@media (max-width:1180px){html[data-sky]:not(#x) #p-home .qa{padding-right:340px}}

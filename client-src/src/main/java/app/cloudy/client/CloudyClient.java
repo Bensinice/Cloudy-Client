@@ -80,7 +80,7 @@ public class CloudyClient implements ClientModInitializer {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (mc.world == null || mc.player == null || (mc.world.getTime() % 100) == 0) try { mc.getWindow().setTitle("Cloudy"); } catch (Throwable ignored) {}
+			if (mc.world == null || mc.player == null || (mc.world.getTime() % 100) == 0) try { mc.getWindow().setTitle("Minecraft - Cloudy"); } catch (Throwable ignored) {}
 		});
 		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.cloudy.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.cloudy"));
 		modsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.cloudy.mods", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.cloudy"));

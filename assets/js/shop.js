@@ -513,8 +513,8 @@
     const list = shop.limited || [], fmt = t => new Date(t).toLocaleString();
     const card = o => {
       const own = shop.owned.includes(o.id), done = o.over && !own;
-      return `<div class="glass shi ${own ? 'sel' : ''}"><div class="i3h" data-i3="${o.id}"></div><b>${escL(o.name)}</b>
-        <small>${o.mode === 'coins' ? cc(o.price) : 'Nur mit Code'} · ${o.left}/${o.stock} übrig${o.until ? ' · bis ' + fmt(o.until) : ''}</small>${o.note ? `<small>${escL(o.note)}</small>` : ''}
+      return `<div class="glass shi ${own ? 'sel' : ''}"><div class="i3h" data-i3="${o.id}"></div><b>${escL(L(o.name))}</b>
+        <small>${o.mode === 'coins' ? cc(o.price) : L('Nur mit Code')} · ${o.left}/${o.stock} ${L('übrig')}${o.until ? ' · ' + L('bis') + ' ' + fmt(o.until) : ''}</small>${o.note ? `<small>${escL(o.note)}</small>` : ''}
         ${own ? '<button class="btn ghost" disabled>Gehört dir</button>' : done ? '<button class="btn ghost" disabled>Vorbei / ausverkauft</button>' : o.mode === 'code' ? `<input class="field" data-lim-code="${o.id}" placeholder="Code" autocomplete="off" spellcheck="false"><button class="btn" data-lim-get="${o.id}">Einlösen</button>` : `<button class="btn" data-lim-get="${o.id}">${shop.admin ? 'Holen (gratis)' : 'Kaufen'}</button>`}
         ${shop.admin ? `<small>Verkauft: ${o.sold || 0}${o.mode === 'code' && o.codes ? '</small><small style="user-select:text">Codes (je 1×): ' + o.codes.map(x => x.used ? '<s>' + escL(x.c) + '</s>' : '<b>' + escL(x.c) + '</b>').join(' · ') + '</small>' : o.code ? ' · Code: <b>' + escL(o.code) + '</b></small>' : '</small>'}<button class="btn ghost" data-lim-edit="${o.id}">Bearbeiten</button><button class="btn ghost" data-lim-del="${o.id}">Beenden</button>` : ''}</div>`;
     };
@@ -536,7 +536,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   }
   function wireLim() {
     const msg = t => { const m = $('#shopMsg'); if (m) m.textContent = t || ''; }, take = r => { if (r && r.state) { shop = r.state; window.shopCatalog = shop.catalog; } msg(r && !r.ok ? L(r.error || 'Fehler') : ''); paintShop(); };
-    $$('[data-lim-get]').forEach(b => b.onclick = async () => { const id = b.dataset.limGet, inp = document.querySelector(`[data-lim-code="${id}"]`); b.disabled = true; take(await window.cloudy.limClaim({ id, code: inp ? inp.value : '' })); });
+    $$('[data-lim-get]').forEach(b => b.onclick = async () => { const id = b.dataset.limGet, inp = document.querySelector(`[data-lim-code="${id}"]`); b.disabled = true; take(await window.cloudy.limClaim({ id, code: inp ? inp.value : '' }).catch(() => ({ ok: false, error: 'Das hat nicht geklappt.' }))); });
     $$('[data-lim-code]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { const b = document.querySelector(`[data-lim-get="${i.dataset.limCode}"]`); b && b.click(); } });
     $$('[data-lim-del]').forEach(b => b.onclick = async () => { const o = (shop.limited || []).find(x => x.id === b.dataset.limDel); if (o && confirm(o.name + ' – ' + L('Limited-Angebot beenden?'))) take(await window.cloudy.limAdmin({ id: o.id, del: true })); });
     $$('[data-lim-edit]').forEach(b => b.onclick = () => { const o = (shop.limited || []).find(x => x.id === b.dataset.limEdit); if (!o) return; $('#limId').value = o.id; $('#limMode').value = o.mode; $('#limPrice').value = o.price; $('#limStock').value = o.stock; $('#limCode').value = o.codes ? o.codes.map(x => x.c).join(', ') : (o.code || ''); $('#limNote').value = o.note || ''; $('#limHours').value = 0; $('#limForm').scrollIntoView({ block: 'center' }); });
@@ -574,7 +574,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   }
   function wireBundles() {
     const msg = t => { const m = $('#shopMsg'); if (m) m.textContent = t || ''; }, take = r => { if (r && r.state) { shop = r.state; window.shopCatalog = shop.catalog; } msg(r && !r.ok ? L(r.error || 'Fehler') : ''); paintShop(); };
-    $$('[data-bnd-buy]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; const ci = document.querySelector('[data-bnd-code="' + b.dataset.bndBuy + '"]'); const r = await window.cloudy.bundleBuy(b.dataset.bndBuy, ci ? ci.value : ''); take(r); if (r && r.ok) { try { buySound(); } catch {} } });
+    $$('[data-bnd-buy]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; const ci = document.querySelector('[data-bnd-code="' + b.dataset.bndBuy + '"]'); const r = await window.cloudy.bundleBuy(b.dataset.bndBuy, ci ? ci.value : '').catch(() => ({ ok: false, error: 'Das hat nicht geklappt.' })); take(r); if (r && r.ok) { try { buySound(); } catch {} } });
     $$('[data-bnd-try]').forEach(b => b.onclick = () => { const bb = (shop.bundles || []).find(x => x.id === b.dataset.bndTry); if (bb) startTry(bb.items); });
     const rb = $('#bndRnd'); if (rb) rb.onclick = () => { const i = $('#bndCodes'); i.value = (i.value.trim() ? i.value.trim().replace(/[,\s]+$/, '') + ', ' : '') + rndCode(); bndDraft.codes = i.value; };
     const bc = $('#bndCodes'); if (bc) bc.oninput = () => bndDraft.codes = bc.value;
@@ -590,7 +590,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     const sv = $('#bndSave'); if (sv) sv.onclick = async () => { const items = [...bndSel]; if (items.length < 2) { $('#bndMsg').textContent = L('Wähle mindestens 2 Items.'); return; } sv.disabled = true; const r = await window.cloudy.bundleAdmin({ name: bndDraft.name, price: +bndDraft.price, items, stock: +bndDraft.stock || 0, hours: +bndDraft.hours || 0, hidden: bndDraft.hidden, codes: bndDraft.codes }); if (r && r.ok) { bndSel.clear(); Object.assign(bndDraft, { name: '', price: '', stock: '', hours: '', hidden: false, codes: '' }); } take(r); };
   }
   window.cloudyShop = { state: () => shop, tryOn: ids => startTry(ids), look: () => { const sk = (skins || []).find(x => x.id === sel) || (skins || [])[0], im = sk && load(sk.data); return { skin: im && im.complete && im.naturalWidth ? im : null, slim: !!(sk && sk.model === 'slim'), equip: eqView(), extra: glbExtra }; } };
-  window.shopTryOn = id => { const c = shop && shop.catalog.find(x => x.id === id); if (!c) return; if (window.shopGoTab) window.shopGoTab(c.plus ? 'plus' : c.owner ? 'owner' : c.cat); startTry([id]); };
+  window.shopTryOn = id => { const c = shop && shop.catalog.find(x => x.id === id); if (!c) return; if (window.shopGoTab) window.shopGoTab(c.plus ? 'plus' : c.owner ? 'owner' : FX_CATS.includes(c.cat) ? 'fx' : c.cat); startTry([id]); };
   function startTry(ids) { // mehrere Items gleichzeitig anprobieren (Paket) oder eins
     const t = {}; for (const id of ids) { const c = shop.catalog.find(x => x.id === id); if (c) t[c.cat] = id; }
     if (t.cape || t.wings) ang3 = 200; // Umhang/Fluegel: mit dem Ruecken zur Kamera anfangen
@@ -643,10 +643,10 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   let cdT = 0; function cd() { const e = $('#dealCd'); if (!e) return; const ms = Math.max(0, +e.dataset.end - Date.now()), h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60; e.textContent = `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; if (ms <= 0 && !cd.re) { cd.re = 1; setTimeout(async () => { cd.re = 0; try { shop = await window.cloudy.shopState(); paintShop(); } catch {} }, 4000); } }
   function dyeBox(id) {
     const it = shop.catalog.find(c => c.id === id); if (!it) return; const cur = (shop.dye || {})[id] || { c: '', g: '' }; let d = $('#dyeBox'); if (d) d.remove();
-    d = document.createElement('div'); d.id = 'dyeBox'; d.className = 'glass dyebox'; const pet = /^pet-/.test(id);
+    d = document.createElement('div'); d.id = 'dyeBox'; d.dataset.tab = shopTab; d.className = 'glass dyebox'; const pet = /^pet-/.test(id);
     const PRE = ['#ffffff', '#ff6b6b', '#ffa45c', '#ffe866', '#8cf5c8', '#4aa3ff', '#9fd3ff', '#c09cff', '#ff9ecf', '#1b2236'];
     const lv = ((shop.pets || {})[id] || {}).lv || 1, pal = (shop.petColors || []);
-    d.innerHTML = `<b>🎨 ${escL(it.name)}</b>` + (pet ? `<small class="muted">${L('Pets schalten mit Spielzeit neue Farben frei.')}</small><div class="dyesw">${[['', L('Original'), 1], ...pal.map(p => [p[1], p[2], p[0]])].map(([c, n, need]) => `<button class="dsw ${cur.c === c ? 'on' : ''}" data-dc="${c}" ${lv < need ? 'disabled title="' + L('ab Stufe') + ' ' + need + '"' : ''} style="--c:${c || 'transparent'}">${lv < need ? '🔒' : ''}<span>${escL(n)}</span></button>`).join('')}</div>`
+    d.innerHTML = `<b>🎨 ${escL(L(it.name))}</b>` + (pet ? `<small class="muted">${L('Pets schalten mit Spielzeit neue Farben frei.')}</small><div class="dyesw">${[['', L('Original'), 1], ...pal.map(p => [p[1], p[2], p[0]])].map(([c, n, need]) => `<button class="dsw ${cur.c === c ? 'on' : ''}" data-dc="${c}" ${lv < need ? 'disabled title="' + L('ab Stufe') + ' ' + need + '"' : ''} style="--c:${c || 'transparent'}">${lv < need ? '🔒' : ''}<span>${escL(n)}</span></button>`).join('')}</div>`
       : `<label>${L('Hauptfarbe')} <input type="color" id="dyC" value="${cur.c || '#ffffff'}"></label>${id !== 'foot-prints' ? `<label>${L('Leuchtfarbe')} <input type="color" id="dyG" value="${cur.g || '#ffffff'}"></label>` : ''}<div class="dyesw">${PRE.map(c => `<button class="dsw" data-pc="${c}" style="--c:${c}"></button>`).join('')}</div>`)
       + `<div class="tools"><button class="btn" id="dySave">${L('Speichern')}</button><button class="btn ghost" id="dyReset">${L('Original')}</button><button class="btn ghost" id="dyClose">${L('Schließen')}</button></div><small class="muted" id="dyMsg"></small>`;
     const host = $('#shop3d'); if (host) host.insertAdjacentElement('afterend', d); else document.body.appendChild(d);
@@ -661,7 +661,15 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     prev();
   }
   { const pg = $('#p-shop'), h = pg && pg.querySelector('h2'), c = $('.coin'); if (h && c) { const hd = document.createElement('div'), l = document.createElement('div'), t = c.parentNode; hd.className = 'shhead'; h.before(hd); l.append(h, pg.querySelector('.shintro')); t.classList.add('shacts'); hd.append(l, t); hd.after($('#redeemCard')); const mini = document.createElement('div'); mini.className = 'shmini'; mini.append($('#shopPerf'), $('#shopFriends')); $('.shp').append(mini); } }
+  // Halb getippte Codes, die Suche und das Limited-Formular überleben das Neuzeichnen
   function paintShop() {
+    const S = '#p-shop [data-lim-code],#p-shop [data-bnd-code],#limForm input,#limForm select', K = e => e.id ? '#' + e.id : e.dataset.limCode ? `[data-lim-code="${e.dataset.limCode}"]` : `[data-bnd-code="${e.dataset.bndCode}"]`, act = document.activeElement, kept = $$(S).map(e => [K(e), e.type === 'checkbox' ? e.checked : e.value, e === act, e.selectionStart]), q = act && act.id === 'shopQ' ? act.selectionStart : -1, db = $('#dyeBox'); if (db && db.dataset.tab !== shopTab) { dyeTry = null; db.remove(); }
+    if (paintShop.tab !== shopTab) { if (paintShop.tab) $('#shopMsg').textContent = ''; paintShop.tab = shopTab; }
+    paintShop0();
+    for (const [k, v, f, p] of kept) { const e = $(k); if (!e) continue; if (e.type === 'checkbox') e.checked = v; else e.value = v; if (f) { e.focus(); try { e.setSelectionRange(p, p); } catch {} } }
+    if (q >= 0) { const n = $('#shopQ'); if (n) { n.focus(); n.setSelectionRange(q, q); } }
+  }
+  function paintShop0() {
     paintCoins(); paintCl(); const box = $('#shopItems'); if (!box || !shop) return; regCustom(); window.__shopAdmin = !!shop.admin; window.shopCatalog = shop.catalog;
     const adm = $('#shopAdmin'); if (adm) adm.style.display = shop.admin ? '' : 'none';
     paint3d(eqView()); loop3(); paintHero(); tryBar();
@@ -690,16 +698,16 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     try { window.shopOpenTab && window.shopOpenTab(side ? shopTab : null); } catch {}
     if (shopFilt !== 'all' && shopFilt !== 'new' && shopFilt !== 'own') shopFilt = 'all';
     const qq = shopQ.trim().toLowerCase();
-    const fl = cat => shop.catalog.filter(i => (cat === 'owner' ? i.owner : (cat === 'fx' ? FX_CATS.includes(i.cat) : i.cat === cat) && !i.plus && !i.owner) && (shopFilt === 'all' || (shopFilt === 'own') === shop.owned.includes(i.id)) && (!qq || String(i.name).toLowerCase().includes(qq)));
+    const fl = cat => shop.catalog.filter(i => (cat === 'owner' ? i.owner : (cat === 'fx' ? FX_CATS.includes(i.cat) : i.cat === cat) && !i.plus && !i.owner) && (shopFilt === 'all' || (shopFilt === 'own') === shop.owned.includes(i.id)) && (!qq || (i.name + ' ' + L(i.name)).toLowerCase().includes(qq)));
     const card = (i, cat) => {
       const own = shop.owned.includes(i.id), on = shop.equip[cat] === i.id;
       const col = (ITEMS[i.id] || {}).c || ['#7fb8ff', '#2a4a8a'], anim = window.Glb3d && Glb3d.isAnimated && Glb3d.isAnimated(i.id);
       const price = i.owner ? 'Owner' : i.plus ? L('Mit Cloudy+ inklusive') : i.cat === 'emote' && !i.price ? L('Für alle kostenlos') : shop.admin ? `<span contenteditable="plaintext-only" spellcheck="false" title="Admin: Preis anklicken und ändern (leer = Standardpreis)" data-pr="${i.id}" class="admprice">${i.was || i.price}</span> CC · gratis (Admin)` : i.excl && !own ? (i.excl === 'weekly' ? L('Belohnung der Wochenaufgabe') : L('Cloudy+-Monatsitem')) : own ? L('Gekauft') : i.deal ? `<s>${i.was}</s> <b class="pr">${cc(i.price)}</b>` : `<b class="pr">${cc(i.price)}</b>`;
       const main = own && i.cat === 'emote' ? `<button class="btn ghost" disabled title="${L('Im Spiel B gedrückt halten und das Emote wählen')}">${L('Im Spiel: Taste B')}</button>` : own ? `<button class="btn ${on ? 'ghost' : ''}" data-eq="${i.id}" data-cat="${i.cat}">${on ? 'Ablegen' : 'Anlegen'}</button>` : i.excl ? `<button class="btn ghost" disabled>${i.excl === 'weekly' ? L('Nur als Belohnung') : L('Nur mit Cloudy+')}</button>` : i.plus || i.owner ? `<button class="btn ghost" disabled>${i.plus ? L('Kommt mit Cloudy+') : 'Owner'}</button>` : canPay(i.price) ? `<button class="btn" data-buy="${i.id}">Kaufen</button>` : `<button class="btn ghost" disabled>${L('Dir fehlen')} ${i.price - shop.coins} CC</button>`;
-      const ic = (attr, label, d) => `<button class="shic" ${attr} title="${label}" aria-label="${label}: ${escL(i.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+      const ic = (attr, label, d) => `<button class="shic" ${attr} title="${label}" aria-label="${label}: ${escL(L(i.name))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
       const tools = ic(`data-try="${i.id}"`, i.cat === 'emote' ? L('Ansehen') : L('Anprobieren'), 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z') + (own && i.dye ? ic(`data-dye="${i.id}"`, L('Färben'), 'M12 3c4 5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2-6 6-11z') : '') + (own && i.cat !== 'emote' && !shop.admin && !i.custom && !i.plus && !i.owner ? ic(`data-gift="${i.id}"`, L('Verschenken'), 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S9 2.5 7 4.5 12 7 12 7s3-4.5 5-2.5S12 7 12 7') : '');
       return `<div class="glass shi ${on ? 'sel' : ''} ${own ? 'own' : ''}" data-card="${i.id}" style="--c1:${col[0]};--c2:${col[1]}"><div class="shtags">${i.deal && !own ? `<span class="dealtag">−${i.deal}%</span>` : ''}${on ? `<span class="shtag on">${L('Angelegt')}</span>` : ''}${anim ? `<span class="shtag">${L('Animiert')}</span>` : ''}</div><div class="shtools">${tools}</div><div class="i3h" data-i3="${i.id}"></div>
-        <div class="shinfo"><b ${shop.admin ? `contenteditable="plaintext-only" spellcheck="false" title="Admin: Namen anklicken und ändern" data-rn="${i.id}"` : `title="${escL(i.name)}"`}>${i.name}</b><small>${price}</small>${FX_INFO[i.cat] ? `<small class="muted">${L(FX_INFO[i.cat])}</small>` : ''}${i.cat === 'pet' && own ? petLvHtml(i.id) : ''}</div>${main}
+        <div class="shinfo"><b ${shop.admin ? `contenteditable="plaintext-only" spellcheck="false" title="Admin: Namen anklicken und ändern" data-rn="${i.id}"` : `title="${escL(L(i.name))}"`}>${shop.admin ? i.name : L(i.name)}</b><small>${price}</small>${FX_INFO[i.cat] ? `<small class="muted">${L(FX_INFO[i.cat])}</small>` : ''}${i.cat === 'pet' && own ? petLvHtml(i.id) : ''}</div>${main}
         ${shop.admin && !i.plus && !i.owner ? `<button class="btn ghost adm ${i.hidden ? 'tagon' : ''}" data-hide="${i.id}|${i.hidden ? 0 : 1}" title="Admin: ${i.hidden ? 'Wieder im Shop anzeigen' : 'Im Shop verstecken (niemand kann es mehr kaufen)'}">${i.hidden ? 'Versteckt – zeigen' : 'Verstecken'}</button>` : ''}${shop.admin && i.custom ? `<button class="btn ghost adm" data-ci-del="${i.id}">Löschen</button>` : ''}</div>`;
     };
     window.__shopCard = card;
@@ -759,10 +767,10 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   }
   window.cloudy.on('clientBuild', d => { if (d.status) buildStatus = d.status; if (d.line) buildLog = d.line; paintCl(); });
   function buySound() { if (window.cloudySnd) window.cloudySnd('buy'); }
-  async function act(p) { const r = await p; if (r.state) { shop = r.state; window.shopCatalog = shop.catalog; } $('#shopMsg').textContent = r.ok ? '' : L(r.error); paintShop(); return r; }
+  async function act(p) { const r = await Promise.resolve(p).catch(() => null) || { ok: false, error: 'Das hat nicht geklappt.' }; if (r.state) { shop = r.state; window.shopCatalog = shop.catalog; } $('#shopMsg').textContent = r.ok ? '' : L(r.error); paintShop(); return r; }
   async function equip(cat, id) {
-    const r = await act(window.cloudy.shopEquip({ cat, id }));
-    if (cat === 'cape' && r.ok) { if (id && ITEMS[id] && ITEMS[id].raw) await window.cloudy.capeSave(await rawCape(id)); else if (id && ITEMS[id] && ITEMS[id].img) await window.cloudy.capeClear(); else if (id) await window.cloudy.capeSave(await capeTexHi(id)); else await window.cloudy.capeClear(); $('#shopMsg').textContent = L('Umhang gesetzt – gilt beim nächsten Spielstart (mit der Cloudy-Client-Mod).'); }
+    const had = !!shop.equip.cape, r = await act(window.cloudy.shopEquip({ cat, id }));
+    if (cat === 'cape' && r.ok) { if (id && ITEMS[id] && ITEMS[id].raw) await window.cloudy.capeSave(await rawCape(id), had ? 'shop' : 'first'); else if (id && ITEMS[id] && ITEMS[id].img) await window.cloudy.capeClear(had ? 'item' : 'first'); else if (id) await window.cloudy.capeSave(await capeTexHi(id), had ? 'shop' : 'first'); else await window.cloudy.capeClear('shop'); $('#shopMsg').textContent = L('Umhang gesetzt – gilt beim nächsten Spielstart (mit der Cloudy-Client-Mod).'); }
   }
   { const cat = $('#ciCat'), add = $('#ciAdd'); if (cat) {
     cat.onchange = () => { $('#ciSky').style.display = cat.value === 'sky' ? 'inline-flex' : 'none'; };
@@ -795,11 +803,11 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
       const names = fresh.map(x => x.name).join(', '), t = document.createElement('div'); t.id = 'limToast'; t.className = 'updt';
       t.innerHTML = `<span>⏳ ${L('Neues Limited im Shop')}: <b>${escL(names)}</b></span> <button class="btn" style="height:30px;padding:0 12px;margin-left:10px">${L('Zum Shop')}</button> <button class="btn ghost" style="height:30px;padding:0 10px">✕</button>`;
       document.body.appendChild(t); const bs = t.querySelectorAll('button');
-      bs[0].onclick = () => { t.remove(); try { window.go('shop'); } catch {} }; bs[1].onclick = () => t.remove(); setTimeout(() => t.remove(), 20000);
+      bs[0].onclick = () => { t.remove(); try { window.go('shop'); window.shopGoTab('lim'); } catch {} }; bs[1].onclick = () => t.remove(); setTimeout(() => t.remove(), 20000);
       if (!document.hasFocus() && window.cloudy.notify) window.cloudy.notify({ title: 'Cloudy', body: '⏳ ' + L('Neues Limited im Shop') + ': ' + names, kind: 'limited' });
     } catch {}
   }
-  const pollShop = async () => { if (document.hidden) return; try { const n = await window.cloudy.shopState(); if (!n) return; limNews(n); const sig = JSON.stringify([n.coins, n.owned, n.equip, n.catalog.map(c => c.name)]); shop = n; window.shopCatalog = n.catalog; if (sig !== lastShop) { lastShop = sig; if ($('#p-shop').classList.contains('on')) paintShop(); else paintCoins(); } else paintCoins(); } catch {} }; // alle 15 s: Coins, Items, Namen vom Server (Admin-Änderungen, Geschenke) ohne Neustart
+  const pollShop = async () => { if (document.hidden) return; try { const n = await window.cloudy.shopState(); if (!n) return; limNews(n); const sig = JSON.stringify([n.coins, n.owned, n.equip, n.catalog.map(c => [c.name, c.price]), n.limited, n.bundles, n.dye]); shop = n; window.shopCatalog = n.catalog; if (sig !== lastShop) { lastShop = sig; if ($('#p-shop').classList.contains('on')) paintShop(); else paintCoins(); } else paintCoins(); } catch {} }; // alle 15 s: Coins, Items, Namen vom Server (Admin-Änderungen, Geschenke) ohne Neustart
   window.pollShop = pollShop;
   setInterval(pollShop, 15000); window.addEventListener('focus', pollShop);
   window.cloudy.on('coins', d => { shop = d.state; paintShop(); const m = $('#shopMsg'); if (m) m.textContent = `+${d.gain} CC ${L('fürs Spielen')} ✓`; });
