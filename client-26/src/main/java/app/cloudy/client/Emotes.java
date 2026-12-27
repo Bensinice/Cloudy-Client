@@ -182,6 +182,7 @@ public final class Emotes {
 					case "armL" -> set(model.leftArm, v, -1);
 					case "legR" -> set(model.rightLeg, v, 1);
 					case "legL" -> set(model.leftLeg, v, -1);
+					case "hop" -> { for (ModelPart q : new ModelPart[] {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg}) q.y -= v[1]; }
 					default -> {}
 				}
 			}

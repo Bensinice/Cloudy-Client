@@ -898,8 +898,9 @@ async function msAuthNew() {
 }
 
 // ---- Cloudy Client (Umhang, HUD, Code-Client) ----
-const mcOk = v => { const m = /^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(v)); if (!m) return false; const a = +m[1], b = +m[2], c = +(m[3] || 0); return a > 1 || (a === 1 && (b > 21 || (b === 21 && c >= 4))) && (a !== 26 || b > 4 || (b === 4 && c >= 1)); };  // Client-Mod: jede Release ab 1.21.4, bei den neuen Nummern ab 26.4.1
-const is26 = v => /^26\.4\.[1-9]\d*$/.test(String(v)); // eigene Quellen (client-26), fertiges Jar wird mitgeliefert
+const mcOk = v => { const m = /^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(v)); if (!m) return false; const a = +m[1], b = +m[2], c = +(m[3] || 0); return a > 1 || (a === 1 && (b > 21 || (b === 21 && c >= 4))) && (a !== 26 || b !== 4 || c >= 1); };  // Client-Mod: jede Release ab 1.21.4, bei den neuen Nummern ab 26.1 (ohne 26.4.0)
+const line26 = v => /^26\.4\.[1-9]\d*$/.test(String(v)) ? '26' : (/^(26\.[1-3])(\.\d+)?$/.exec(String(v)) || [])[1] || ''; // welches der mitgelieferten 26er-Jars passt: '26' = 26.4.x, sonst '26.1', '26.2', '26.3'
+const is26 = v => !!line26(v); // eigene Quellen (client-26), fertiges Jar wird mitgeliefert
 const CLIENT_MC = ['1.21.4'];
 const CODE_HASH = '7d0e0559ecaefa91981c9e43fa6516c896de60a21130a167dd51dac9a4a62107';  // SHA-256 des Freischalt-Codes
 const clientFile = path.join(app.getPath('userData'), 'client.json');
@@ -918,7 +919,7 @@ const isAdminNow = () => { try { const u = currentUser && readAuth().users[curre
 const CLIENT_BUILD = '0.9.143'; // Stand der Client-Mod (nicht die Launcher-Version) – passend zu client-src/.../cloudy-cos/build-<Stand>.txt
 const make26 = mc => { // Client-Mod fuer 26.x einmal pro Update zusammensetzen (Code von dort, Bilder/Modelle aus dem 1.21.4-Jar)
   if (!is26(mc)) return;
-  const code = path.join(__dirname, 'client', 'cloudy-client-26.jar'), base = clientJar('1.21.4'), out = path.join(userClientDir, `cloudy-client-${mc}.jar`);
+  const code = path.join(__dirname, 'client', `cloudy-client-${line26(mc)}.jar`), base = clientJar('1.21.4'), out = path.join(userClientDir, `cloudy-client-${mc}.jar`);
   try {
     if (!base || !fs.existsSync(code) || !jarFresh(base) || !jarFresh(code)) return;
     if (jarFresh(out) && fs.statSync(out).mtimeMs >= Math.max(fs.statSync(base).mtimeMs, fs.statSync(code).mtimeMs)) return;
@@ -955,7 +956,7 @@ async function buildClasspath(custom, mc) {
 let clientBuilding = false; const clientBuildSubs = new Set(); const onClientBuild = fn => { clientBuildSubs.add(fn); return () => clientBuildSubs.delete(fn); };
 // Baut die Client-Mod selbst: lädt JDK 21 und Gradle in den Cloudy-Ordner, baut aus client-src und legt die Jar ab
 async function buildClient(mc) {
-  mc = bv(mc || '1.21.4'); if (!mcOk(mc)) return { ok: false, error: 'Die Client-Mod gibt es ab Minecraft 1.21.4 und für 26.4.1.' };
+  mc = bv(mc || '1.21.4'); if (!mcOk(mc)) return { ok: false, error: 'Die Client-Mod gibt es ab Minecraft 1.21.4 und für 26.1 bis 26.4.1.' };
   const n26 = is26(mc); if (!/^1\./.test(mc) && !n26) return { ok: false, error: 'Für Minecraft ' + mc + ' gibt es die Client-Mod noch nicht.' };
   if (clientBuilding) return { ok: false, error: 'Der Bau läuft schon.' };
   const src = path.join(__dirname, 'client-src');
@@ -981,8 +982,8 @@ async function buildClient(mc) {
       fs.rmSync(arc, { force: true }); if (!fs.existsSync(gbin)) throw new Error('Gradle konnte nicht entpackt werden.');
       if (!IS_WIN) fs.chmodSync(gbin, 0o755);
     }
-    const wdir = path.join(tools, 'client-build'), work = n26 ? path.join(wdir, 'client-26') : wdir; fs.rmSync(wdir, { recursive: true, force: true });
-    if (n26) { fs.cpSync(path.join(__dirname, 'client-26'), work, { recursive: true }); fs.cpSync(src, path.join(wdir, 'client-src'), { recursive: true }); } else fs.cpSync(src, work, { recursive: true });
+    const wdir = path.join(tools, 'client-build'), ln = line26(mc), work = n26 ? (ln === '26' ? path.join(wdir, 'client-26') : path.join(wdir, 'port')) : wdir; fs.rmSync(wdir, { recursive: true, force: true });
+    if (n26) { fs.cpSync(path.join(__dirname, 'client-26'), path.join(wdir, 'client-26'), { recursive: true }); fs.cpSync(src, path.join(wdir, 'client-src'), { recursive: true }); if (ln !== '26') require('./client-26/port.js').port(ln, work, wdir); } else fs.cpSync(src, work, { recursive: true });
     if (!n26) { // 26.x: feste Versionen aus client-26/gradle.properties
     st(`Suche Versionen für Minecraft ${mc} …`);
     const yarn = (await getJSON(`https://meta.fabricmc.net/v2/versions/yarn/${mc}`))[0]; if (!yarn) throw new Error(`Für Minecraft ${mc} gibt es noch keine Fabric-Mappings.`);
@@ -1634,6 +1635,16 @@ const CATALOG = [
   { id: 'emote-floss', cat: 'emote', name: 'Floss', price: 600 },
   { id: 'emote-highfive', cat: 'emote', name: 'High-Five (Combo)', price: 0 },
   { id: 'emote-duet', cat: 'emote', name: 'Tanz-Duett (Combo)', price: 500 },
+  { id: 'emote-heart', cat: 'emote', name: 'Herz zeigen', price: 300 },
+  { id: 'emote-jump', cat: 'emote', name: 'Luftsprung', price: 400 },
+  { id: 'emote-run', cat: 'emote', name: 'Auf der Stelle rennen', price: 300 },
+  { id: 'emote-robot', cat: 'emote', name: 'Roboter', price: 600 },
+  { id: 'emote-think', cat: 'emote', name: 'Nachdenken', price: 300 },
+  { id: 'emote-flex', cat: 'emote', name: 'Muskeln zeigen', price: 400 },
+  { id: 'emote-jacks', cat: 'emote', name: 'Hampelmann', price: 300 },
+  { id: 'emote-guitar', cat: 'emote', name: 'Luftgitarre', price: 600 },
+  { id: 'emote-bow', cat: 'emote', name: 'Verbeugen', price: 300 },
+  { id: 'emote-fistbump', cat: 'emote', name: 'Faustgruß (Combo)', price: 0 },
   { id: 'trail-stars', cat: 'trail', name: 'Sternenspur', price: 450 },
   { id: 'trail-clouds', cat: 'trail', name: 'Wolkenspur', price: 350 },
   { id: 'trail-gold', cat: 'trail', name: 'Gold-Funken', price: 600 },
@@ -3021,7 +3032,8 @@ ipcMain.handle('launch', async (_e, o) => {
   if (launching) return { ok: false, busy: true, error: launchCancelled ? 'Der abgebrochene Start wird noch beendet. Versuch es gleich noch einmal.' : 'Minecraft wird schon gestartet.' };
   launching = true; try { return await launchGame(o); } finally { launching = false; }
 });
-async function launchGame({ username, version, type, ram, world, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx }) {
+const perf26File = path.join(app.getPath('userData'), 'perf26.json'), perf26Bad = () => { try { return JSON.parse(fs.readFileSync(perf26File, 'utf8')) || {}; } catch { return {}; } };
+async function launchGame({ username, version, type, ram, world, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx, perf26 = 0 }) {
   if (cfgPatch({}).gateOk !== true) throw new Error('Access code required.');
   if (mcProc) return { ok: false, error: 'Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.' }; // nie zwei Cloudy-Clients gleichzeitig
   if (!currentUser && !offlineMode) return { ok: false, error: 'Bitte zuerst bei Cloudy anmelden.' };
@@ -3038,12 +3050,13 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
   launchCancelled = false;
   const t0 = Date.now();
   const launcher = new Client();
-  const tail = [];
+  const tail = []; let use26 = false; // Sodium & Co. in 26.x bei diesem Start aktiv?
   let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; send('gameReady', { ms: Date.now() - t0, version }); } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
   launcher.on('progress', p => send('progress', { task: p.task, total: p.total, type: p.type }));
   launcher.on('debug', log);
   launcher.on('data', log);
   launcher.on('close', code => {
+    if (code && use26 && !launchCancelled && (!ready || code === 3221225477 || code === -1073741819)) { try { fs.writeFileSync(perf26File, JSON.stringify({ ...perf26Bad(), [bv(version)]: Date.now() })); } catch {} send('perf26off', { v: bv(version) }); } // abgestuerzt: beim naechsten Start wieder ohne
     try { if (syncOpts !== false) optsSync.snapshot(gameDir(version), sharedDir); } catch {}
     if (win && !win.isDestroyed() && win.isMinimized()) win.restore(); // restore() würde ein maximiertes Fenster verkleinern
     let head = '';
@@ -3082,16 +3095,16 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
         send('status', 'Richte Fabric ein …');
         custom = await ensureFabric(version);
         fs.mkdirSync(modsDir(version), { recursive: true });
-        const perfOk = /^1\.(1[7-9]|2[01])(\.|$)/.test(bv(version)); // Sodium & Co. nur für getestete Versionen (1.17–1.21); neue Versionen (z. B. 26.x) stürzen damit auf manchen PCs nativ ab
+        const perf1 = /^1\.(1[7-9]|2[01])(\.|$)/.test(bv(version)), perfOk = perf1 || (use26 = !!perf && +perf26 > 0 && +bv(version).split('.')[0] >= 26 && !(perf26Bad()[bv(version)] > +perf26)); // 26.x nur, wenn in den Einstellungen erlaubt und noch nicht damit abgestürzt. Sodium & Co. nur für getestete Versionen (1.17–1.21); neue Versionen (z. B. 26.x) stürzen damit auf manchen PCs nativ ab
         if (!perfOk) { // schon installierte Leistungs-Mods für diese Version abschalten (Absturz 0xC0000005 vermeiden)
           try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|lithium|ferritecore|ferrite-core|entityculling|modernfix|iris|trender)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {}
           if (perf) send('status', 'Neue Version: Leistungs-Mods werden zur Sicherheit übersprungen …');
         }
-        const wantMods = ['fabric-api', ...(perf && perfOk ? (gfx === 'vulkan' ? PERF_VK : PERF).slice(1) : [])];
+        const wantMods = ['fabric-api', ...(perf && perfOk ? (gfx === 'vulkan' && perf1 ? PERF_VK : PERF).slice(1) : [])];
         const mrOk = (perf || clientMods.length > 0) && !modsFresh(version, wantMods) ? await modrinthUp() : true; // alles frisch geprüft: keine Netzabfrage nötig
         if (!mrOk) send('status', 'Modrinth ist nicht erreichbar – Mod-Downloads werden übersprungen, Minecraft startet trotzdem.');
         if (perf && mrOk) {
-          const vk = gfx === 'vulkan' && perfOk;
+          const vk = gfx === 'vulkan' && perf1;
           if (vk) { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^(sodium|immediatelyfast|iris)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {} send('status', 'Vulkan-Modus (VulkanMod, experimentell) …'); }
           else { try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar.disabled') && /^(sodium|immediatelyfast)/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f.slice(0, -9))); } catch {} try { for (const f of fs.readdirSync(modsDir(version))) if (f.endsWith('.jar') && /^vulkanmod/i.test(f)) fs.renameSync(path.join(modsDir(version), f), path.join(modsDir(version), f + '.disabled')); } catch {} }
           send('status', 'Prüfe Leistungs-Mods …'); await installMod(wantMods[0], version).catch(() => {}); await Promise.all(wantMods.slice(1).map(m => installMod(m, version).catch(() => {}))); // Fabric API zuerst, weil andere sie als Abhängigkeit laden
@@ -3099,7 +3112,7 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
           try { // Pruefen, ob die Leistungs-Mods wirklich da sind, und es sichtbar sagen (statt still ohne sie zu starten)
             const have = fs.readdirSync(modsDir(version)).filter(f => f.endsWith('.jar')).map(f => f.toLowerCase());
             const miss = (perfOk ? (vk ? PERF_VK : PERF) : []).filter(m => m !== 'fabric-api' && !have.some(f => f.includes(m.replace('-', '')) || f.includes(m)));
-            if (!perfOk) send('status', 'Hinweis: Für ' + bv(version) + ' werden Sodium & Co. nicht installiert (nur 1.17–1.21) – dadurch weniger FPS.');
+            if (!perfOk) send('status', 'Hinweis: Für ' + bv(version) + ' werden Sodium & Co. nicht installiert – dadurch weniger FPS. (Einstellungen → Spiel)');
             else if (miss.length) send('status', 'Leistungs-Mods fehlen: ' + miss.join(', ') + ' (Modrinth-Download fehlgeschlagen?) – Minecraft startet trotzdem.');
           } catch {}
         }

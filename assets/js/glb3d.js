@@ -206,8 +206,10 @@ const SK = '#c99a72', SD = '#b5835c', HA = '#4a2f1a', HL = '#5d3d24', SH = '#2fb
     const set = (g, v, side) => { if (!g) return; g.rotation.set(v[1] * D, side * v[2] * D, -side * v[3] * D, 'ZYX'); };
     for (const k of ['armR', 'armL', 'legR', 'legL']) { const g = parts[k]; if (g) g.rotation.set(0, 0, 0); }
     if (parts.head) parts.head.rotation.set(0, 0, 0);
+    if (parts.root && parts.hopY) { parts.root.position.y -= parts.hopY; } parts.hopY = 0;
     if (!e || t < 0 || t > 1) return;
     const P = e.parts || {};
+    if (P.hop && parts.root) { parts.hopY = sample(P.hop, t)[1] / 16; parts.root.position.y += parts.hopY; }
     if (P.head) { const v = sample(P.head, t); parts.head.rotation.set(v[1] * D, -v[2] * D, -v[3] * D, 'ZYX'); }
     set(parts.armR, sample(P.armR, t), 1); set(parts.armL, sample(P.armL, t), -1); set(parts.legR, sample(P.legR, t), 1); set(parts.legL, sample(P.legL, t), -1);
   }

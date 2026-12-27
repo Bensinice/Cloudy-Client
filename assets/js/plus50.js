@@ -78,6 +78,7 @@
   }
 
   // ---------- Absturz in einfacher Sprache ----------
+  C.on('perf26off', ({ v }) => toast(T(`Mit Sodium ist Minecraft ${v} abgestürzt. Cloudy startet diese Version ab jetzt ohne. In den Einstellungen kannst du es neu versuchen.`, `Minecraft ${v} crashed with Sodium. Cloudy now starts this version without it. You can try again in the settings.`), 15000));
   C.on('closed', ({ code, why }) => {
     const m = $('#modal > .glass'); if (!m) return; m.querySelector('.x5why')?.remove(); m.classList.remove('x5known'); if (!code || !why || !on('crash')) return;
     const v = version, ram = +cfg(v).ram || 4, again = o => { $('#modal').style.display = 'none'; play(undefined, o); }, setRam = n => { setCfg(v, 'ram', n); $('#modal').style.display = 'none'; play(); };

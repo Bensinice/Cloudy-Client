@@ -9,7 +9,7 @@
     const on = S.get('verArt', true) && !document.documentElement.classList.contains('perf'), box = document.querySelector('#vgrid'); if (!box) return;
     box.classList.toggle('vart', on); if (!on) return;
     box.querySelectorAll('.tile').forEach((t, i) => {
-      const v = list[i]; if (!v) return; const k = key(v), sel = t.classList.contains('sel'), mod = v.id === '1.21.4' || /^26\.4\.[1-9]\d*$/.test(v.id);
+      const v = list[i]; if (!v) return; const k = key(v), sel = t.classList.contains('sel'), mod = v.id === '1.21.4' || /^26\.([1-3](\.\d+)?|4\.[1-9]\d*)$/.test(v.id);
       const d = v.date ? new Date(v.date).toLocaleDateString(document.documentElement.lang === 'de' ? 'de-DE' : document.documentElement.lang || 'en', { month: 'short', year: 'numeric' }) : '';
       const sub = [k === 'snap' ? 'Snapshot' : N[k], d].filter(Boolean).join(' · ') || 'Release';
       t.innerHTML = `<i class="va" style="--a:url(../versions/${k}.webp);--x:${(i * 61 + 34) % 101}%"></i><span class="vtag">${sel ? '<em class="on"></em>' : ''}${mod ? '<em class="md">Cloudy-Mod</em>' : ''}</span><b></b><small></small>`;

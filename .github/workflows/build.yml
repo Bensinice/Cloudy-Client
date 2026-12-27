@@ -26,6 +26,13 @@ jobs:
         with: { gradle-version: 9.9.4 }
       - run: cd client-26 && gradle build --no-daemon
       - run: cp client-26/build/libs/cloudy-client-26-1.4.0.jar out/cloudy-client-26.jar
+      # Aeltere 26er: gleiche Quellen, per port.js umgewandelt
+      - run: |
+          for v in 26.1 26.2 26.3; do
+            node client-26/port.js $v /tmp/port-$v
+            (cd /tmp/port-$v && gradle build --no-daemon)
+            cp /tmp/port-$v/build/libs/cloudy-client-26-1.4.0.jar out/cloudy-client-$v.jar
+          done
       - uses: actions/upload-artifact@v4
         with: { name: cloudy-client, path: out/ }
   windows:

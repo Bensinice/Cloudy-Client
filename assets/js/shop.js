@@ -67,6 +67,16 @@
     'emote-floss': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-floss.png', ar: 1, glb: true },
     'emote-highfive': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-highfive.png', ar: 1, glb: true },
     'emote-duet': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-duet.png', ar: 1, glb: true },
+    'emote-heart': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-heart.png', ar: 1, glb: true },
+    'emote-jump': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-jump.png', ar: 1, glb: true },
+    'emote-run': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-run.png', ar: 1, glb: true },
+    'emote-robot': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-robot.png', ar: 1, glb: true },
+    'emote-think': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-think.png', ar: 1, glb: true },
+    'emote-flex': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-flex.png', ar: 1, glb: true },
+    'emote-jacks': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-jacks.png', ar: 1, glb: true },
+    'emote-guitar': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-guitar.png', ar: 1, glb: true },
+    'emote-bow': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-bow.png', ar: 1, glb: true },
+    'emote-fistbump': { b: [0, 0, 16, 16], c: ['#ff8ad8', '#2a1030'], img: 'assets/cosmetics3d/icons/emote-fistbump.png', ar: 1, glb: true },
     'trail-stars': { b: [0, 0, 16, 16], c: ['#ffe08a', '#2a2040'], img: 'assets/cosmetics3d/icons/trail-stars.png', ar: 1, glb: true },
     'trail-clouds': { b: [0, 0, 16, 16], c: ['#ffe08a', '#2a2040'], img: 'assets/cosmetics3d/icons/trail-clouds.png', ar: 1, glb: true },
     'trail-gold': { b: [0, 0, 16, 16], c: ['#ffe08a', '#2a2040'], img: 'assets/cosmetics3d/icons/trail-gold.png', ar: 1, glb: true },
@@ -733,7 +743,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
       msg = buildLog ? 'Die Client-Mod konnte nicht automatisch eingerichtet werden.' : 'Die Client-Mod wird automatisch eingerichtet …';
       btn = buildLog ? '<button class="btn" id="clBuild">Erneut versuchen</button>' : (c.src ? '' : '<span class="muted">Quellen fehlen – installiere die komplette Cloudy-Version neu.</span>');
     }
-    else if (!c.supported.includes(bvr(version))) { msg = `Für Minecraft ${version} gibt es im Spiel noch keine Cosmetics. Sie laufen in 1.21.4 und 26.4.1.`; btn = `<button class="btn" id="clVer">Auf 1.21.4 wechseln</button>`; }
+    else if (!c.supported.includes(bvr(version))) { msg = `Für Minecraft ${version} gibt es im Spiel noch keine Cosmetics. Sie laufen in 1.21.4 und 26.1 bis 26.4.1.`; btn = `<button class="btn" id="clVer">Auf 1.21.4 wechseln</button>`; }
     else { msg = `✓ Cloudy Client ist installiert und wird automatisch aktuell gehalten. Deine Cosmetics erscheinen in Minecraft ${version}.`; cls = 'ok'; }
     el.style.display = cls === 'ok' ? 'none' : ''; // Alles in Ordnung: kein Client-Kasten im Shop. Updates laufen nur ueber das Update-System; hier erscheint nur noch ein Hinweis, wenn etwas nicht stimmt.
     el.innerHTML = `<div style="font-weight:700">${L2(msg)}</div>${buildLog ? `<small class="muted" style="white-space:pre-wrap;word-break:break-all">${esc(buildLog)}</small>` : ''}${btn}`;
