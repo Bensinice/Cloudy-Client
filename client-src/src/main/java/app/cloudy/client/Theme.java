@@ -37,6 +37,7 @@ public final class Theme {
 			if (mt == mtime) return; // nur neu lesen, wenn sich die Datei geaendert hat
 			mtime = mt;
 			JsonObject o = JsonParser.parseString(Files.readString(Path.of(p))).getAsJsonObject();
+			Sky.read(o);
 			if (o.has("theme")) {
 				JsonObject t = o.getAsJsonObject("theme");
 				JsonArray sky = t.getAsJsonArray("sky");

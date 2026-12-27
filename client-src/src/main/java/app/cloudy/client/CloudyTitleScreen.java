@@ -117,7 +117,7 @@ public class CloudyTitleScreen extends Screen {
 		}
 		c.drawTextWithShadow(this.textRenderer, "Cloudy Client", 8, this.height - 14, 0xFFEAF2FF);
 		String legal = "Not affiliated with Mojang or Microsoft.";
-		if (this.width >= 420) c.drawTextWithShadow(this.textRenderer, legal, this.width - this.textRenderer.getWidth(legal) - 8, this.height - 14, 0xFFB8C6E8);
+		if (this.width / 2 + 90 + this.textRenderer.getWidth(legal) + 8 < this.width) c.drawTextWithShadow(this.textRenderer, legal, this.width - this.textRenderer.getWidth(legal) - 8, this.height - 14, 0xFFB8C6E8);
 		if (hov != null && hov.tip() != null && hov.kind() == ICON) {
 			int tw = this.textRenderer.getWidth(hov.tip()) + 10, tx = hov.x() + hov.w() / 2 - tw / 2, ty = hov.y() - 18;
 			c.fill(tx, ty, tx + tw, ty + 14, 0xE60C1224); c.drawTextWithShadow(this.textRenderer, hov.tip(), tx + 5, ty + 3, 0xFFFFFFFF);

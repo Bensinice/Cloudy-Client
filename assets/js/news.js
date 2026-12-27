@@ -11,7 +11,7 @@
     if (document.querySelector('.news-ov')) return;
     const d = document.createElement('div'); d.className = 'news-ov';
     d.innerHTML = `<div class="glass set news-box"><h3>${esc(L(title))}</h3><div class="tools" style="margin:0 0 10px"><button class="btn" data-tab="u">${esc(L('Updates'))}</button><button class="btn ghost" data-tab="n">${esc(L('Neu hinzugefügt'))}</button><button class="btn ghost" data-tab="s">${esc(L('Cloudy-News'))}</button></div><div data-pane="u">${list.map(entry).join('')}</div><div data-pane="n" style="display:none">${fresh(list)}</div><div data-pane="s" style="display:none"><p class="muted">${esc(L('Lade …'))}</p></div><div class="tools" style="margin:16px 0 0"><button class="btn" data-x>${esc(L('Schließen'))}</button></div></div>`;
-    document.body.appendChild(d); d.onclick = e => { if (e.target === d) d.remove(); }; d.querySelector('[data-x]').onclick = () => d.remove();
+    document.body.appendChild(d); d.onclick = e => { if (e.target === d) d.remove(); }; d.querySelector('[data-x]').onclick = () => d.remove(); d.tabIndex = -1; d.focus(); d.onkeydown = e => { if (e.key === 'Escape') d.remove(); };
     d.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { d.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('ghost', x !== b)); d.querySelectorAll('[data-pane]').forEach(p => p.style.display = p.dataset.pane === b.dataset.tab ? '' : 'none'); });
     loadSrv(d.querySelector('[data-pane="s"]'));
     if (window.setLang) window.setLang(document.documentElement.lang || 'de');
@@ -30,7 +30,7 @@
     let l = []; try { l = await window.cloudy.changelog() || []; } catch {}
     if (!isEn()) return l;
     if (!enLog) { try { enLog = await window.cloudy.changelogEn() || {}; } catch { enLog = {}; } }
-    return l.filter(e => enLog[e.v]).map(e => ({ v: e.v, date: e.date, added: enLog[e.v], fixed: [], removed: [] }));
+    return l.filter(e => enLog[e.v]).map(e => { const f = /^Fixed:\s*/i; return { v: e.v, date: e.date, added: enLog[e.v].filter(x => !f.test(x)), fixed: enLog[e.v].filter(x => f.test(x)).map(x => x.replace(f, '').replace(/^./, c => c.toUpperCase())), removed: [] }; });
   };
   const open = async () => show(await all(), 'Neuigkeiten & alte Updates');
   ['#newsBtn', '#newsBtn2'].forEach(s => { const b = $(s); if (b) b.onclick = open; });

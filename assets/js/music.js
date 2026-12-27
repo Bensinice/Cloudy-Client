@@ -1,70 +1,74 @@
-// Cloudy – Hintergrundmusik: eingebaute Ambient-Musik (im Code erzeugt) und eigene Dateien. Lautstärke, Stumm, Weiter, Auto-Start.
+// Cloudy – Hintergrundmusik: die echte Minecraft-Musik aus dem installierten Spiel (nur gelesen, nicht mitgeliefert) und eigene Dateien. Stücke blenden weich ineinander.
 (function () {
-  const Ambient = {
-    ctx: null, master: null, timer: null, i: -1,
-    start(vol) {
-      if (!this.ctx) {
-        const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), lp = c.createBiquadFilter(), d = c.createDelay(), fb = c.createGain();
-        this.master = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1800; d.delayTime.value = .42; fb.gain.value = .38;
-        this.master.connect(lp); lp.connect(c.destination); lp.connect(d); d.connect(fb); fb.connect(d); d.connect(c.destination);
-      }
-      this.ctx.resume(); this.set(vol); clearInterval(this.timer); this.chord(); this.timer = setInterval(() => this.chord(), 7000);
-    },
-    stop() { clearInterval(this.timer); if (this.ctx) this.ctx.suspend(); },
-    set(v) { if (this.master) this.master.gain.value = v * 0.5; },
-    chord() {
-      const P = [[130.81, 261.63, 329.63, 392, 493.88], [110, 220, 261.63, 329.63, 392], [87.31, 174.61, 220, 261.63, 329.63], [98, 196, 246.94, 293.66, 392]];
-      this.i = (this.i + 1) % P.length; const c = this.ctx, t = c.currentTime;
-      P[this.i].forEach((f, k) => [-6, 6].forEach(det => {
-        const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = det;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k === 0 ? .2 : .1, t + 2.5); g.gain.linearRampToValueAtTime(0, t + 8);
-        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 8.2);
-      }));
-    }
-  };
-  const audio = new Audio(); audio.preload = 'auto';
-  const S = { vol: st.get('mVol', 0.3), muted: st.get('mMuted', false), auto: st.get('mAuto', true), idx: st.get('mIdx', 0), playing: false, files: [], hold: false };
-  const tracks = () => [{ name: 'Cloudy Ambient (eingebaut)', amb: true }, ...S.files];
+  const FADE = 4.5, L = s => (window.t ? window.t(s) : s);
+  const S = { vol: st.get('mVol', 0.3), muted: st.get('mMuted', false), auto: st.get('mAuto', true), idx: st.get('mIdx', 0), playing: false, files: [], game: [], hold: false };
+  const tracks = () => [{ name: 'Minecraft-Musik (gemischt)', mix: true }, ...S.files], cur = () => tracks()[S.idx] || tracks()[0];
   const eff = () => (S.muted ? 0 : S.vol);
-  function apply() { audio.volume = eff(); Ambient.set(eff()); }
-  function stopAll() { audio.pause(); Ambient.stop(); }
-  function play() {
-    const t = tracks()[S.idx] || tracks()[0]; stopAll(); S.playing = true; apply();
-    if (t.amb) Ambient.start(eff()); else { audio.src = t.url; audio.play().catch(() => next()); }
-    paint();
+
+  // Zwei Abspieler im Wechsel: der alte wird leiser, während der neue lauter wird
+  const deck = [new Audio(), new Audio()].map(a => { a.preload = 'auto'; return { a, g: 0, to: 0, sec: FADE }; });
+  let on = 0, timer = 0, title = '', bag = [], last = '', fails = 0, seq = 0;
+  const apply = () => deck.forEach(d => { d.a.volume = Math.max(0, Math.min(1, eff() * Math.sin(d.g * Math.PI / 2))); });
+  function tick() {
+    let busy = false;
+    for (const d of deck) { if (d.g !== d.to) { const s = .05 / d.sec; d.g = d.g < d.to ? Math.min(d.to, d.g + s) : Math.max(d.to, d.g - s); busy = true; if (!d.g && !d.to) d.a.pause(); } }
+    apply(); const a = deck[on].a;
+    if (S.playing && a.duration > FADE * 3 && a.duration - a.currentTime < FADE && !a.paused) advance(false);
+    if (!S.playing && !busy) { clearInterval(timer); timer = 0; }
   }
-  function pause() { S.playing = false; stopAll(); paint(); }
-  function next() { S.idx = (S.idx + 1) % tracks().length; st.set('mIdx', S.idx); if (S.playing) play(); else paint(); }
-  audio.onended = next;
-  const toggle = () => (S.playing ? pause() : play());
-  async function load() { S.files = await window.cloudy.musicList(); if (S.idx >= tracks().length) S.idx = 0; paint(); }
+  const run = () => { if (!timer) timer = setInterval(tick, 50); };
+  // Gemischt wie ein Kartenstapel: jedes Stück kommt einmal, bevor sich eines wiederholt
+  function draw() {
+    if (!bag.length) { bag = S.game.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1].url === last) bag.unshift(bag.pop()); }
+    return bag.pop();
+  }
+  async function start(sec = 2.5) {
+    const n = ++seq; let t = cur(); if (t.mix) { t = draw(); if (!t) { title = ''; S.playing = false; paint(); return; } }
+    S.playing = true; last = t.url; title = t.name; deck[on].to = 0; deck[on].sec = Math.min(sec, FADE); on = 1 - on; const d = deck[on]; d.a.src = t.url; d.g = 0; d.to = 1; d.sec = sec; apply(); run(); paint();
+    try { await d.a.play(); fails = 0; } catch (e) { if (n !== seq || !S.playing) return; if (e && e.name === 'NotAllowedError') { stop(.1); return; } if (++fails < 4) advance(true); else { fails = 0; stop(.1); } }
+  }
+  function advance(user) { const t = cur(); if (!t.mix) { S.idx = (S.idx + 1) % tracks().length; if (!S.game.length && S.idx === 0 && S.files.length) S.idx = 1; st.set('mIdx', S.idx); } if (S.playing) start(user ? 1.2 : FADE); else paint(); }
+  function stop(sec = .8) { seq++; S.playing = false; deck.forEach(d => { d.to = 0; d.sec = sec; }); run(); paint(); }
+  function play() { const d = deck[on]; if (d.a.src && last && d.a.currentTime > 0 && !d.a.ended && title && d.key === S.idx) { seq++; S.playing = true; d.to = 1; d.sec = .8; run(); d.a.play().catch(() => start()); paint(); } else { start(); } deck[on].key = S.idx; }
+  deck.forEach((d, i) => { d.a.onended = () => { if (S.playing && i === on) advance(false); }; d.a.onerror = () => {}; });
+  const pause = () => stop(), toggle = () => (S.playing ? pause() : play());
+  async function load() {
+    const [f, g] = await Promise.all([window.cloudy.musicList().catch(() => []), window.cloudy.gameMusic().catch(() => [])]); S.files = f || []; S.game = g || []; bag = [];
+    if (S.idx >= tracks().length) S.idx = 0; if (!S.game.length && S.idx === 0 && S.files.length) S.idx = 1; paint();
+  }
   function paint() {
-    const L = s => (window.t ? window.t(s) : s), t = tracks()[S.idx] || tracks()[0];
+    const t = cur(), none = t.mix && !S.game.length;
     $('#mPlay').textContent = S.playing ? L('Pause') : L('Abspielen'); $('#mMute').textContent = S.muted ? L('Ton an') : L('Stumm');
     $('#lgVol').value = Math.round(S.vol * 100); $('#lgMute').classList.toggle('off', S.muted || S.vol === 0);
-    $('#mVol').value = Math.round(S.vol * 100); $('#mAuto').checked = S.auto; $('#mNow').textContent = L('Aktuell:') + ' ' + L(t.name);
-    $('#musicBtn span').textContent = S.playing && !S.muted ? L('Musik aus') : L('Musik an');
-    $('#mList').innerHTML = tracks().map((x, i) => `<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><button class="chip ${i === S.idx ? 'on' : ''}" data-mi="${i}" style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</button>${x.amb ? '' : `<button class="btn ghost" data-mr="${esc(x.file)}" style="height:32px;padding:0 12px">Entfernen</button>`}</div>`).join('');
-    $$('#mList [data-mi]').forEach(b => b.onclick = () => { S.idx = +b.dataset.mi; st.set('mIdx', S.idx); play(); });
+    $('#mVol').value = Math.round(S.vol * 100); $('#mAuto').checked = S.auto; $('#mNow').textContent = none ? L('Die Musik ist da, sobald Minecraft einmal geladen wurde.') : L('Aktuell:') + ' ' + (S.playing && title ? title : L(t.name));
+    $('#musicBtn span').textContent = S.playing && !S.muted ? L('Musik aus') : L('Musik an'); $('#musicBtn').title = none ? L('Die Musik ist da, sobald Minecraft einmal geladen wurde.') : S.playing && title ? title : L('Musik an/aus');
+    $('#mList').innerHTML = tracks().map((x, i) => `<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><button class="chip ${i === S.idx ? 'on' : ''}" data-mi="${i}" style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(L(x.name))}</button>${x.mix ? '' : `<button class="btn ghost" data-mr="${esc(x.file)}" style="height:32px;padding:0 12px">Entfernen</button>`}</div>`).join('');
+    $$('#mList [data-mi]').forEach(b => b.onclick = () => { S.idx = +b.dataset.mi; st.set('mIdx', S.idx); start(1.2); deck[on].key = S.idx; });
     $$('#mList [data-mr]').forEach(b => b.onclick = async () => { await window.cloudy.musicRemove(b.dataset.mr); S.idx = 0; if (S.playing) pause(); await load(); });
     if (window.setLang) window.setLang(document.documentElement.lang || 'de');
   }
-  $('#mPlay').onclick = toggle; $('#musicBtn').onclick = () => { if (S.muted) { S.muted = false; st.set('mMuted', false); apply(); if (!S.playing) play(); else paint(); } else toggle(); };
-  $('#mNext').onclick = next;
-  $('#lgMute').onclick = () => { S.muted = !S.muted; st.set('mMuted', S.muted); apply(); if (!S.muted && !S.playing) play(); else paint(); };
-  $('#lgVol').oninput = e => { S.vol = e.target.value / 100; st.set('mVol', S.vol); if (S.vol > 0 && S.muted) { S.muted = false; st.set('mMuted', false); } apply(); paint(); };
+  const setMute = m => { S.muted = m; st.set('mMuted', m); apply(); }, setVol = e => { S.vol = e.target.value / 100; st.set('mVol', S.vol); if (S.vol > 0 && S.muted) setMute(false); apply(); paint(); };
+  $('#mPlay').onclick = toggle; $('#musicBtn').onclick = () => { if (S.muted) { setMute(false); if (!S.playing) play(); else paint(); } else toggle(); if (!S.playing && cur().mix && !S.game.length && window.toast) window.toast(L('Die Musik ist da, sobald Minecraft einmal geladen wurde.')); };
+  $('#mNext').onclick = () => { if (cur().mix && S.game.length && !S.playing) start(1.2); else advance(true); };
+  $('#lgMute').onclick = () => { setMute(!S.muted); if (!S.muted && !S.playing) play(); else paint(); };
+  $('#lgVol').oninput = setVol; $('#mVol').oninput = setVol;
   $('#lgMore').onclick = e => { e.stopPropagation(); $('#lgMenu').classList.toggle('on'); }; document.addEventListener('click', e => { if (!e.target.closest('#lgMenu')) $('#lgMenu').classList.remove('on'); });
-  $('#mMute').onclick = () => { S.muted = !S.muted; st.set('mMuted', S.muted); apply(); paint(); };
-  $('#mVol').oninput = e => { S.vol = e.target.value / 100; st.set('mVol', S.vol); if (S.vol > 0 && S.muted) { S.muted = false; st.set('mMuted', false); } apply(); paint(); };
+  $('#mMute').onclick = () => { setMute(!S.muted); paint(); };
   $('#mAuto').onchange = e => { S.auto = e.target.checked; st.set('mAuto', S.auto); };
   $('#mAdd').onclick = async () => { const r = await window.cloudy.musicAdd(); if (r && r.added) await load(); };
   // Musik pausiert, solange Minecraft läuft
-  window.cloudy.on('status', t => { if (/Minecraft startet/i.test(t) && S.playing) { S.hold = true; pause(); } });
-  window.cloudy.on('gameStart', () => { if (S.playing) { S.hold = true; pause(); } });
-  window.cloudy.on('closed', () => { if (S.hold) { S.hold = false; play(); } });
-  const prev = window.onLoggedIn; let started = false;
-  window.onLoggedIn = () => { if (prev) prev(); if (!started) { started = true; load().then(() => { if (S.auto) play(); }); } };
-  let kick = false; const first = () => { if (!kick && S.auto && !S.playing && !S.muted && started === false) { kick = true; started = true; play(); } };
-  load().then(() => { if (S.auto && !started) { started = true; play(); } });
-  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (S.auto && !S.playing && !S.muted && !S.hold && !kick) { kick = true; started = true; play(); } }, { once: true, capture: true })); void first;
+  const holdNow = () => { if (S.playing) { S.hold = true; stop(2); } };
+  window.cloudy.on('status', t => { if (/Minecraft startet/i.test(t)) holdNow(); }); window.cloudy.on('gameStart', holdNow);
+  window.cloudy.on('closed', async () => { if (!S.game.length) await load(); if (S.hold) { S.hold = false; play(); } });
+  // Automatisch starten: nach dem Laden, sonst beim ersten Klick oder Tastendruck
+  const ready = load(), auto = () => { if (S.auto && !S.playing && !S.muted && !S.hold) play(); }; let begun = false;
+  ready.then(() => { if (!begun) { begun = true; auto(); } });
+  const prev = window.onLoggedIn; window.onLoggedIn = () => { if (prev) prev(); };
+  let kicked = false; const kick = e => { if (kicked) return; kicked = true; if (e.target && e.target.closest && e.target.closest('#mPlay,#mNext,#mMute,#musicBtn,#lgMute,#mList')) return; ready.then(auto); };
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, kick, { capture: true }));
+
+  // Minecraft vorbereiten, sobald der Launcher ruht (Einstellungen → Spiel, abschaltbar)
+  const wb = $('#warmOn'); let wt = 0; const warm = () => { clearTimeout(wt); wt = setTimeout(() => { if (!st.get('warm', true) || typeof version === 'undefined' || !version) return; const c = cfg(version); window.cloudy.launchWarm({ version, fabric: c.fabric, perf: c.perf, gfx: st.get('gfx', 'opengl') }).catch(() => {}); }, 5000); };
+  if (wb) { wb.checked = st.get('warm', true); wb.onchange = () => { st.set('warm', wb.checked); if (wb.checked) warm(); }; }
+  warm(); new MutationObserver(warm).observe($('#vchip'), { childList: true, characterData: true, subtree: true });
 })();

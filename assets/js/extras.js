@@ -362,12 +362,13 @@
   // ---- Tastenkürzel ----
   document.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || $('#login') && !$('#login').classList.contains('off')) return;
+    const mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (document.querySelector('#cdTour,#cdIntro') || mid && mid !== document.body && mid !== document.documentElement && !mid.closest('.app')) return; // ein Fenster liegt darüber
     if (e.key === 'Enter') { const p = $('#play'); if (p && !p.disabled) { e.preventDefault(); p.click(); } return; }
-    if (/^[1-9]$/.test(e.key)) { const navs = document.querySelectorAll('.nav[data-p]'), n = +e.key === 1 ? null : navs[+e.key - 2]; if (+e.key === 1) { if (window.go) { e.preventDefault(); window.go('home'); } } else if (n) { e.preventDefault(); n.click(); } }
+    if (/^[1-9]$/.test(e.key)) { const n = [...document.querySelectorAll('.nav[data-p]')].filter(x => x.offsetParent)[+e.key - 1]; if (n) { e.preventDefault(); n.click(); } }
   });
 
   function init() {
-    placeBar(); buildSpotify(); buildPerf(); buildSpLogin(); refreshPS(); try { window.cloudy.clientCfg({ widgets: [] }); } catch {} perfMeasure(); wireNow(); startPoll(); paintQ(); tryDebug();
+    placeBar(); buildSpotify(); buildPerf(); buildSpLogin(); refreshPS(); try { window.cloudy.clientCfg({ widgets: [], ...(document.documentElement.dataset.sky ? {} : { sky2: null }) }); } catch {} perfMeasure(); wireNow(); startPoll(); paintQ(); tryDebug();
     document.querySelectorAll('.nav[data-p]').forEach(n => n.addEventListener('click', () => { setTimeout(tryDebug, 300); if (S.get('perf', 'auto') === 'auto') setTimeout(perfMeasure, 600); }));
     document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); tryDebug().then(() => { const n = document.querySelector('.nav[data-p="settings"]'); if (n && $('#dbgCard')) n.click(); }); } });
     const pl = $('#play'); if (pl) pl.title = 'Ctrl+Enter';

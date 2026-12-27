@@ -308,7 +308,7 @@
   }
   // ---------- Start-Banner: dein Skin mit Cosmetics, schaut dem Mauszeiger nach und dreht sich sonst langsam hin und her ----------
   let heroOn = true, heroAng = -18, heroTgt = -18, heroMouse = 0, heroRaf = 0, heroT = 0;
-  try { heroOn = localStorage.getItem('cloudy.heroSkin') !== '0'; } catch {}
+  let heroKey = 'cloudy.heroSkin'; try { if (localStorage.getItem('cloudy.ui2') === '1') { heroKey = 'cloudy.heroSkinSky'; heroOn = localStorage.getItem(heroKey) === '1'; } else heroOn = localStorage.getItem(heroKey) !== '0'; } catch {} // Project Sky: Startseite ohne Figur, per Schalter zurückholbar
   function paintHero() {
     const host = $('#heroSkin'); if (!host) return; host.style.display = heroOn ? '' : 'none'; if (!heroOn || !shop) { host.innerHTML = ''; return; }
     paint3d(shop.equip, '#heroSkin'); if (window.Glb3d && Glb3d.usesGlb(shop.equip)) { loopHero(); return; } const rig = host.firstChild; if (!rig) return; // 3D-Modelle zeichnen sich selbst (host._apply von Glb3d)
@@ -324,7 +324,7 @@
   document.addEventListener('pointermove', e => { const w = window.innerWidth || 1; heroTgt = -18 + Math.max(-1, Math.min(1, (e.clientX / w - 0.62) * 2.2)) * 55; heroMouse = performance.now(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loopHero(); });
   window.paintHero = paintHero; window.restartHero = loopHero;
-  setTimeout(() => { const cb = $('#heroSkinOn'); if (cb) { cb.checked = heroOn; cb.onchange = () => { heroOn = cb.checked; try { localStorage.setItem('cloudy.heroSkin', heroOn ? '1' : '0'); } catch {} paintHero(); }; } }, 0);
+  setTimeout(() => { const cb = $('#heroSkinOn'); if (cb) { cb.checked = heroOn; cb.onchange = () => { heroOn = cb.checked; try { localStorage.setItem(heroKey, heroOn ? '1' : '0'); } catch {} paintHero(); }; } }, 0);
   function hat3(H, add, bx = box3) {
     const hc = H && ITEMS[H] && ITEMS[H].c;
     if (H === 'hat-top' || H === 'hat-gold' || H === 'hat-zzb') { add(bx(7, 7, 7, 0, -3.9, 0, solid(hc[0]))); add(bx(7.2, 1.6, 7.2, 0, -2.4, 0, solid(hc[1]))); add(bx(11, 1.2, 11, 0, -0.5, 0, solid(hc[0]))); }
@@ -673,7 +673,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
     const itemTab = ['cape', 'wings', 'hat', 'shield', 'pet', 'emote', 'fx', 'owner'].includes(shopTab), side = ['plus', 'skins', 'quests'].includes(shopTab);
     nav.innerHTML = `<div class="shnav">${TABS.map(([k, l]) => `<button class="shtab ${k === shopTab ? 'on' : ''}" data-stab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TI[k]}"/></svg><span>${l}</span></button>`).join('')}</div>`; const sub = $('#shopSub') || Object.assign(document.createElement('div'), { id: 'shopSub' }); if (!sub.isConnected) box.before(sub); sub.innerHTML =
       (itemTab ? `<div class="shsub"><div class="seg">${[['all', L('Alle')], ['new', L('Nicht gekauft')], ['own', L('Gekauft')]].map(([k, l]) => `<button class="${shopFilt === k ? 'on' : ''}" data-sf2="${k}">${l}</button>`).join('')}</div><input class="field shq" id="shopQ" placeholder="${L('Suchen …')}" value="${escL(shopQ)}" autocomplete="off" spellcheck="false"></div>` : '');
-    nav.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => { shopTab = b.dataset.stab; try { localStorage.setItem('cloudy.shopTab', shopTab); } catch {} paintShop(); });
+    nav.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => { shopTab = b.dataset.stab; try { localStorage.setItem('cloudy.shopTab', shopTab); } catch {} paintShop(); $('#p-shop').scrollTop = 0; });
     sub.querySelectorAll('[data-sf2]').forEach(b => b.onclick = () => { shopFilt = b.dataset.sf2; try { localStorage.setItem('cloudy.shopFilt', shopFilt); } catch {} paintShop(); });
     { const q = sub.querySelector('#shopQ'); if (q) { q.oninput = () => { shopQ = q.value; clearTimeout(q._t); q._t = setTimeout(() => { paintShop(); const n = $('#shopQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 180); }; } }
     try { window.shopOpenTab && window.shopOpenTab(side ? shopTab : null); } catch {}

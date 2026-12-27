@@ -2,6 +2,6 @@
   "required": false,
   "package": "app.cloudy.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["InvTitleMixin", "ShieldFirstPersonMixin", "ShieldThirdPersonMixin"],
+  "client": ["InvTitleMixin", "ShieldFirstPersonMixin", "ShieldThirdPersonMixin", "SkySliderMixin"],
   "injectors": { "defaultRequire": 0 }
 }

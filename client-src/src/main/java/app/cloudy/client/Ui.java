@@ -87,6 +87,7 @@ public final class Ui {
 	/** Klarer Titelhintergrund im gewaehlten Launcher-Theme: Verlauf, weiche Lichtkugeln, sanfte Huegel. */
 	public static void scene(DrawContext c, int w, int h) {
 		Theme.load();
+		if (Sky.on) { Sky.backdrop(c, w, h); return; }
 		if (ModConfig.bgStyle == 1) { landscape(c, w, h); return; }
 		int s1 = Theme.tSky1, s2 = Theme.tSky2;
 		boolean dk = Theme.tDark;
@@ -106,17 +107,20 @@ public final class Ui {
 	public static boolean in(int mx, int my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
 
 	public static void glass(DrawContext c, int x, int y, int w, int h) {
+		if (Sky.on) { Sky.pane(c, x, y, w, h); return; }
 		c.fill(x, y, x + w, y + h, 0xA00C1224);
 		c.fill(x, y, x + w, y + 1, 0x33FFFFFF);
 	}
 
 	public static void button(DrawContext c, net.minecraft.client.font.TextRenderer tr, int x, int y, int w, int h, String label, boolean hv, boolean primary) {
+		if (Sky.on) { Sky.button(c, x, y, w, h, hv, primary, true); Sky.label(c, Text.literal(label), x + w / 2, y + (h - 8) / 2, Sky.buttonInk(hv, primary, true), false); return; }
 		c.fill(x, y, x + w, y + h, primary ? (hv ? Ui.mix(Theme.accent, 0xFFFFFFFF, 0.2f) : Theme.accent) : (hv ? 0xE62A3558 : 0xCC1A2342));
 		if (hv && !primary) c.fill(x, y + h - 2, x + w, y + h, Theme.accent);
 		Ui.ctr(c, label, x + w / 2, y + (h - 8) / 2, primary ? 0xFF0B1226 : 0xFFFFFFFF);
 	}
 
 	public static void toggle(DrawContext c, int x, int y, boolean on) {
+		if (Sky.on) { Sky.round(c, x, y, 24, 12, 6, on ? Sky.sun : 0x40FFFFFF); Sky.round(c, on ? x + 13 : x + 1, y + 1, 10, 10, 5, on ? Sky.deep : 0xFFFFFFFF); return; }
 		c.fill(x, y, x + 24, y + 12, on ? Theme.accent : 0xFF39425F);
 		int k = on ? x + 13 : x + 1;
 		c.fill(k, y + 1, k + 10, y + 11, 0xFFFFFFFF);

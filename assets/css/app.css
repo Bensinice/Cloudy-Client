@@ -3,7 +3,7 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden}
 body{font-family:var(--font);color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2) 45%,var(--bg3));-webkit-font-smoothing:antialiased;user-select:none;transition:background .5s}
-.drag{position:fixed;top:0;left:0;right:0;height:46px;-webkit-app-region:drag;z-index:9}
+.drag{position:fixed;top:0;left:0;right:0;height:46px;-webkit-app-region:drag;z-index:9;pointer-events:none} /* nur Ziehbereich: Knöpfe darunter bleiben klickbar */
 ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--chip);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
 
@@ -268,7 +268,7 @@ html.music .hero{box-shadow:0 0 calc(30px + var(--beat,0)*60px) color-mix(in srg
 /* Flügel: auf und zu */
 @property --wa{syntax:'<angle>';inherits:true;initial-value:0deg}
 @property --ww{syntax:'<angle>';inherits:true;initial-value:0deg}
-.wsd{rotate:y calc(var(--ws,1)*var(--ww));animation:wflap 1.7s ease-in-out infinite}
+.wsd{rotate:y calc(var(--ws,1)*var(--ww));animation:wflap 4.2s ease-in-out infinite}
 .wfe{rotate:z calc((var(--fi) - 2.5)*var(--wa))}
 @keyframes wflap{0%,100%{--wa:-6deg;--ww:-14deg}50%{--wa:5deg;--ww:22deg}}
 
@@ -316,22 +316,22 @@ html.perf #mBg i{animation:none!important}
 html.perf .btn:hover{transform:none}
 
 @keyframes spin3{from{transform:scale(var(--sc,.6)) rotateX(-14deg) rotateY(28deg)}to{transform:scale(var(--sc,.6)) rotateX(-14deg) rotateY(388deg)}}
-.shi:hover .i3r,.shi.sel .i3r{animation:spin3 7s linear infinite;will-change:transform}
+.shi:hover .i3r,.shi.sel .i3r{animation:spin3 16s linear infinite;will-change:transform}
+/* Karten: ruhig stehen, unter der Maus eine langsame ganze Drehung. Flügelschlag und Schwingen gibt es nur an der großen Figur */
+.i3h:not(.rw-i3) :is(.wsd,.wj,.cj,.sbob,.cswing){animation:none}
 
 .frrow .mi,.frrow .ph{width:40px;height:40px;border-radius:10px;flex:none;object-fit:cover}.frrow .ph{display:grid;place-items:center;background:var(--chip);font-weight:800}
 @keyframes cswing{0%,100%{rotate:x 0deg}50%{rotate:x 7deg}}
 .cswing{animation:cswing 3.4s ease-in-out infinite}
-@keyframes sway3{0%,100%{transform:scale(var(--sc,.6)) rotateX(-12deg) rotateY(-32deg)}50%{transform:scale(var(--sc,.6)) rotateX(-12deg) rotateY(32deg)}}
-.shi:hover .i3flat,.shi.sel .i3flat{animation:sway3 5s ease-in-out infinite}
 
 /* Gelenk-Animationen der Bild-Modelle (jedes Glied schwingt etwas später) */
-.wj{will-change:transform;animation:jflap 1.8s cubic-bezier(.45,.05,.55,.95) infinite;animation-delay:calc(var(--wd,0)*-.16s)}
+.wj{will-change:transform;animation:jflap 4.4s cubic-bezier(.45,.05,.55,.95) infinite;animation-delay:calc(var(--wd,0)*-.16s)}
 @keyframes jflap{0%,100%{rotate:y calc(var(--ws,1)*8deg)}50%{rotate:y calc(var(--ws,1)*28deg)}}
-.cj{animation:jsway 3.2s cubic-bezier(.45,.05,.55,.95) infinite;animation-delay:calc(var(--cd,0)*-.28s)}
+.cj{animation:jsway 5s cubic-bezier(.45,.05,.55,.95) infinite;animation-delay:calc(var(--cd,0)*-.28s)}
 @keyframes jsway{0%,100%{rotate:x -3deg}50%{rotate:x 6deg}}
 .sbob{animation:sbob 3s ease-in-out infinite}
 @keyframes sbob{0%,100%{translate:0 -3px}50%{translate:0 4px}}
-html.perf .wj,html.perf .cj,html.perf .sbob{animation-duration:3.6s}
+html.perf .wj,html.perf .cj,html.perf .sbob{animation-duration:6s}
 
 .vpop{position:absolute;left:14px;bottom:86px;width:300px;max-height:60vh;overflow:auto;padding:10px;border-radius:22px;z-index:60;animation:vpin .18s var(--ease)}
 @keyframes vpin{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
@@ -488,9 +488,9 @@ html.perf .wj,html.perf .cj,html.perf .sbob{animation-duration:3.6s}
 #p-shop.perf .glass{box-shadow:none!important}
 html[data-theme="glass"]{background:rgba(8,20,40,var(--win-a,0))!important}
 
-/* 0.9.11: keine sichtbaren Scrollbalken (Scrollen per Rad/Touchpad bleibt) */
-*{scrollbar-width:none!important}
-*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* 0.9.11: keine sichtbaren Scrollbalken (Scrollen per Rad/Touchpad bleibt); Cloudy 2.0 zeigt sie wieder */
+html:not([data-sky]) *{scrollbar-width:none!important}
+html:not([data-sky]) *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .news-ov{position:fixed;inset:0;z-index:10002;display:grid;place-items:center;background:var(--overlay,rgba(10,25,50,.35));backdrop-filter:blur(8px)}
 .news-box{width:min(560px,92vw);max-height:80vh;overflow:auto;padding:20px 22px}
 .news-box h3{margin:0 0 4px}.news-box h4{margin:12px 0 4px;font-size:13px;opacity:.85}.news-box ul{margin:0;padding-left:18px}.news-box li{margin:2px 0;font-size:13.5px}
@@ -552,7 +552,7 @@ html[data-theme="glass"]{background:rgba(8,20,40,var(--win-a,0))!important}
 #cdReward .rw-card b{font-size:22px;letter-spacing:-.01em;text-shadow:0 2px 14px rgba(0,0,0,.4)}
 #cdReward .rw-i3{height:200px!important;position:relative;perspective:700px;display:flex;align-items:center;justify-content:center;overflow:visible}
 #cdReward .rw-i3 .i3{height:200px}
-#cdReward .rw-i3 .i3r{animation:spin3 6s linear infinite}
+#cdReward .rw-i3 .i3r{animation:spin3 14s linear infinite}
 #cdReward .rw-i3 .wsd,#cdReward .rw-i3 .wj,#cdReward .rw-i3 .cj{animation-play-state:running}
 #cdReward .rw-coin{display:flex;align-items:baseline;gap:10px;animation:rwCard .8s cubic-bezier(.2,1.3,.4,1) both}
 #cdReward .rw-coin i{align-self:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffc83a 55%,#c98a00);box-shadow:0 0 40px #ffc83a,inset 0 -4px 8px rgba(0,0,0,.25)}
@@ -575,7 +575,7 @@ html[data-theme="glass"]{background:rgba(8,20,40,var(--win-a,0))!important}
 .ctag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.3px;vertical-align:middle;border:1px solid transparent}.ctag.owner{background:rgba(255,30,45,.28);color:#ff3b4a;border-color:#ff2438;box-shadow:0 0 8px rgba(255,36,56,.45);text-transform:uppercase}.ctag.admin{background:rgba(255,80,90,.18);color:#ff7a82;border-color:rgba(255,80,90,.5)}.ctag.mod{background:rgba(70,150,255,.18);color:#7db4ff;border-color:rgba(70,150,255,.5)}.ctag.plus{background:rgba(255,200,60,.18);color:#ffd04a;border-color:rgba(255,200,60,.55)}.ctag.tester{background:rgba(70,210,130,.18);color:#5fe0a0;border-color:rgba(70,210,130,.5)}.btn.tagon{border-color:var(--accent,#7c6cff);color:var(--accent,#7c6cff)}
 
 /* Server-Thumbnails (16:9, anklicken zum Ändern) */
-.sthumb{position:relative;width:128px;height:72px;flex:none;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(135deg,var(--accent2),var(--accent)) center/cover;display:grid;place-items:center;color:#fff;font-weight:800;font-size:26px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.sthumb{position:relative;width:128px;height:72px;flex:none;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(135deg,color-mix(in srgb,var(--accent2) 30%,#2458a8),color-mix(in srgb,var(--accent) 12%,#12284f)) center/cover;display:grid;place-items:center;color:#fff;font-weight:800;font-size:26px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .sthumb em{position:absolute;inset:auto 0 0 0;padding:3px 0;text-align:center;font-style:normal;font-size:10.5px;font-weight:700;background:rgba(10,14,30,.6);opacity:0;transition:opacity .15s}
 .sthumb:hover em{opacity:1}
 /* Chat: erkannter Server unter der Nachricht */

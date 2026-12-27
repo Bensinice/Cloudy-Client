@@ -797,7 +797,7 @@ window.cloudyTags = tags => (tags || []).map(k => { const m = /^clan:([A-Z0-9]{1
     try { localStorage.setItem('cloudy.ui2', on ? '1' : '0'); } catch {}
     let lay = 'cloudy'; try { lay = localStorage.getItem('cloudy.layout') || 'cloudy'; } catch {}
     root.dataset.layout = on ? 'cloudy' : (['cloudy', 'lunar', 'compact', 'top'].includes(lay) ? lay : 'cloudy');
-    const ls = document.getElementById('layout'); if (ls) { ls.disabled = on; ls.title = on ? 'Cloudy 2.0 nutzt immer die Seitenleiste links.' : ''; }
+    const ls = document.getElementById('layout'); if (ls) { ls.disabled = on; ls.title = on ? 'Project Sky nutzt immer die Seitenleiste links.' : ''; }
     show(on);
   };
   // Der 2.0-Look ist nur fuer Cloudy+ (und Admins). Der Schalter wird hier nur bedient; ob jemand Cloudy+ hat, kommt vom Server (Cloudy Pass).

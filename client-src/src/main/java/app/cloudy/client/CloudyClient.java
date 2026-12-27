@@ -60,7 +60,7 @@ public class CloudyClient implements ClientModInitializer {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (TITLE && mc.currentScreen != null && mc.currentScreen.getClass() == net.minecraft.client.gui.screen.TitleScreen.class) mc.setScreen(new CloudyTitleScreen());
+			if (TITLE && mc.currentScreen != null && mc.currentScreen.getClass() == net.minecraft.client.gui.screen.TitleScreen.class) { Theme.load(); mc.setScreen(Sky.on ? new SkyTitleScreen() : new CloudyTitleScreen()); }
 		});
 		// Vanilla-Menue: oben links ein Knopf, der zurueck zum Cloudy-Menue fuehrt
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) -> {

@@ -228,7 +228,9 @@ setTimeout(gateCheck, 6000); setInterval(gateCheck, 300000);
 ipcMain.handle('perfProfile', (_e, v) => { if (v === 0 || v === 1 || v === 2) cfgPatch({ perfProfile: v }); const c = cfgPatch({}); return typeof c.perfProfile === 'number' ? c.perfProfile : 1; });
 ipcMain.handle('toolTex', (_e, v) => { if (typeof v === 'boolean') cfgPatch({ toolTex: v }); return cfgPatch({}).toolTex !== false; });
 ipcMain.handle('texCfg', (_e, v) => { const ok = ['toolTex', 'texTotem', 'texInv', 'texTheme', 'texInvDark']; if (v && typeof v === 'object') { const p = {}; for (const k of ok) if (typeof v[k] === 'boolean') p[k] = v[k]; if (typeof v.texColor === 'string' && /^#[0-9a-f]{6}$/i.test(v.texColor)) p.texColor = v.texColor; cfgPatch(p); } const c = cfgPatch({}); return { toolTex: c.toolTex !== false, texTotem: c.texTotem !== false, texInv: c.texInv !== false, texTheme: c.texTheme !== false, texInvDark: c.texInvDark !== false, texColor: c.texColor || '#4aa3ff' }; });
-ipcMain.handle('clientCfg', (_e, p) => { if (!p || typeof p !== 'object') return false; const o = {}; if (Array.isArray(p.widgets)) o.widgets = p.widgets.slice(0, 12).map(w => ({ text: String(w.text || '').slice(0, 80), x: Math.max(0, Math.min(100, +w.x || 0)), on: w.on !== false })); if (typeof p.top === 'boolean') o.top = p.top; if (Number.isFinite(+p.lyricsSize)) o.lyricsSize = Math.max(50, Math.min(200, Math.round(+p.lyricsSize))); if (Number.isInteger(p.lyricsFont) && p.lyricsFont >= 0 && p.lyricsFont <= 9) o.lyricsFont = p.lyricsFont; cfgPatch(o); return true; });
+ipcMain.handle('clientCfg', (_e, p) => { if (!p || typeof p !== 'object') return false; const o = {}; if (Array.isArray(p.widgets)) o.widgets = p.widgets.slice(0, 12).map(w => ({ text: String(w.text || '').slice(0, 80), x: Math.max(0, Math.min(100, +w.x || 0)), on: w.on !== false })); if (typeof p.top === 'boolean') o.top = p.top; if (Number.isFinite(+p.lyricsSize)) o.lyricsSize = Math.max(50, Math.min(200, Math.round(+p.lyricsSize))); if (Number.isInteger(p.lyricsFont) && p.lyricsFont >= 0 && p.lyricsFont <= 9) o.lyricsFont = p.lyricsFont;
+  if (p.sky2 === null) o.sky2 = null; else if (p.sky2 && Array.isArray(p.sky2.c) && p.sky2.c.length === 7 && p.sky2.c.every(c => /^#[0-9a-f]{6}$/i.test(c))) { const q = p.sky2, z = v => Math.max(0, Math.min(1, +v || 0)); o.sky2 = { on: q.on === true, c: q.c, moon: q.moon === true, stars: z(q.stars), low: z(q.low), b: z(q.b), x: z(q.x), y: z(q.y) }; } /* Project Sky: derselbe Himmel im Spiel */
+  cfgPatch(o); return true; });
 const artCache = new Map();
 ipcMain.handle('mediaArt', async (_e, { artist, title }) => { // Cover über die öffentliche iTunes-Suche (die Spotify-App gibt unter Windows kein Bild heraus)
   const k = (artist + '|' + title).slice(0, 160); if (artCache.has(k)) return artCache.get(k);
@@ -862,10 +864,15 @@ ipcMain.handle('msLogin', async () => {
     return { ok: true };
   } catch (e) { const m = String((e && (e.message || e.name)) || e); return { ok: false, error: /closed/i.test(m) ? 'Das Anmeldefenster wurde geschlossen.' : 'Microsoft-Anmeldung fehlgeschlagen: ' + m }; }
 });
-let msCache = null;
-async function msAuth() {
+let msCache = null, msBusy = null;
+/* Der Spielschlüssel gilt 24 Stunden: bis 8 Stunden nach der letzten Anmeldung geht es ohne Wartezeit. Nie zwei Anmeldungen gleichzeitig, sonst wird eine ungültig. */
+function msAuth() {
   const a = readAcc();
-  if (msCache && msCache.id === a.refresh && Date.now() - msCache.t < 20 * 60e3) return msCache.obj; // zweiter Start kurz danach: ohne neue Anmeldung
+  if (a && msCache && msCache.id === a.refresh && Date.now() - msCache.t < 8 * 3600e3) return Promise.resolve(msCache.obj);
+  return msBusy || (msBusy = msAuthNew().finally(() => { msBusy = null; }));
+}
+async function msAuthNew() {
+  const a = readAcc();
   const x = await new msmc.Auth('select_account').refresh(dec(a.refresh));
   const mc = await x.getMinecraft();
   saveAcc(mc.profile.name, mc.profile.id, x.save());
@@ -1020,6 +1027,26 @@ ipcMain.handle('capeClear', () => fs.rmSync(capeFile, { force: true }));
 // ---- Hintergrundmusik: eigene Dateien ----
 const musicDir = path.join(app.getPath('userData'), 'music');
 ipcMain.handle('musicList', () => { try { return fs.readdirSync(musicDir).filter(f => /\.(mp3|ogg|wav|flac|m4a|opus|aac)$/i.test(f)).sort().map(f => ({ file: f, name: f.replace(/\.[^.]+$/, ''), url: require('url').pathToFileURL(path.join(musicDir, f)).href })); } catch { return []; } });
+/* Echte Minecraft-Musik: liegt nach dem ersten Start schon auf diesem PC, wird nur gelesen und nie mitgeliefert */
+const C418 = { menu1: 'Mutation', menu2: 'Moog City 2', menu3: 'Beginning 2', menu4: 'Floating Trees', calm1: 'Minecraft', calm2: 'Clark', calm3: 'Sweden', hal1: 'Subwoofer Lullaby', hal2: 'Living Mice', hal3: 'Haggstrom', hal4: 'Danny', nuance1: 'Key', nuance2: 'Oxygène', piano1: 'Dry Hands', piano2: 'Wet Hands', piano3: 'Mice on Venus',
+  mutation: 'Mutation', moog_city_2: 'Moog City 2', beginning_2: 'Beginning 2', floating_trees: 'Floating Trees', minecraft: 'Minecraft', clark: 'Clark', sweden: 'Sweden', subwoofer_lullaby: 'Subwoofer Lullaby', living_mice: 'Living Mice', haggstrom: 'Haggstrom', danny: 'Danny', key: 'Key', oxygene: 'Oxygène', dry_hands: 'Dry Hands', wet_hands: 'Wet Hands', mice_on_venus: 'Mice on Venus' };
+ipcMain.handle('gameMusic', () => {
+  const dir = path.join(root, 'assets'), out = new Map();
+  try {
+    const idx = fs.readdirSync(path.join(dir, 'indexes')).filter(f => f.endsWith('.json')).map(f => path.join(dir, 'indexes', f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    for (const f of idx) {
+      let o; try { o = JSON.parse(fs.readFileSync(f, 'utf8')).objects; } catch { continue; }
+      for (const k of Object.keys(o)) {
+        const m = /^minecraft\/sounds\/music\/(?:menu|game)\/([\w-]+)\.ogg$/.exec(k); if (!m) continue;
+        const h = o[k].hash, file = path.join(dir, 'objects', h.slice(0, 2), h), s = fs.statSync(file, { throwIfNoEntry: false }); if (!s || s.size !== o[k].size) continue;
+        const n = C418[m[1]] || m[1].split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        if (!out.has(n)) out.set(n, { name: n + (C418[m[1]] ? ' · C418' : ''), url: require('url').pathToFileURL(file).href });
+      }
+      if (out.size) break;
+    }
+  } catch {}
+  return [...out.values()];
+});
 ipcMain.handle('musicAdd', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Musik auswählen', filters: [{ name: 'Audio', extensions: ['mp3', 'ogg', 'wav', 'flac', 'm4a', 'opus', 'aac'] }], properties: ['openFile', 'multiSelections'] });
   if (r.canceled) return { added: 0 };
@@ -2491,6 +2518,7 @@ app.on('before-quit', () => { try { discord.stop(); } catch {} try { if (srvProc
 
 // Java 19+ : Klassen-Archiv (CDS) beim ersten Beenden anlegen, danach startet Minecraft deutlich schneller
 // Abgebrochene Downloads erkennen: eine .jar ohne ZIP-Ende ("zip END header not found") wird gelöscht und beim Start neu geladen
+const jarOk = new Map(); // schon geprüfte Dateien (Größe und Änderungszeit): werden in dieser Sitzung nicht noch einmal gelesen
 function purgeBrokenJars(dir, depth = 0) {
   let n = 0; if (depth > 12) return n;
   let es = []; try { es = fs.readdirSync(dir, { withFileTypes: true }); } catch { return n; }
@@ -2499,9 +2527,9 @@ function purgeBrokenJars(dir, depth = 0) {
     if (e.isDirectory()) { n += purgeBrokenJars(f, depth + 1); continue; }
     if (!/\.jar$/i.test(e.name)) continue;
     try {
-      const sz = fs.statSync(f).size; let ok = sz >= 22;
+      const s = fs.statSync(f), sz = s.size, mark = sz + ':' + s.mtimeMs; if (jarOk.get(f) === mark) continue; let ok = sz >= 22;
       if (ok) { const len = Math.min(sz, 65557), b = Buffer.alloc(len), fd = fs.openSync(f, 'r'); try { fs.readSync(fd, b, 0, len, sz - len); } finally { fs.closeSync(fd); } ok = b.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])) >= 0; }
-      if (!ok) { fs.rmSync(f, { force: true }); n++; }
+      if (!ok) { fs.rmSync(f, { force: true }); jarOk.delete(f); n++; } else jarOk.set(f, mark);
     } catch {}
   }
   return n;
@@ -2928,6 +2956,36 @@ ipcMain.handle('bannerPick', async () => { // Animiertes Banner: GIF, WebP, MP4 
 let launchCancelled = false, lastTail = [];
 ipcMain.handle('launchCancel', () => { launchCancelled = true; try { if (mcProc) mcProc.kill(); } catch {} return true; });
 const modernQP = v => { const m = /^1\.(\d+)/.exec(String(v)); return (m && +m[1] >= 20) || /^\d{2}\./.test(String(v)) || /^2\d/.test(String(v)); };
+/* Vorbereiten, solange man noch im Launcher ist: Anmeldung, Fabric und Mod-Updates vorab, danach alle Startdateien einmal lesen, damit sie beim Start schon im Arbeitsspeicher liegen */
+let warmBusy = null, warmStop = false, warmFor = '';
+async function warmMods(version, perf, gfx) {
+  const list = perf && /^1\.(1[7-9]|2[01])(\.|$)/.test(bv(version)) ? (gfx === 'vulkan' ? PERF_VK : PERF) : ['fabric-api'];
+  if (modsFresh(version, list) || !(await modrinthUp())) return;
+  for (const m of list) { if (warmStop) return; await installMod(m, version).catch(() => {}); }
+}
+async function warmFiles(version, custom) {
+  const jars = async d => { let l = []; try { l = await fs.promises.readdir(d); } catch {} return l.filter(n => n.endsWith('.jar')).map(n => path.join(d, n)); };
+  const major = fastGet('jv:' + bv(version), Infinity), jre = path.join(app.getPath('userData'), 'runtimes', 'java' + major, ...(IS_MAC ? ['Contents', 'Home'] : [])), list = [];
+  if (major) list.push(path.join(app.getPath('userData'), 'cds', `mc-${String(version).replace(/[^\w.~-]/g, '_')}-j${major}.jsa`), path.join(jre, 'lib', 'modules'), path.join(jre, ...(IS_WIN ? ['bin', 'server', 'jvm.dll'] : ['lib', 'server', IS_MAC ? 'libjvm.dylib' : 'libjvm.so'])));
+  for (const id of new Set([custom, bv(version)])) { if (!id) continue; list.push(path.join(root, 'versions', id, id + '.jar'));
+    for (const f of [path.join(root, 'versions', id, id + '.json'), path.join(root, 'versions', custom || id, bv(version) + '.json')]) try { for (const l of JSON.parse(await fs.promises.readFile(f, 'utf8')).libraries || []) { const p = l.downloads && l.downloads.artifact && l.downloads.artifact.path; const [g, a, v, c] = String(l.name).split(':'); list.push(path.join(root, 'libraries', ...(p || `${g.replace(/\./g, '/')}/${a}/${v}/${a}-${v}${c ? '-' + c : ''}.jar`).split('/'))); } } catch {} }
+  list.push(...await jars(modsDir(version))); try { const r = path.join(gameDir(version), '.fabric', 'remappedJars'); for (const d of await fs.promises.readdir(r)) list.push(...await jars(path.join(r, d))); } catch {}
+  let left = Math.min(900e6, os.freemem() - 2.5e9); const buf = Buffer.allocUnsafe(1 << 20);
+  for (const f of new Set(list)) {
+    let h; try { h = await fs.promises.open(f, 'r'); } catch { continue; }
+    try { for (;;) { if (warmStop || left <= 0) return; const { bytesRead } = await h.read(buf, 0, buf.length, null); if (!bytesRead) break; left -= bytesRead; } } catch {} finally { await h.close().catch(() => {}); }
+  }
+}
+ipcMain.handle('launchWarm', async (_e, { version, fabric, perf, gfx } = {}) => {
+  version = String(version || ''); if (!version || launching || mcProc || warmBusy || warmFor === version || !fs.existsSync(gameDir(version))) return false; /* nur für Versionen, die schon einmal gespielt wurden */
+  warmStop = false; warmFor = version;
+  warmBusy = (async () => {
+    if (readAcc() && currentUser) msAuth().catch(() => {});
+    let custom; if (fabric) { custom = await ensureFabric(version).catch(() => undefined); if (!warmStop) await warmMods(version, perf, gfx).catch(() => {}); }
+    if (!warmStop) await warmFiles(version, custom).catch(() => {});
+  })().finally(() => { warmBusy = null; });
+  await warmBusy; return !warmStop;
+});
 let launching = false; // Vorbereitung läuft: ein zweiter Klick (Banner, Server, Dock) darf nicht noch ein Minecraft starten
 ipcMain.handle('launch', async (_e, o) => {
   if (launching) return { ok: false, busy: true, error: launchCancelled ? 'Der abgebrochene Start wird noch beendet. Versuch es gleich noch einmal.' : 'Minecraft wird schon gestartet.' };
@@ -2941,8 +2999,9 @@ async function launchGame({ username, version, type, ram, server, fabric, perf, 
   if (off) { server = null; cheats = false; syncOpts = false; username = /^[A-Za-z0-9_]{3,16}$/.test(String(username || '')) ? username : 'Player'; }
   if (safe >= 1) { fabric = false; perf = false; clientMods = []; cheats = false; } // Sicherer Start: reines Vanilla, ohne Mods und ohne Client
   if (safe >= 2) { syncOpts = false; preset = ''; ram = Math.min(+ram || 4, 4); jvm = (jvm || '').split(/\s+/).filter(a => a && !/ZGC|Shenandoah|Parallel/.test(a)).concat('-XX:+UseG1GC').join(' '); }
-  const plusP = off ? null : plusFresh(true).catch(() => {}); // läuft neben der restlichen Vorbereitung
-  if (!safe && !off) await Promise.race([petFresh(), new Promise(r => setTimeout(r, 2500))]); // Pet-Stufen fuer die Mod
+  warmStop = true; if (warmBusy) await Promise.race([warmBusy, new Promise(r => setTimeout(r, 20000))]); // gerade laufende Vorbereitung zu Ende bringen, nie dieselbe Mod doppelt laden
+  const cap = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]), known = !off && plusSt.user === currentUser && plusSt.t > 0; // Cloudy+ schon bekannt: nur kurz auf Neues warten
+  const plusP = off ? null : cap(plusFresh(true).catch(() => {}), known ? 700 : 4000), petP = safe || off ? null : cap(petFresh(), 2500); // beides läuft neben der restlichen Vorbereitung
   const cosEq = (safe || off) ? {} : equipNow(); // gekaufte Cosmetics, die im Spiel gezeigt werden sollen
   if (cosEq.cape && !clientMods.includes('cape')) clientMods = [...clientMods, 'cape'];
   const snd = safe ? { enabled: false } : sndWriteActive(); const sndOn = !!(snd.enabled && snd.ingame); // Creamkeys
@@ -3046,14 +3105,14 @@ async function launchGame({ username, version, type, ram, server, fabric, perf, 
     const auth = await authP;
     let newClasses = null; // 26.x: eigenen Classpath verwenden
     if (custom && !/^1\./.test(bv(version))) { try { send('status', 'Bibliotheken werden geprüft …'); const cp = await buildClasspath(custom, bv(version)); if (cp.some(f => /fabric-loader/.test(f))) newClasses = cp; } catch (e) { send('status', 'Eigener Classpath nicht möglich: ' + e.message); } }
-    try { await plusP; if (currentUser) shopWrite(() => ({}), true); } catch {} // Cloudy+-Items fuers Spiel freischalten (oder wieder sperren)
+    try { await plusP; await petP; if (currentUser) shopWrite(() => ({}), true); } catch {} // Cloudy+-Items fuers Spiel freischalten (oder wieder sperren)
     try { if (!fs.existsSync(cosFile)) fs.writeFileSync(cosFile, JSON.stringify({ user: '', equip: {}, owned: [] })); } catch {} // ohne Datei laedt die Mod keine Cosmetics-Anzeige (auch nicht die der anderen)
     const proc = await launcher.launch({
       authorization: auth,
       root, javaPath,
       version: { number: bv(version), type, ...(custom ? { custom } : {}) },
       overrides: { gameDirectory: gameDir(version), ...(newClasses ? { classes: newClasses } : {}) },
-      memory: { max: `${ram}G`, min: '1G' },
+      memory: { max: `${ram}G`, min: +ram >= 4 ? '2G' : '1G' },
       customArgs: [...(IS_MAC ? ['-XstartOnFirstThread'] : []), ...cdsFlags(version, safe), ...(/UseZGC|UseG1GC|UseShenandoah|UseParallelGC|UseSerialGC|UseConcMarkSweep/.test(jvm || '') || safe ? [] : GC_FLAGS), ...(jvm ? jvm.split(/\s+/).filter(Boolean) : []),
         `-Dcloudy.mods=${clientMods.join(',')}`, ...(hasCape() ? [`-Dcloudy.cape=${capeFile}`] : []), ...(!safe && fs.existsSync(cosFile) ? [`-Dcloudy.cosmetics=${cosFile}`] : []), `-Dcloudy.cfg=${cfgFile}`, `-Dcloudy.coswant=${cosWant}`, `-Dcloudy.cosoth=${cosOth}`, `-Dcloudy.lyrics=${lyricsFile}`, `-Dcloudy.cmd=${cmdFile}`, `-Dcloudy.spotify=${spListFile}`, `-Dcloudy.qstat=${qstatFile}`, `-Dcloudy.ver=${CLIENT_BUILD}`, ...(hud && !safe ? [`-Dcloudy.hud=${Object.entries(hud).filter(([, v]) => v).map(([k]) => k).join(',')}`] : []), ...(sndOn ? [`-Dcloudy.sounds=${sndActive}`] : []), ...(cheats && unlocked() ? ['-Dcloudy.cheats=1'] : [])],
       ...(ww && wh ? { window: { width: +ww, height: +wh } } : {}),

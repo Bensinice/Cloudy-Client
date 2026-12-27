@@ -33,6 +33,7 @@
 .shintro{margin-top:-4px}
 .plushero{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:18px 20px;margin:0 0 12px;border-radius:22px;background:linear-gradient(135deg,rgba(255,210,74,.22),rgba(255,140,40,.12))!important;border:1px solid rgba(255,210,74,.55)}
 .plushero b{display:block;font-size:20px;margin-bottom:4px}
+.plushero .btn{flex:none;white-space:nowrap}
 .plushero span{color:var(--ink2);font-size:14px;line-height:1.45}
 .plushero.on{background:linear-gradient(135deg,rgba(120,220,140,.22),rgba(255,210,74,.14))!important}
 #shopQuests .qrow,#shopQuests .glass{max-width:none}
@@ -40,6 +41,8 @@
 /* Einstellungen: Bereiche + Suche */
 .setcats{display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%;margin:0 0 4px}
 .setcats .field{height:36px;max-width:260px;flex:1;min-width:160px;margin-left:auto}
+@media (max-width:1400px){.setcats .field{flex:1 0 100%;max-width:none;margin:0}}
+.setnone{grid-column:1/-1;text-align:center;padding:36px 12px}
 #p-settings .sgrid>.schide{display:none!important}
 #setTabs{flex-wrap:wrap}
 

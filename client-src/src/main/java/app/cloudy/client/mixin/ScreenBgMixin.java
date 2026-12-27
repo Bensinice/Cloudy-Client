@@ -1,6 +1,7 @@
 package app.cloudy.client.mixin;
 
 import app.cloudy.client.ModConfig;
+import app.cloudy.client.Sky;
 import app.cloudy.client.Ui;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -18,7 +19,8 @@ public abstract class ScreenBgMixin {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (!Ui.styled()) return;
 		Screen s = (Screen) (Object) this;
-		if (mc.world == null) { Ui.scene(c, s.width, s.height); c.fill(0, 0, s.width, s.height, 0x55000000); }
+		if (mc.world == null) { Ui.scene(c, s.width, s.height); if (!Sky.on) c.fill(0, 0, s.width, s.height, 0x55000000); }
+		else if (Sky.on) { c.fillGradient(0, 0, s.width, s.height, Sky.alpha(Sky.deep, 0.78f), Sky.alpha(Sky.deep, 0.46f)); Sky.big(c, "Cloudy", 12, 10, 1.5f, 0xFFFFFFFF, false); }
 		else { c.fill(0, 0, s.width, s.height, 0x77050A16); c.fill(0, 0, s.width, 2, 0xFF000000 | app.cloudy.client.Theme.accent); Ui.txt(c, "CLOUDY", 10, 9, app.cloudy.client.Theme.accent); }
 		ci.cancel();
 	}
