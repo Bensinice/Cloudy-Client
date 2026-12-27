@@ -53,7 +53,10 @@
   }
   const FIXED = { morning: { el: 4, rel: -55 }, day: { el: 38, rel: 15 }, evening: { el: 3, rel: 45 }, night: { el: -32, mrel: 35 } };
   let mode = ls('cloudy.light', 'auto'), lapse = -1, sunNow = FIXED.day; // lapse = Stunden im Zeitraffer, -1 = echte Zeit
+  // Anschluss fuer Zusatzeffekte (y1sky.js): Mondphase, Milchstrasse, Luecken im Wolkenmeer, Wolkenmenge, Weltraum-Hoehe, eigene Farben
+  const SX = window.cloudySkyX = { moon: .5, milky: 0, gap: 0, clouds: 0, up: 0, sun: null, pal: null, sunAt, wake: () => wake(), light: () => light(), left: () => geo.left || 236, land: () => { const [a, b] = LAND[land], n = new Date(); return [a, b ?? -n.getTimezoneOffset() / 4]; }, now: () => sunNow, busy: () => up || intro >= 0 || lapse >= 0, level: () => level };
   function look() {
+    if (SX.sun && lapse < 0) return SX.sun;
     if (lapse < 0 && FIXED[mode]) return FIXED[mode];
     const [lat, lon] = LAND[land], n = new Date(), off = Math.max(new Date(n.getFullYear(), 0, 1).getTimezoneOffset(), new Date(n.getFullYear(), 6, 1).getTimezoneOffset());
     return sunAt(lapse < 0 ? +n : new Date(n.getFullYear(), n.getMonth(), n.getDate(), 5).getTime() + lapse * 36e5, lat, lon ?? -off / 4);
@@ -66,9 +69,10 @@
     for (const c of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'deep', 'css']) o[c] = [0, 1, 2].map(i => p.reduce((a, [v, q]) => a + v * q[c][i], 0));
     const dark = pm < .5 ? sm(.67, .69, w.morning + w.day) : sm(.18, .2, w.day), A = palette(LIGHT[pm < .5 || day > .5 ? 'day' : 'morning']).num, B = palette(LIGHT[night > .5 ? 'night' : 'evening']).num; o.num = A.map((v, i) => B[i] + (v - B[i]) * dark); return o; // Zahl wechselt in kurzer Zeit von hell zu dunkel, damit sie nie grau im Himmel verschwindet
   }
-  let L = blend(look()); const cur = { ...L };
+  function own(o) { const p = SX.pal; if (!p) return o; const q = { ...o, pure: false, themed: true, stars: p.stars }; q.top = rgb(p.top); q.mid = rgb(p.mid); q.hor = rgb(p.hor); q.lit = rgb(p.lit); const l = c => .3 * c[0] + .59 * c[1] + .11 * c[2]; q.shade = q.lit.map((v, i) => v * .45 + q.top[i] * .4); q.deep = q.top.map(v => v * .42); q.num = l(q.mid) > .5 ? q.top.map(v => v * .55) : [.93, .96, 1]; q.sun = l(q.hor) > .75 ? [1, .99, .94] : q.hor.map(v => .6 + v * .4); q.css = q.sun; return q; }
+  let L = own(blend(look())); const cur = { ...L };
   function light() {
-    sunNow = look(); L = blend(sunNow); root.dataset.light = L.key; const hex = c => 'rgb(' + c.map(v => Math.round(v * 255)) + ')';
+    sunNow = look(); L = own(blend(sunNow)); root.dataset.light = L.key; const hex = c => 'rgb(' + c.map(v => Math.round(v * 255)) + ')';
     { const i = palette(LIGHT.evening); root.style.setProperty('--icon1', hex(i.mid.map((v, k) => (v + i.top[k]) / 2))); root.style.setProperty('--icon2', hex(i.hor)); } /* App-Symbol: Abendhimmel in der Theme-Farbe */
     for (const [k, v] of [['--sun', L.css], ['--deep', L.deep]]) L.themed || !L.pure ? root.style.setProperty(k, hex(v)) : root.style.removeProperty(k);
     const b = $('#themeBtn'); if (b) b.title = T('Licht') + ': ' + (LIGHT[mode] ? T(LIGHT[mode].n) : T('Echte Sonne')); place(); toGame(); wake();
@@ -83,7 +87,7 @@
   const cv = document.createElement('canvas'); cv.id = 'hz'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
   const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   const FS = `precision highp float;
-uniform vec2 R, M, Sp, Tc, Th; uniform float T, Z, Y, W, K, Sr, Dt, St, Ho, Fv, Ph, Dz, Po, Dk, Li, Lx, Wp, Fl, Sb, Mo, Lw; uniform vec3 top, mid, hor, sunC, lit, shade, num; uniform sampler2D tx;
+uniform vec2 R, M, Sp, Tc, Th; uniform float T, Z, Y, W, K, Sr, Dt, St, Ho, Fv, Ph, Dz, Po, Dk, Li, Lx, Wp, Fl, Sb, Mo, Lw, Mp, Mw, Gp, Cl; uniform vec3 top, mid, hor, sunC, lit, shade, num; uniform sampler2D tx;
 const float F = 1.9;
 float h(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -95,16 +99,21 @@ float dens(vec3 p, bool fine){
   vec3 q = p * .95 + vec3(T * .035, -T * .02, 0.); float f = .5 * n(q); q *= 2.03; f += .25 * n(q);
   if (fine) { q *= 2.02; f += .125 * n(q); q *= 2.01; f += .0625 * n(q); q *= 2.03; f += .03 * n(q); } else f += .109;
   tower += 1.3 * Ho * smoothstep(2., 3.6, p.z - Z) * (1. - smoothstep(4.6, 5.8, p.z - Z)) * smoothstep(.34, .74, n(vec3(p.xz * .55, 2.)));
-  return clamp((tower * (1. + Dk * .5) + Dk * .25 - .72 - p.y + 3. * (f - .485)) * 1.5, 0., 1.) * smoothstep(-2.1, -1.35, p.y + .5 * f);
+  if (Gp > 0.) tower -= Gp * 2.6 * smoothstep(.3, .52, n(vec3(p.xz * vec2(.42, .2), 9.)));
+  return clamp((tower * (1. + Dk * .5) + Cl + Dk * .25 - .72 - p.y + 3. * (f - .485)) * 1.5, 0., 1.) * smoothstep(-2.1, -1.35, p.y + .5 * f);
 }
 vec3 stars(vec2 g, float k){ g *= 95.; float s = h(vec3(floor(g), 7.)); return vec3(k * step(.982, s) * smoothstep(.42, .0, length(fract(g) - .5)) * (.7 + .3 * sin(T * 1.7 + s * 900.)) * fract(s * 517.)); }
 // Sonne: kleiner heller Kern mit weichem Schein, am Horizont orange mit Farbverlauf. Mond: matte Scheibe mit Flecken, kaum Schein.
 vec3 orb(vec2 d){ vec2 q = d / Sr; vec3 s = mix(mix(sunC, vec3(1.), .8 - .5 * dot(q, q)), mix(vec3(1., .6, .36), vec3(1., .93, .74), smoothstep(-1., .7, q.y)), Lw);
   float sea = smoothstep(.42, .66, fbm(vec3(mat2(.8, .6, -.6, .8) * q * 1.5 + 5.3, 1.7)) + .06); return mix(s, mix(vec3(.97, .98, 1.), vec3(.68, .75, .87), sea) * (1. - .22 * dot(q, q)), Mo); }
+// Mondphase: Kugel, von der Seite beleuchtet (Mp = 0 Neumond, .5 Vollmond)
+float moonlit(vec2 d){ if (Mo < .5 || abs(Mp - .5) < .01) return 1.; vec2 q = mat2(.94, .34, -.34, .94) * d / Sr; float a = Mp * 6.28318, z = sqrt(max(0., 1. - dot(q, q))); return .05 + .95 * smoothstep(-.05, .13, q.x * sin(a) - z * cos(a)); }
+// Milchstraße: breites, weiches Band mit dunklen Staubstreifen
+vec3 milky(vec2 g){ vec2 q = mat2(.79, .61, -.61, .79) * (g - vec2(.1, .42)); float w = q.y + .07 * sin(q.x * 3.), b = exp(-w * w * 16.); if (b < .02) return vec3(0.); float f = fbm(vec3(q * vec2(2.4, 5.) + 3., .5)), dk = smoothstep(.42, .66, fbm(vec3(q * vec2(3.2, 9.) + 11., 2.))) * exp(-w * w * 90.); vec3 c = mix(vec3(.42, .55, .9), vec3(.95, .82, .78), exp(-w * w * 60.)); return c * b * (.12 + .5 * f * f * 1.6) * (1. - .75 * dk) + stars(q * 2.3, .55 * b) + stars(q * 1.6 + 4., .4 * b); }
 vec3 heaven(vec3 rd, vec2 d, float low, float disc){
   float e = rd.y, sl = length(d); vec3 sky = mix(hor, mid, smoothstep(-.02, .2, e)); sky = mix(sky, top, smoothstep(.12, .52, e)); sky = mix(sky, hor * .9, smoothstep(.0, -.3, e) * .5);
-  float wide = length(d * vec2(1. - .45 * Lw, 1.)), g = (exp(-max(0., sl / Sr - .95) * 1.7) * .62 * Ho + exp(-wide * 3.) * .34) * Sb * (1. - .72 * Mo);
-  sky = mix(sky, mix(sunC, vec3(1., .72, .45), Lw * .55), clamp(g, 0., 1.) * (1. - low * .6)); return mix(sky, orb(d), disc);
+  float wide = length(d * vec2(1. - .45 * Lw, 1.)), g = (exp(-max(0., sl / Sr - .95) * 1.7) * .62 * Ho + exp(-wide * 3.) * .34) * Sb * (1. - .72 * Mo) * (1. - Mo * (1. - moonlit(d)) * .5 * smoothstep(1.04, .96, sl / Sr)) * mix(1., .35 + .65 * (.5 - .5 * cos(Mp * 6.28318)), Mo);
+  sky = mix(sky, mix(sunC, vec3(1., .72, .45), Lw * .55), clamp(g, 0., 1.) * (1. - low * .6)); return mix(sky, orb(d), disc * moonlit(d));
 }
 // Lichtstreifen, die vom Fluchtpunkt wegschießen
 float streaks(vec2 d, float dens0, float speed){ float a = atan(d.y, d.x) * 38., r = log(length(d) + .02), o = 0.; for (int i = 0; i < 2; i++) { float c = floor(a), k = h(vec3(c, float(i), 2.)); float l = fract(r * .55 - T * speed * (.6 + k) + k * 9.); o += step(1. - dens0, k) * smoothstep(.5, .0, abs(fract(a) - .5)) * smoothstep(.55, 1., l) * smoothstep(1., .985, l); a = a * 1.7 + 11.; } return o * smoothstep(.08, .6, length(d)); }
@@ -115,14 +124,14 @@ void main(){
   vec3 ro = vec3(dr.x, Y + dr.y, Z), rd = normalize(vec3(u - dr * F / 5.4 + vec2(0., W), Fv));
   vec3 sun = normalize(vec3(Sp.x, Sp.y + W, F)); float sl = length(Sp - u), low = smoothstep(-1.3, -2.6, Y), e = rd.y;
   float aur = exp(-sl * 1.55) * Sb * (1. - .7 * Mo), ball = smoothstep(Sr * 1.03, Sr * mix(.78, .92, max(Lw * .6, Mo)), sl) * max(Ho, step(.2, K)) * Sb, disc = ball * smoothstep(-.05, .06, e);
-  vec3 sky = heaven(rd, u - Sp, low, disc * (1. - low)); sky += stars(rd.xy / rd.z, St * smoothstep(.05, .4, e) * (1. - low));
+  vec3 sky = heaven(rd, u - Sp, low, disc * (1. - low)); sky += stars(rd.xy / rd.z, St * smoothstep(.05, .4, e) * (1. - low) * (1. - ball * Mo)); if (Mw > .01) sky += milky(rd.xy / rd.z) * Mw * St * smoothstep(.0, .3, e) * (1. - low) * (1. - ball * Mo);
   vec3 gloom = vec3(.045, .058, .085); sky = mix(sky, gloom + sky * .1, Dk);
   float bolt = 0., bx = 0.;
   if (Li > .01) { bx = Lx + (n(vec3(u.y * 2.2, Lx * 9., 1.)) - .5) * .7 + (n(vec3(u.y * 11., Lx * 5., 2.)) - .5) * .13; float w = abs(u.x - bx), b2 = abs(u.x - bx - (.55 - u.y) * .5 * sign(Lx) - (n(vec3(u.y * 9., Lx, 6.)) - .5) * .16);
     bolt = (.006 / (w + .003) + .0022 / (b2 + .003) * step(u.y, .55) * smoothstep(-.3, .1, u.y)) * Li * smoothstep(-.75, -.45, u.y); sky += vec3(.72, .84, 1.) * (min(bolt, 2.5) + Li * .16); }
   vec3 col = sky;
   // Ruhiges Meer unter den Wolken: spiegelt Himmel und Horizontlicht
-  if (Y < -1.2 && e < 0.) {
+  if ((Y < -1.2 || Gp > .01) && e < 0.) {
     float t = (ro.y + 5.1) / -e; vec3 p = ro + rd * t; float fade = 1. / (1. + t * .16); vec2 w = p.xz * vec2(.9, 1.5);
     vec2 g = vec2(n(vec3(w, T * .55)) - n(vec3(w + vec2(.35, 0.), T * .55)), n(vec3(w * 1.1 + 7., T * .5)) - n(vec3(w * 1.1 + vec2(7., 7.35), T * .5)));
     g += .45 * vec2(n(vec3(w * 4.3, T * 1.1)) - n(vec3(w * 4.3 + vec2(.4, 0.), T * 1.1)), n(vec3(w * 4.7 + 3., T)) - n(vec3(w * 4.7 + vec2(3., 3.4), T)));
@@ -151,7 +160,7 @@ void main(){
   // All: Planet unter dir, dünne Lufthülle
   if (K > .2) {
     float up = 1. - .42 * smoothstep(.3, 1., K); vec3 ce = vec3(0., -9.2 + 1.15 * up, 6.5); float Rp = 8.; vec3 r2 = normalize(vec3(u.x, u.y - .05, Fv)); float b = dot(r2, ce), d2 = dot(ce, ce) - b * b, q = Rp * Rp - d2, lim = sqrt(d2) - Rp;
-    float band = fbm(vec3(r2.xy * 3., 2.)); vec3 sc = mix(top * .25, vec3(.004, .007, .018), smoothstep(.3, .75, K)) + stars(r2.xy / r2.z, 1.) + mix(mid, sunC, band) * smoothstep(.45, .8, band) * exp(-pow((u.y - u.x * .45 - .25) * 1.6, 2.)) * .16; sc = mix(sc, sunC, clamp(exp(-max(0., sl / Sr - .95) * 1.7) * .45 * Sb * (1. - .7 * Mo) + aur * .1, 0., 1.)); sc = mix(sc, orb(u - Sp), ball);
+    float band = fbm(vec3(r2.xy * 3., 2.)); vec3 sc = mix(top * .25, vec3(.004, .007, .018), smoothstep(.3, .75, K)) + stars(r2.xy / r2.z, 1.) + mix(mid, sunC, band) * smoothstep(.45, .8, band) * exp(-pow((u.y - u.x * .45 - .25) * 1.6, 2.)) * .16; sc = mix(sc, sunC, clamp(exp(-max(0., sl / Sr - .95) * 1.7) * .45 * Sb * (1. - .7 * Mo) + aur * .1, 0., 1.)); sc = mix(sc, orb(u - Sp), ball * moonlit(u - Sp));
     vec3 air = mix(mid, vec3(.45, .75, 1.), .5); sc += air * exp(-max(lim, 0.) * 4.5) * .85 * step(q, 0.);
     if (q > 0.) { vec3 P = r2 * (b - sqrt(q)), N = normalize(P - ce); vec3 m = N * 5. + vec3(T * .006, 0., Z * .02); float cl = smoothstep(.46, .68, fbm(m + 1.6 * fbm(m * 1.7))), lg = clamp(dot(N, normalize(vec3(sun.x, .55, -.25))), 0., 1.);
       sc = mix(mix(shade * .35, mid * .55, .6), lit * .95, cl) * (.18 + 1.05 * lg); sc = mix(sc, air, pow(1. - clamp(dot(N, -r2), 0., 1.), 3.) * .85); }
@@ -178,7 +187,7 @@ void main(){
     gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); ok = gl.getProgramParameter(p, gl.LINK_STATUS); if (!ok) return;
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    U = {}; 'R,M,Sp,Tc,Th,T,Z,Y,W,K,Sr,Dt,St,Ho,Fv,Ph,Dz,Po,Dk,Li,Lx,Wp,Fl,Sb,Mo,Lw,top,mid,hor,sunC,lit,shade,num,tx'.split(',').forEach(k => { U[k] = gl.getUniformLocation(p, k); });
+    U = {}; 'R,M,Sp,Tc,Th,T,Z,Y,W,K,Sr,Dt,St,Ho,Fv,Ph,Dz,Po,Dk,Li,Lx,Wp,Fl,Sb,Mo,Lw,Mp,Mw,Gp,Cl,top,mid,hor,sunC,lit,shade,num,tx'.split(',').forEach(k => { U[k] = gl.getUniformLocation(p, k); });
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
   if (gl) init(); root.dataset.sky = ok ? '1' : 'flat'; // ohne WebGL: ruhiger Farbverlauf, Zahl als normaler Text
@@ -232,8 +241,8 @@ void main(){
   function size() { const w = innerWidth, hh = innerHeight, k = weak ? Math.min(devicePixelRatio || 1, Math.sqrt(1.4e6 / (w * hh))) : Math.min(1, Math.sqrt(6.5e5 / (w * hh))) * scale, /* Standbild: wird nur einmal gezeichnet, deshalb ganz scharf */ a = Math.max(2, w * k | 0), b = Math.max(2, hh * k | 0); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; gl.viewport(0, 0, a, b); } }
   function draw() {
     size(); const f = (k, v) => gl.uniform1f(U[k], v), f2 = (k, v) => gl.uniform2f(U[k], v[0], v[1]);
-    f2('R', [cv.width, cv.height]); f2('M', m); f('T', time); f('Z', z); const space = kind === 'space'; f('Y', y + bootY + (space ? Math.min(K, .4) * 6 : 0)); f('Fv', fov); f('Ph', ph); f('Dz', dz); f('Po', po); f('Dk', dk); f('Li', li); f('Lx', lx); f('Wp', warp); f('Fl', fl0); f('W', pitch); f('K', space ? K : 0); f('Sr', geo.r); f('Dt', D0 - shift); f('St', cur.stars); f('Ho', home);
-    f2('Sp', [geo.sun[0], geo.sun[1] + (PITCH[0] - pitch) + (CAM[0] - y) * .12 - (1 - sunUp) * 1.1]); f('Sb', geo.b); f('Mo', geo.moon); f('Lw', geo.low); f2('Tc', [geo.c[0], geo.c[1] + homeP.scrollTop * 2 / innerHeight * D0 / 1.9]); f2('Th', geo.h);
+    f2('R', [cv.width, cv.height]); f2('M', m); f('T', time); f('Z', z); const space = kind === 'space' || !up && K > 0; f('Y', y + bootY + (space ? Math.min(K, .4) * 6 : 0)); f('Fv', fov); f('Ph', ph); f('Dz', dz); f('Po', po); f('Dk', dk); f('Li', li); f('Lx', lx); f('Wp', warp); f('Fl', fl0); f('W', pitch); f('K', space ? K : 0); f('Sr', geo.r); f('Dt', D0 - shift); f('St', cur.stars); f('Ho', home);
+    f2('Sp', [geo.sun[0], geo.sun[1] + (PITCH[0] - pitch) + (CAM[0] - y) * .12 - (1 - sunUp) * 1.1]); f('Sb', geo.b); f('Mo', geo.moon); f('Lw', geo.low); f('Mp', SX.moon); f('Mw', SX.milky); f('Gp', SX.gap); f('Cl', SX.clouds); f2('Tc', [geo.c[0], geo.c[1] + homeP.scrollTop * 2 / innerHeight * D0 / 1.9]); f2('Th', geo.h);
     for (const [k, q] of [['top', 'top'], ['mid', 'mid'], ['hor', 'hor'], ['sunC', 'sun'], ['lit', 'lit'], ['shade', 'shade'], ['num', 'num']]) gl.uniform3fv(U[k], cur[q]); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // Himmel ohne Schrift als Bild in Wunschgröße (für ein Hintergrundbild), und der Ort der Sonne für die Zusatzeffekte
@@ -251,7 +260,7 @@ void main(){
     const e = (a, b, s) => a + (b - a) * (1 - Math.exp(-dt * s)), J = still() ? 999 : 1; time += dt;
     if (lapse >= 0) { lapse += dt * 24 / 26; if (lapse >= 24) lapse = -1; light(); }
     const y0 = y; y = e(y, CAM[level], 2.6 * J); pitch = e(pitch, PITCH[level], 2.2 * J); vel = Math.abs(y - y0) / Math.max(dt, .001); if (Math.abs(alt - ALT[level]) > .5) { alt = e(alt, ALT[level], 3 * J); if (Math.abs(alt - ALT[level]) < 6) alt = ALT[level]; gauge(); }
-    const k0 = K; K = e(K, up && kind !== 'off' && ph > .5 ? Kt : 0, (up ? .55 : 1.5) * J); if (K < .002) K = 0; if (K !== k0) gauge();
+    const k0 = K; K = e(K, up && kind !== 'off' && ph > .5 ? Kt : up ? 0 : SX.up, (up ? .55 : 1.5) * J); if (K < .002) K = 0; if (K !== k0) gauge();
     shift = up && kind !== 'off' ? Math.min(D0, shift + dt * (ph < .45 ? -.5 : 1.2 + shift * 1.6) * J) : e(shift, 0, 2.4 * J); z += dt * (.13 + Math.min(vel, 3) * .7 + (up && kind !== 'off' ? (ph < .45 ? 0 : 3.4) : 0));
     m[0] = e(m[0], mt[0], 2); m[1] = e(m[1], mt[1], 2); for (const q of ['top', 'mid', 'hor', 'sun', 'lit', 'shade', 'num']) { const g = L[q]; cur[q] = cur[q].map((v, i) => e(v, g[i], 2.2 * J)); } cur.stars = e(cur.stars, L.stars, 2.2 * J);
     home = e(home, atHome() ? 1 : 0, 3.2 * J); if (home < .004) home = 0;

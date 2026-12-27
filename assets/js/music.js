@@ -3,7 +3,7 @@
   const FADE = 4.5, L = s => (window.t ? window.t(s) : s);
   const S = { vol: st.get('mVol', 0.3), muted: st.get('mMuted', false), auto: st.get('mAuto', true), idx: st.get('mIdx', 0), playing: false, files: [], game: [], hold: false };
   const tracks = () => [{ name: 'Minecraft-Musik (gemischt)', mix: true }, ...S.files], cur = () => tracks()[S.idx] || tracks()[0];
-  const eff = () => (S.muted ? 0 : S.vol);
+  const eff = () => (S.muted ? 0 : S.vol * (S.dim ?? 1));
 
   // Zwei Abspieler im Wechsel: der alte wird leiser, während der neue lauter wird
   const deck = [new Audio(), new Audio()].map(a => { a.preload = 'auto'; return { a, g: 0, to: 0, sec: FADE }; });
@@ -58,7 +58,7 @@
   $('#mAdd').onclick = async () => { const r = await window.cloudy.musicAdd(); if (r && r.added) await load(); };
   // Musik pausiert, solange Minecraft läuft
   const late = () => !!(window.cloudyX && window.cloudyX.Y && window.cloudyX.Y.on(172)), holdNow = sec => { if (S.playing) { S.hold = true; stop(sec > 0 ? sec : 2); } }, holdSoon = () => { if (!late()) holdNow(); };
-  window.cloudy.on('status', t => { if (/Minecraft startet/i.test(t)) holdSoon(); }); window.cloudy.on('gameStart', () => { holdSoon(); setTimeout(() => { if (document.documentElement.classList.contains('gaming')) holdNow(); }, 180000); }); window.cloudy.on('gameReady', () => holdNow(5)); window.cloudyMusicState = () => ({ playing: S.playing && !S.muted && S.vol > 0, stop: () => holdNow(1), keepOff: () => { S.hold = false; stop(1); }, el: deck[on].a });
+  window.cloudy.on('status', t => { if (/Minecraft startet/i.test(t)) holdSoon(); }); window.cloudy.on('gameStart', () => { holdSoon(); setTimeout(() => { if (document.documentElement.classList.contains('gaming')) holdNow(); }, 180000); }); window.cloudy.on('gameReady', () => holdNow(5)); window.cloudyMusicState = () => ({ playing: S.playing && !S.muted && S.vol > 0, dim: k => { S.dim = k; apply(); }, stop: () => holdNow(1), keepOff: () => { S.hold = false; stop(1); }, el: deck[on].a });
   window.cloudy.on('closed', async () => { if (!S.game.length) await load(); if (S.hold) { S.hold = false; play(); } });
   // Automatisch starten: nach dem Laden, sonst beim ersten Klick oder Tastendruck
   const ready = load(), auto = () => { if (S.auto && !S.playing && !S.muted && !S.hold) play(); }; let begun = false;
