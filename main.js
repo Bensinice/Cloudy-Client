@@ -691,7 +691,7 @@ ipcMain.handle('modsUpdate', (_e, mc) => updateMods(mc));
 require('./lib/plus50')({ ipcMain, root, gameDir, modsDir, bv, shell, updateMods, busy: () => !!mcProc || launching });
 const X9 = require('./lib/plus96')({ ipcMain, app, root, gameDir, modsDir, bv, shell, dialog, win: () => win, send, NET: require('./lib/net'), busy: () => !!mcProc || launching, spawnPlay: id => playArg('--cloudy-play=' + id), addSkin: (...a) => addSkin(...a), qstat: () => qstatFile, server: async mc => { const dir = srvDir(mc, 'vanilla'), jar = path.join(dir, 'server.jar'); if (!fs.existsSync(jar)) { const e = (await getJSON('https://launchermeta.mojang.com/mc/game/version_manifest_v2.json')).versions.find(v => v.id === mc), m = e && await getJSON(e.url); if (!m || !m.downloads || !m.downloads.server) throw new Error('Für diese Version geht das nicht.'); fs.mkdirSync(dir, { recursive: true }); await download(m.downloads.server.url, jar); } let java = await ensureJava(mc); if (IS_WIN) java = java.replace(/javaw\.exe$/i, 'java.exe'); return { java, jar }; } });
 X9.serverBits({ dir: (v, t) => srvDir(v, t), on: () => !!srvProc, share: v => { if (syncOpts !== false) optsSync.snapshot(gameDir(v), sharedDir); } });
-const CLIPS = require('./lib/clips')({ ipcMain, app, root, shell, send, main: () => win });
+const CLIPS = require('./lib/clips')({ ipcMain, app, root, shell, send, main: () => win, gameDir, light: v => { cfgPatch({ rec: !!v }); } });
 // „--cloudy-play=1.21.4“: Start aus der Taskleiste oder von einem Desktop-Symbol
 let pendPlay = '', uiUp = false; function playArg(a) { const m = /^--cloudy-play=([\w.~+ -]{1,60})$/.exec(String(a || '')); if (!m || m[1].includes('..')) return; if (uiUp) send('x9play', m[1]); else pendPlay = m[1]; }
 // Einladungslink „cloudy://freund/NAME“
@@ -3097,7 +3097,7 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
   const launcher = new Client();
   const tail = []; let use26 = false; // Sodium & Co. in 26.x bei diesem Start aktiv?
   try { const n = new Date(); fs.utimesSync(gameDir(version), n, n); } catch {} // „zuletzt gespielt“ für Bibliothek und Aufräumen
-  let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; if (!two) { send('gameReady', { ms: Date.now() - t0, version }); CLIPS.start(); } } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
+  let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; if (!two) { send('gameReady', { ms: Date.now() - t0, version }); CLIPS.start(version); } } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
   launcher.on('progress', p => send('progress', { task: p.task, total: p.total, type: p.type }));
   launcher.on('debug', log);
   launcher.on('data', log);
