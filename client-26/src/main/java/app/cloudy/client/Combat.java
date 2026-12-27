@@ -18,7 +18,8 @@ public final class Combat {
 	// ---------- 342 Freunde ----------
 	private static final Set<String> friends = new HashSet<>(); private static long frT;
 	/** Die Freundesliste kommt vom Launcher (cloudy.cfg) und bleibt auf diesem PC. */
-	static void friends() { try { Path p = Path.of(System.getProperty("cloudy.cfg", "")); long m = Files.getLastModifiedTime(p).toMillis(); if (m == frT) return; frT = m; friends.clear(); var o = JsonParser.parseString(Files.readString(p)).getAsJsonObject(); if (o.has("friends")) for (var e : o.getAsJsonArray("friends")) friends.add(e.getAsString().toLowerCase(Locale.ROOT)); } catch (Exception ignored) {} }
+	static boolean rec; static Set<String> names() { friends(); return friends; }
+	static void friends() { try { Path p = Path.of(System.getProperty("cloudy.cfg", "")); long m = Files.getLastModifiedTime(p).toMillis(); if (m == frT) return; frT = m; friends.clear(); var o = JsonParser.parseString(Files.readString(p)).getAsJsonObject(); rec = o.has("rec") && o.get("rec").getAsBoolean(); if (o.has("friends")) for (var e : o.getAsJsonArray("friends")) friends.add(e.getAsString().toLowerCase(Locale.ROOT)); } catch (Exception ignored) {} }
 	public static boolean friend(String n) { return friends.contains(n.toLowerCase(Locale.ROOT)); }
 	private static long guardT;
 	/** true = Schlag gegen einen Freund anhalten. */

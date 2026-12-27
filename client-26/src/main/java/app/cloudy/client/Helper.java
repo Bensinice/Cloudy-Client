@@ -15,8 +15,10 @@ public final class Helper {
 	public record Entry(String cat, String icon, String name, String text, java.util.function.Function<Panel, Panel> page) {}
 	public static void add(String cat, String icon, String name, String text, java.util.function.Function<Panel, Panel> page) { LIST.add(new Entry(cat, "minecraft:" + icon, name, text, page)); }
 
-	public static void init() { key = W.key("helper", 77); U.hooks(); build(); survive(); displays(); fight(); }
+	public static void init() { key = W.key("helper", 77); U.hooks(); build(); survive(); displays(); fight(); Menus.init(); Shots.init(); }
 	public static void tick() { if (key != null && key.getAsBoolean() && V.inWorld() && V.noScreen() && ModConfig.isOn("helper")) home().show(); }
+	/** Eine Seite direkt oeffnen. */
+	static void open(String name) { for (Entry e : LIST) if (e.name().equals(name)) { e.page().apply(null).show(); return; } home().show(); }
 	static Panel home() {
 		return new Panel("Cloudy Helper", null, (p, l) -> { String k = p.q.toLowerCase(Locale.ROOT).trim(), cat = ""; for (Entry e : LIST) { if (!k.isEmpty() && !(Lang.t(e.name()) + " " + Lang.t(e.text()) + " " + e.name()).toLowerCase(Locale.ROOT).contains(k)) continue; if (!e.cat().equals(cat)) l.add(Panel.head(cat = e.cat())); l.add(Panel.row(W.stack(e.icon()), e.name(), e.text()).btn("Open", () -> { Panel n = e.page().apply(p); if (n != null) n.show(); })); } if (l.isEmpty()) l.add(Panel.row("Nothing found.", "Try another word.")); }).search("What do you need?");
 	}

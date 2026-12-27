@@ -13,7 +13,7 @@ module.exports = {
     ['compat/GLFW.java', 'return s != 0 && InputConstants.isKeyDown(s)', 'return s > 0 && InputConstants.isKeyDown(net.minecraft.client.Minecraft.getInstance().getWindow(), s)'],
     ['compat/GLFW.java', 'int m = org.lwjgl.sdl.SDLMouse.SDL_GetMouseState((java.nio.FloatBuffer) null, (java.nio.FloatBuffer) null);\n\t\treturn (m & (b == 0 ? 1 : b == 1 ? 4 : 2)) != 0 ? 1 : 0;', 'return org.lwjgl.glfw.GLFW.glfwGetMouseButton(net.minecraft.client.Minecraft.getInstance().getWindow().handle(), b);'],
     ['FreeCam.java', 'InputConstants.isKeyDown(s)', 'InputConstants.isKeyDown(net.minecraft.client.Minecraft.getInstance().getWindow(), s)'],
-    ['compat/Mc.java', 'InputConstants.Type.KEYBOARD', 'InputConstants.Type.KEYSYM'], ['ModConfig.java', 'InputConstants.Type.KEYBOARD', 'InputConstants.Type.KEYSYM'],
+    ['compat/Mc.java', 'InputConstants.Type.KEYBOARD', 'InputConstants.Type.KEYSYM'], ['N.java', 'InputConstants.Type.KEYBOARD', 'InputConstants.Type.KEYSYM'], ['ModConfig.java', 'InputConstants.Type.KEYBOARD', 'InputConstants.Type.KEYSYM'],
     ['compat/Mc.java', 'p.swing(h, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true)', 'p.swing(h)'],
     ['CloudyTitleScreen.java', 'new OptionsScreen(this, mc.options)', 'new OptionsScreen(this, mc.options, false)'], ['SkyTitleScreen.java', 'new OptionsScreen(this, mc.options)', 'new OptionsScreen(this, mc.options, false)'],
     turn('GLB.java'), turn('PetMood.java'), turn('Wear.java'), turn('ZZ4.java'),

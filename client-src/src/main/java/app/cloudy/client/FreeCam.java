@@ -27,9 +27,14 @@ public final class FreeCam {
 	private static Perspective prevPersp;
 	private static long lastNs;
 
-	public static boolean active() { return look || free || cine; }
+	public static boolean active() { return look || free || cine || fixed; }
 	// Cinematic-Kamera (weiche Fahrt um den Spieler mit Filmbalken) und Fotomodus (freie Kamera ohne HUD, Filter, Screenshot)
 	private static boolean cine, photo, hudWas; private static double cang;
+	/** Feste Kamera (Stativ, Kamerafahrt): Shots gibt den Ort vor, der Spieler laeuft normal weiter. */
+	private static boolean fixed;
+	public static boolean fixed() { return fixed; }
+	public static void fix(boolean on) { MinecraftClient mc = MinecraftClient.getInstance(); if (mc.player == null) return; if (on) { if (active()) stop(mc); begin(mc); fixed = true; } else { fixed = false; } }
+	public static void pose(double x, double y, double z, float yaw, float pitch) { fx = x; fy = y; fz = z; cyaw = yaw; cpitch = pitch; }
 	public static boolean cinematic() { return cine; }
 	public static boolean photoMode() { return photo; }
 
@@ -38,7 +43,7 @@ public final class FreeCam {
 	private static int frames;
 	private static boolean fallback;
 	public static boolean inFallback() { return fallback; }
-	public static boolean isFree() { return free || cine; }
+	public static boolean isFree() { return free || cine || fixed; }
 	public static float yaw() { return cyaw; }
 	public static float pitch() { return cpitch; }
 	public static double fx() { return fx; }
@@ -136,7 +141,7 @@ public final class FreeCam {
 	private static void stop(MinecraftClient mc) {
 		boolean wasFree = free;
 		if (cine || photo) { mc.options.hudHidden = hudWas; wasFree = false; }
-		cine = false; photo = false;
+		cine = false; photo = false; fixed = false;
 		look = false; free = false; toggled = false;
 		if (mc.player != null) {
 			mc.player.setYaw(lockYaw); mc.player.setPitch(lockPitch);
@@ -175,6 +180,7 @@ public final class FreeCam {
 
 	/** Pro Bild: Mausbewegung auf die Kamera umleiten, Kamera bewegen. */
 	private static void frame() {
+		if (fixed) { Shots.frame(); return; }
 		MinecraftClient mc = MinecraftClient.getInstance();
 		try {
 			if (!active() || mc.player == null) return;

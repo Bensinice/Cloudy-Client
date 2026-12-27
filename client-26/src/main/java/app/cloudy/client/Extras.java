@@ -48,6 +48,7 @@ public final class Extras {
 		String me = mc.player.getName().getString().toLowerCase(Locale.ROOT);
 		if (!title && s.contains(me + ":")) return; // eigene Nachricht
 		try { Effects.chat(s, me, title); } catch (Throwable ignored) {} // Sieg-/Kill-Effekt (Phase 3)
+		if (title && java.util.regex.Pattern.compile("victory|you won|winner|gewonnen|\\bsieg").matcher(s).find()) Shots.moment("win");
 		if (!ModConfig.isOn("autogg")) return;
 		boolean end = false;
 		for (String k : GG_END) if (s.contains(k)) { end = true; break; }

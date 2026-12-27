@@ -27,6 +27,7 @@ public final class ChatTabs {
 	public static void add(Component t, String who) {
 		String s = t.getString(); int k = PRIV.matcher(s).find() ? 1 : PARTY.matcher(s).find() ? 2 : who != null || PLAYER.matcher(s).find() ? 0 : 3; put(t, k); if (k != 3 && !(who != null && V.inWorld() && who.equals(W.me()))) translate(s, k);
 	}
+	public static java.util.List<String> lines() { java.util.List<String> l = new ArrayList<>(); for (L x : log) l.add(x.t().getString()); return l; }
 	public static void party(Component t) { put(t, 2); }
 	private static void put(Component t, int k) { log.addLast(new L(t, k)); while (log.size() > 300) log.removeFirst(); if (k > 0 && tab != k) news[k]++; }
 

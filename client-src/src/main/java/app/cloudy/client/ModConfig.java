@@ -146,6 +146,35 @@ public final class ModConfig {
 		new Def("counter", "Item counter", "HUD", "Counts three things of your choice (helper, M)"),
 		new Def("hearts", "Hearts as a number", "HUD", "Your life as a number or a bar"),
 		new Def("realclock", "Clock with alarm", "HUD", "The real time and an alarm (helper, M)"),
+		new Def("ring", "Quick ring", "QoL", "Press Z: photos, notes, waypoints and more in one circle"),
+		new Def("deathhelp", "Help after dying", "QoL", "Shows what happened and where your things are"),
+		new Def("pauseinfo", "Pause overview", "QoL", "Play time, clock and friends in the pause menu"),
+		new Def("chatkeep", "Keep the chat", "QoL", "The chat stays when you switch servers"),
+		new Def("chatnames", "Friends in colour", "QoL", "Every friend gets their own colour in the chat"),
+		new Def("chatheads", "Chat heads", "QoL", "The face of the person in front of the message (a dot in 1.21.4)"),
+		new Def("chestsearch", "Search in chests", "QoL", "A small search field above every chest"),
+		new Def("dragmove", "Move by dragging", "QoL", "Hold Shift and the mouse button and drag over items"),
+		new Def("lastrecipe", "Last recipe", "QoL", "One click puts the last recipe back on the crafting table"),
+		new Def("bigbook", "Easy reading", "QoL", "Books in large letters"),
+		new Def("journey", "Travel picture", "QoL", "A short, calm picture when you change the dimension"),
+		new Def("softclick", "Soft menu sounds", "QoL", "Gentle chimes instead of clicks, matching the time of day"),
+		new Def("leaves", "Seasonal leaves", "QoL", "Leaves drift from the trees, pink in spring and colourful in autumn"),
+		new Def("breath", "Cold breath", "QoL", "Little clouds when you breathe in the snow"),
+		new Def("steps", "Footprints", "QoL", "You and the animals leave tracks in the snow"),
+		new Def("puddles", "Puddles", "QoL", "Small shiny puddles while and after it rains"),
+		new Def("fireflies", "Fireflies", "QoL", "They glow by the water on warm nights"),
+		new Def("chimney", "Chimney smoke", "QoL", "Smoke rises from houses with an oven or a campfire"),
+		new Def("campfire", "Nicer campfires", "QoL", "More sparks above a campfire"),
+		new Def("handlight", "Light in your hand", "QoL", "A torch lights the way while you hold it (only on your screen)"),
+		new Def("waves", "Waves on the beach", "QoL", "Water runs softly onto the sand and back"),
+		new Def("candles", "Candle glow", "QoL", "Tiny flickers around candles"),
+		new Def("cavedust", "Cave dust", "QoL", "Fine dust deep under the ground"),
+		new Def("glitter", "Glittering ice", "QoL", "Small sparkles on snow and ice in the sun"),
+		new Def("biometitle", "Biome title", "QoL", "Shows large where you are when you arrive"),
+		new Def("calmworld", "Calm world", "QoL", "One switch for very little motion and few particles"),
+		new Def("goldhour", "Golden hour", "QoL", "Tells you when the light is great for photos"),
+		new Def("photoinfo", "Remember photo places", "QoL", "Saves place, biome and friends with each photo for the launcher"),
+		new Def("bestmoment", "Best moments", "QoL", "Tells the launcher about wins and narrow escapes for clips"),
 		new Def("backpack", "Back items", "Social", "A backpack, a quiver or a guitar on your back (only you see it for now)"),
 		new Def("facewear", "Glasses and masks", "Social", "Sunglasses, a diving mask or a fox mask (only you see it for now)"),
 		new Def("aura", "Auras", "Social", "Soft glow, petals, snow, embers or sparkle around you (only you see it for now)"),
@@ -217,7 +246,7 @@ public final class ModConfig {
 
 	private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("cloudy-mods.json"); }
 
-	private static final java.util.Set<String> NEW_ON = java.util.Set.of("build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare");
+	private static final java.util.Set<String> NEW_ON = java.util.Set.of("build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare", "ring", "deathhelp", "pauseinfo", "chatnames", "chestsearch", "lastrecipe", "bigbook", "photoinfo", "bestmoment");
 	/** Zahlen und Texte der neueren Mods (Auswahl je Mod). */
 	private static final Map<String, Integer> nums = new HashMap<>(); private static final Map<String, String> strs = new HashMap<>();
 	public static int num(String k, int def) { load(); return Math.max(0, nums.getOrDefault(k, def)); }

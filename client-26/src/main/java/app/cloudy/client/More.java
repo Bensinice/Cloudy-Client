@@ -22,14 +22,14 @@ public final class More {
 
 	public static void init() {
 		kBuild = W.key("build", 78); kRecipe = W.key("recipes", 82); kName = W.key("chestname", 85); kPet = W.key("pet", 86);
-		Helper.init(); net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(q -> { Combat.bye(); Life.bye(); Safe.bye(); });
+		Helper.init(); net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(q -> { Combat.bye(); Life.bye(); Safe.bye(); Mood.bye(); });
 		try { W.hooks(); } catch (Throwable t) { CloudyClient.LOG.warn("Cloudy: Bildschirm-Haken nicht verfuegbar", t); }
 	}
 
 	public static void tick() {
 		tick++;
 		boolean n = kName.getAsBoolean(), p = kPet.getAsBoolean(), b = kBuild.getAsBoolean(), r = kRecipe.getAsBoolean();
-		Safe.tick(); Life.tick(); Combat.tick(); Builder.tick(); Helper.tick();
+		Safe.tick(); Life.tick(); Combat.tick(); Builder.tick(); Helper.tick(); Menus.tick(); Mood.tick(); Shots.tick();
 		if (!V.inWorld()) { if (!world.isEmpty()) leave(); return; }
 		if (!V.world().equals(world)) join();
 		if (V.noScreen()) {
@@ -43,7 +43,7 @@ public final class More {
 		if (tick % 20 == 0) { run(More::animals); run(More::trip); run(More::packs); }
 	}
 	private static void run(Runnable r) { try { r.run(); } catch (Throwable t) { if (tick % 200 == 0) CloudyClient.LOG.debug("Cloudy", t); } }
-	private static void join() { world = V.world(); seen.clear(); first = tick; load(); ChatTabs.clear(); }
+	private static void join() { world = V.world(); seen.clear(); first = tick; load(); if (!Menus.keepChat()) ChatTabs.clear(); }
 	private static void leave() { saveWorld(); world = ""; seen.clear(); light.clear(); Fight.clear(); }
 
 	// ---------- Welt zu Bild ----------
@@ -72,11 +72,11 @@ public final class More {
 
 	/** Durchsichtige Formen in der Welt. */
 	public static void world(Object ctx) {
-		boolean l = !light.isEmpty() && ModConfig.isOn("spawnlight"), g = Build.visible(), x1 = Life.visible(), x2 = Combat.visible(), x3 = Builder.visible();
-		if (!l && !g && !x1 && !x2 && !x3 || !W.begin(ctx)) return;
+		boolean l = !light.isEmpty() && ModConfig.isOn("spawnlight"), g = Build.visible(), x1 = Life.visible(), x2 = Combat.visible(), x3 = Builder.visible(), x4 = Mood.visible();
+		if (!l && !g && !x1 && !x2 && !x3 && !x4 || !W.begin(ctx)) return;
 		try {
 			if (l) { int a = (int) (105 + 40 * Math.sin(System.currentTimeMillis() / 450.0)); for (int[] p : light) { double y = p[1] + 0.02, x = p[0] + 0.1, z = p[2] + 0.1; W.quad(new double[] {x, y, z, x + 0.8, y, z, x + 0.8, y, z + 0.8, x, y, z + 0.8}, a << 24 | 0xFF3B3B); } }
-			if (g) Build.draw(); if (x1) Life.world(); if (x2) Combat.world(); if (x3) Builder.world();
+			if (g) Build.draw(); if (x1) Life.world(); if (x2) Combat.world(); if (x3) Builder.world(); if (x4) Mood.world();
 		} finally { W.end(); }
 	}
 
@@ -206,7 +206,7 @@ public final class More {
 		if (now - bite < 1100 && ModConfig.isOn("fishalert")) { float t = (now - bite) / 1100f; int y = h / 2 - 34 - (int) (6 * Math.sin(Math.min(1, t * 3) * Math.PI)); String s = Lang.t("Fish on the hook!"); int bw = Ui.w(s) + 26; Sky.round(c, w / 2 - bw / 2, y, bw, 18, 8, 0xE0123C6E); Sky.round(c, w / 2 - bw / 2 + 7, y + 6, 6, 6, 3, 0xFF7FD4FF); Ui.txt(c, s, w / 2 - bw / 2 + 18, y + 5, 0xFFFFFFFF); }
 		if (warn) { int[] q = W.wear(W.hand()); if (q != null) { float a = 0.7f + 0.3f * (float) Math.sin(now / 160.0); String s = Lang.t("Almost broken") + ": " + q[0]; int bw = Ui.w(s) + 14; Sky.round(c, w / 2 - bw / 2, h - 74, bw, 16, 7, Sky.alpha(0x7A1F2B, 0.85f * a)); Ui.ctr(c, s, w / 2, h - 70, 0xFFFFFFFF); } }
 		if (ModConfig.isOn("cooldowns")) cool(c, w, h);
-		Fight.hud(c, w, h); PetCare.hud(c, w, h); Build.hud(c, w, h); Safe.frame(); Life.hud(c, w, h); Combat.hud(c, w, h); Builder.hud(c, w, h);
+		Fight.hud(c, w, h); PetCare.hud(c, w, h); Build.hud(c, w, h); Safe.frame(); Life.hud(c, w, h); Combat.hud(c, w, h); Builder.hud(c, w, h); Mood.hud(c, w, h); Shots.hud(c, w, h); Menus.hud(c, w, h);
 	}
 	private static void cool(GuiGraphics c, int w, int h) {
 		Set<String> done = new HashSet<>(); int x = w / 2 + 104;
