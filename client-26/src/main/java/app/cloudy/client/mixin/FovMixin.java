@@ -17,6 +17,7 @@ public abstract class FovMixin {
 			Qol.fovHit = true;
 			float z = Qol.zoomFactor();
 			if (z > 1.001f) cir.setReturnValue(cir.getReturnValue() / z);
+			app.cloudy.client.Waypoints.fov = cir.getReturnValue();
 		} catch (Throwable ignored) {}
 	}
 }

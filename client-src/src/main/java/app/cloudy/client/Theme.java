@@ -38,6 +38,7 @@ public final class Theme {
 			mtime = mt;
 			JsonObject o = JsonParser.parseString(Files.readString(Path.of(p))).getAsJsonObject();
 			Sky.read(o);
+			Lang.launcher = o.has("lang") ? o.get("lang").getAsString() : "";
 			if (o.has("theme")) {
 				JsonObject t = o.getAsJsonObject("theme");
 				JsonArray sky = t.getAsJsonArray("sky");

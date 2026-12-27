@@ -39,7 +39,7 @@ public class SkyTitleScreen extends Screen {
 		ver = net.minecraft.SharedConstants.getGameVersion().getName();
 		int hour = LocalTime.now().getHour();
 		String who = mc.getSession().getUsername();
-		hello = (hour < 5 || hour >= 22 ? "Good night, " : hour < 11 ? "Good morning, " : hour < 17 ? "Good afternoon, " : "Good evening, ") + who + "!";
+		hello = Lang.t(hour < 5 || hour >= 22 ? "Good night, " : hour < 11 ? "Good morning, " : hour < 17 ? "Good afternoon, " : "Good evening, ") + who + "!";
 		gk = Math.min(Math.max(1.2f, this.height / 170f), (this.width - 2 * pad) * 0.8f / Math.max(1f, Sky.bigW(hello, 1f))); // langer Name: kleiner statt zweizeilig
 
 		int bh = this.height < 230 ? 24 : 30, by = this.height - bh - Math.max(12, this.height / 14);

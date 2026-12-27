@@ -54,13 +54,23 @@ public class CloudyClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (cosKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new CosmeticsScreen(null));
 			while (reloadKey.consumeClick()) {
-				if (mc.player != null) app.cloudy.client.compat.Mc.msg(net.minecraft.network.chat.Component.literal("Cloudy: Lyrics + Ressourcen werden neu geladen …"), true);
+				if (mc.player != null) app.cloudy.client.compat.Mc.msg(net.minecraft.network.chat.Component.literal(Lang.t("Cloudy: reloading lyrics and resources ...")), true);
 				try { Lyrics.reload(); } catch (Throwable ignored) {}
 				mc.reloadResourcePacks();
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (TITLE && mc.gui.screen() != null && mc.gui.screen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) { Theme.load(); mc.gui.setScreen(Sky.on ? new SkyTitleScreen() : new CloudyTitleScreen()); }
+		});
+		// Ueberschriften und Beschriftungen der Minecraft-Menues in der Cloudy-Schrift
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) -> {
+			try {
+				if (!Ui.styled()) return;
+				for (var w : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen)) if (w instanceof net.minecraft.client.gui.components.StringWidget t) {
+					var m = t.getMessage(); boolean head = m.getString().equals(screen.getTitle().getString());
+					int ow = t.getWidth(); t.setMessage(head ? Ui.title(m) : m.copy().setStyle(Ui.UIFONT.applyTo(m.getStyle()))); if (head) t.setX(t.getX() + (ow - t.getWidth()) / 2);
+				}
+			} catch (Throwable ignored) {}
 		});
 		// Vanilla-Menue: oben links ein Knopf, der zurueck zum Cloudy-Menue fuehrt
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) -> {
@@ -90,6 +100,7 @@ public class CloudyClient implements ClientModInitializer {
 		KeyMapping cineKey = GLFW.key("key.cloudy.cinematic", GLFW.GLFW_KEY_F9);
 		KeyMapping photoKey = GLFW.key("key.cloudy.photo", GLFW.GLFW_KEY_F10);
 		KeyMapping outfitKey = GLFW.key("key.cloudy.outfit", GLFW.GLFW_KEY_UNKNOWN);
+		KeyMapping wpKey = GLFW.key("key.cloudy.waypoints", GLFW.GLFW_KEY_J);
 		KeyMapping hudKey = GLFW.key("key.cloudy.hudedit", GLFW.GLFW_KEY_UNKNOWN);
 		final boolean[] perfDone = {false};
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -97,7 +108,8 @@ public class CloudyClient implements ClientModInitializer {
 				if (!perfDone[0]) { perfDone[0] = true; Perf.fromLauncher(); } // Leistungsprofil aus dem Launcher
 				while (cineKey.consumeClick()) if (mc.gui.screen() == null) FreeCam.toggleCinematic(mc);
 				while (photoKey.consumeClick()) if (mc.gui.screen() == null) PhotoScreen.open(mc);
-				while (outfitKey.consumeClick()) { String n = Cosmetics.nextOutfit(); if (mc.player != null) app.cloudy.client.compat.Mc.msg(net.minecraft.network.chat.Component.literal(n != null ? "Outfit: " + n : "No outfits saved yet – Shift+click a slot in the cosmetics menu (K)"), true); }
+				while (outfitKey.consumeClick()) { String n = Cosmetics.nextOutfit(); if (mc.player != null) app.cloudy.client.compat.Mc.msg(net.minecraft.network.chat.Component.literal(n != null ? "Outfit: " + n : Lang.t("No outfits saved yet – Shift+click a slot in the cosmetics menu (K)")), true); }
+				while (wpKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new WaypointScreen());
 				while (hudKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new HudEditorScreen(null));
 			} catch (Throwable ignored) {}
 		});
@@ -129,7 +141,7 @@ public class CloudyClient implements ClientModInitializer {
 			KeyMapping profKey = GLFW.key("key.cloudy.profile", GLFW.GLFW_KEY_G);
 			postKey = GLFW.key("key.cloudy.post", GLFW.GLFW_KEY_Y);
 			ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-				while (profKey.consumeClick()) if (mc.gui.screen() == null && ModConfig.isOn("profilecard")) { String n = Social.lookedAt(mc); if (n != null) mc.gui.setScreen(new ProfileScreen(n)); else if (mc.player != null) app.cloudy.client.compat.Mc.msg(net.minecraft.network.chat.Component.literal("Look at a player to open their Cloudy profile"), true); }
+				while (profKey.consumeClick()) if (mc.gui.screen() == null && ModConfig.isOn("profilecard")) { String n = Social.lookedAt(mc); if (n != null) mc.gui.setScreen(new ProfileScreen(n)); else if (mc.player != null) app.cloudy.client.compat.Mc.msg(net.minecraft.network.chat.Component.literal(Lang.t("Look at a player to open their Cloudy profile")), true); }
 				while (postKey.consumeClick()) if (mc.gui.screen() == null && ModConfig.isOn("post")) Social.openMail(mc);
 			});
 		} catch (Throwable t) { LOG.warn("Social nicht verfuegbar", t); }

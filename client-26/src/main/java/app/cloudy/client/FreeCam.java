@@ -88,14 +88,14 @@ public final class FreeCam {
 	private static void startLook(Minecraft mc) {
 		begin(mc);
 		look = true;
-		app.cloudy.client.compat.Mc.msg(Component.literal("Freelook an (nochmal die Taste = aus)"), true);
+		app.cloudy.client.compat.Mc.msg(Component.literal(Lang.t("Freelook on (press the key again to turn it off)")), true);
 	}
 
 	private static void startFree(Minecraft mc) {
 		begin(mc);
 		free = true;
 		fx = mc.player.getX(); fy = mc.player.getEyeY(); fz = mc.player.getZ();
-		app.cloudy.client.compat.Mc.msg(Component.literal("Freecam: WASD / Space / Shift fliegen, Ctrl schneller. Taste nochmal = zurueck"), true);
+		app.cloudy.client.compat.Mc.msg(Component.literal(Lang.t("Freecam: fly with WASD / Space / Shift, Ctrl is faster. Same key again = back")), true);
 	}
 
 	/** Taste fuer die Cinematic-Kamera: an/aus. */
@@ -142,7 +142,7 @@ public final class FreeCam {
 		}
 		if (fallback && prevPersp != null) mc.options.setCameraType(prevPersp);
 		prevPersp = null; cam = null; fallback = false;
-		if (wasFree && mc.player != null) app.cloudy.client.compat.Mc.msg(Component.literal("Freecam aus"), true);
+		if (wasFree && mc.player != null) app.cloudy.client.compat.Mc.msg(Component.literal(Lang.t("Freecam off")), true);
 	}
 
 	/** Kompatibilitaetsmodus: falls der Kamera-Mixin nicht greift, wird eine unsichtbare Kamerafigur genutzt. */

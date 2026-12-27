@@ -95,7 +95,7 @@ public final class Extras {
 			boolean dead = mc.player.getHealth() <= 0f || mc.player.isDeadOrDying();
 			if (dead && !wasDead) {
 				death = String.format("%.0f / %.0f / %.0f", mc.player.getX(), mc.player.getY(), mc.player.getZ());
-				if (ModConfig.isOn("deathpos")) app.cloudy.client.compat.Mc.msg(Component.literal("Cloudy: you died at " + death), false);
+				if (ModConfig.isOn("deathpos")) app.cloudy.client.compat.Mc.msg(Component.literal(Lang.t("Cloudy: you died at") + " " + death), false);
 			}
 			wasDead = dead;
 		} catch (Throwable ignored) {}

@@ -19,6 +19,7 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 	private boolean focus, wasDown;
 	private float uiF = 1f;
 	private String bindId = null, bindMsg = "";
+	private ModConfig.Def tip; private String codeMsg = "";
 	private int sliding, scroll, maxScroll, pickT = -1, hbPage;
 	private float ph0, ps0, pv0;
 	private int px, py, pw, ph;
@@ -138,7 +139,7 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		int ax = px + 12, ay = py + 62, aw = pw - 24, ah = ph - 62 - 34, gap = 8;
 		int cols = Math.max(1, (aw + gap) / 150), cw = (aw - (cols - 1) * gap) / cols, ch = 100;
 		List<ModConfig.Def> list = new ArrayList<>();
-		for (ModConfig.Def d : ModConfig.DEFS) if ((filter.equals("ALL") || d.cat().equals(filter)) && (d.name().toLowerCase().contains(query.toLowerCase()) || d.desc().toLowerCase().contains(query.toLowerCase()))) list.add(d);
+		for (ModConfig.Def d : ModConfig.DEFS) if ((filter.equals("ALL") || d.cat().equals(filter)) && (Lang.t(d.name()).toLowerCase().contains(query.toLowerCase()) || Lang.t(d.desc()).toLowerCase().contains(query.toLowerCase()) || d.name().toLowerCase().contains(query.toLowerCase()) || d.desc().toLowerCase().contains(query.toLowerCase()))) list.add(d);
 		list.sort((a, b) -> Boolean.compare(ModConfig.favs.contains(b.id()), ModConfig.favs.contains(a.id()))); // Favoriten (Stern) immer oben
 		int rows = (list.size() + cols - 1) / cols, total = rows * (ch + gap) - gap;
 		maxScroll = Math.max(0, total - ah);
@@ -158,11 +159,12 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 				Ui.ctr(c, d.name(), 0, 0, on || Sky.on ? 0xFFFFFFFF : 0xFFB3BEDB);
 				ms.popPose();
 				var lines = this.font.split(Ui.t(d.desc()), cw - 16);
-				int maxL = hasOptions(d) ? 2 : 3;
+				int maxL = hasOptions(d) ? 2 : 4; float ls = 1f;
+				if (lines.size() > maxL) { ls = 0.8f; lines = this.font.split(Ui.t(d.desc()), (int) ((cw - 12) / ls)); maxL = hasOptions(d) ? 3 : 5; if (hv && lines.size() > maxL) tip = d; } // lange Texte: etwas kleiner; was dann noch fehlt, steht im Kaestchen unter der Maus
 				for (int li = 0; li < Math.min(maxL, lines.size()); li++) {
 					var ln = lines.get(li);
 					int lw = this.font.width(ln);
-					c.drawString(this.font, ln, x + (cw - lw) / 2, y + 30 + li * 10, on || Sky.on ? 0xFFC9D4EE : 0xFF8794B8, false);
+					ms.pushPose(); ms.translate(x + cw / 2f, y + 29 + li * 10 * ls, 0); ms.scale(ls, ls, 1f); c.drawString(this.font, ln, -lw / 2, 0, on || Sky.on ? 0xFFC9D4EE : 0xFF8794B8, false); ms.popPose();
 				}
 			}
 			{ Integer hk = ModConfig.keys.get(d.id()); if (hk != null) Ui.txt(c, "[" + ModConfig.keyName(hk) + "]", x + 6, y + 6, 0xFF9FB6E8); }
@@ -196,6 +198,10 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		}
 		c.disableScissor();
 		if (list.isEmpty()) Ui.ctr(c, "No mods found", px + pw / 2, ay + 40, 0xFF8794B8);
+		if (tip != null) { // ganze Beschreibung
+			var tl = this.font.split(Ui.t(tip.desc()), 180); int th = tl.size() * 10 + 12, tx = Math.max(4, Math.min(this.width - 204, mx + 10)), ty = Math.max(4, Math.min(this.height - th - 4, my + 12));
+			var tm = c.pose(); tm.pushPose(); tm.translate(0, 0, 300); Ui.box(c, tx, ty, 200, th, 8, 0xF20B1226); for (int i = 0; i < tl.size(); i++) c.drawString(this.font, tl.get(i), tx + 10, ty + 7 + i * 10, 0xFFE4ECFF, false); tm.popPose(); tip = null;
+		}
 	}
 
 	/** Tastenkuerzel-Verwaltung: ein Klick, dann Taste druecken (Entf/Backspace = entfernen, Esc = abbrechen). */
@@ -232,11 +238,16 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		Ui.txt(c, pct, bx + bw - 10 - Ui.w(pct), by + 7, Sky.on ? Sky.sun : Theme.accent);
 		slider(c, mx, bx + 10, by + 32, bw - 20, (ModConfig.scale - 0.5f) / 1.5f, 1);
 		if (sliding == 1) ModConfig.scale = Math.round((0.5f + 1.5f * Math.max(0f, Math.min(1f, (mx - (bx + 10)) / (float) (bw - 20)))) * 20) / 20f;
-		row(c, mx, my, bx, by + 52, bw, "HUD flow position", ModConfig.top ? "Top" : "Bottom", () -> { ModConfig.top = !ModConfig.top; ModConfig.save(); });
-		row(c, mx, my, bx, by + 52 + 28, bw, "Cloudy menu style", ModConfig.menu ? "On" : "Off", () -> { ModConfig.menu = !ModConfig.menu; ModConfig.save(); });
-		row(c, mx, my, bx, by + 52 + 56, bw, "Title screen background", ModConfig.BG_NAMES[ModConfig.bgStyle], () -> { ModConfig.bgStyle = 1 - ModConfig.bgStyle; ModConfig.save(); });
-		Ui.txt(c, "Preview", bx, by + 52 + 90, 0xFF8794B8);
-		Hud.preview(c, bx + 4, by + 52 + 104);
+		int y2 = by + 52, hw = (bw - 6) / 2, x2 = bx + hw + 6;
+		row(c, mx, my, bx, y2, hw, "HUD flow position", ModConfig.top ? "Top" : "Bottom", () -> { ModConfig.top = !ModConfig.top; ModConfig.save(); });
+		row(c, mx, my, x2, y2, hw, "Cloudy menu style", ModConfig.menu ? "On" : "Off", () -> { ModConfig.menu = !ModConfig.menu; ModConfig.save(); });
+		row(c, mx, my, bx, y2 + 28, hw, "Title screen background", ModConfig.BG_NAMES[ModConfig.bgStyle], () -> { ModConfig.bgStyle = 1 - ModConfig.bgStyle; ModConfig.save(); });
+		row(c, mx, my, x2, y2 + 28, hw, "Menu language", ModConfig.LANGS[ModConfig.menuLang], () -> { ModConfig.menuLang = (ModConfig.menuLang + 1) % 3; ModConfig.save(); });
+		row(c, mx, my, bx, y2 + 56, hw, "Copy HUD code", codeMsg.equals("Copied") ? codeMsg : "Copy", () -> { V.clipboard(HudProfiles.code()); codeMsg = "Copied"; });
+		row(c, mx, my, x2, y2 + 56, hw, "Paste HUD code", codeMsg.isEmpty() || codeMsg.equals("Copied") ? "Paste" : codeMsg, () -> codeMsg = HudProfiles.apply(V.clipboard()) ? "Done!" : "No code found");
+		row(c, mx, my, bx, y2 + 84, hw, "FPS test", V.inWorld() ? FpsTest.state() : "Join a world first", FpsTest::begin);
+		Ui.txt(c, "Preview", x2 + 4, y2 + 92, 0xFF8794B8);
+		Hud.preview(c, bx + 4, y2 + 118);
 	}
 
 	private void slider(GuiGraphics c, int mx, int x, int y, int w, float t, int id) {
@@ -251,7 +262,7 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 	private void row(GuiGraphics c, int mx, int my, int bx, int y, int bw, String name, String val, Runnable run) {
 		boolean hv = Ui.in(mx, my, bx, y, bw, 25) && optId == null;
 		card(c, bx, y, bw, 25, hv);
-		Ui.txt(c, name, bx + 10, y + 8, 0xFFFFFFFF);
+		Ui.txt(c, Ui.trim(name, bw - 28 - Ui.w(val)), bx + 10, y + 8, 0xFFFFFFFF);
 		Ui.txt(c, val, bx + bw - 10 - Ui.w(val), y + 8, Sky.on ? Sky.sun : Theme.accent);
 		hits.add(new Hit(bx, y, bw, 25, run));
 	}
@@ -271,8 +282,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		float[] p = ModConfig.pos.get(optId);
 		int w = 240, h = 128, x = (int) (this.width / uiF) / 2 - w / 2, y = (int) (this.height / uiF) / 2 - h / 2;
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, (d == null ? optId : d.name()) + " options", x + 12, y + 12, 0xFFFFFFFF);
 		Ui.txt(c, "Size", x + 12, y + 34, 0xFFB8C6E8);
 		String pct = p == null ? "-" : Math.round(p[2] * 100) + "%";
@@ -295,12 +306,12 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 	/** Weicher Schatten um ein Fenster, damit es sich klar vom Hintergrund abhebt. */
 	private static void shadow(GuiGraphics c, int x, int y, int w, int h) {
 		for (int i = 8; i >= 1; i--) c.fill(x - i * 2, y - i * 2, x + w + i * 2, y + h + i * 2, 0x10000000);
-		c.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xAA000000 | (Theme.accent & 0xFFFFFF));
+		Ui.box(c, x - 1, y - 1, w + 2, h + 2, 11, 0xAA000000 | ((Sky.on ? Sky.sun : Theme.accent) & 0xFFFFFF));
 	}
 
 	private void mrow(GuiGraphics c, int mx, int my, int x, int y, int w, String name, String val, int swatch, Runnable run) {
 		boolean hv = Ui.in(mx, my, x, y, w, 20);
-		c.fill(x, y, x + w, y + 20, hv ? 0xFF222E52 : 0xFF141D3A);
+		Ui.box(c, x, y, w, 20, 6, hv ? 0xFF222E52 : 0xFF141D3A);
 		Ui.txt(c, name, x + 8, y + 6, 0xFFFFFFFF);
 		int vx = x + w - 8 - Ui.w(val);
 		Ui.txt(c, val, vx, y + 6, Theme.accent);
@@ -338,8 +349,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 	private void pickerModal(GuiGraphics c, int mx, int my) {
 		int w = 250, h = 190, x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		String[] names = {"Lyrics: current word", "Lyrics: already sung", "Sky color", "Cloud color", "Fog color", "Hotbar color", "Hotbar selection", "Heart color", "Armor color", "Food color", "Crosshair color"};
 		Ui.txt(c, "Pick color - " + names[pickT], x + 12, y + 10, 0xFFFFFFFF);
 		// Voreinstellungen
@@ -391,8 +402,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		int w = 300, rows = hbPage == 0 ? 7 : 5, h = 34 + rows * 23 + (hbPage == 0 ? 28 : 34) + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Hotbar & hearts", x + 12, y + 12, 0xFFFFFFFF);
 		String[] tabs = {"COLORS", "HEARTS"};
 		for (int i = 0; i < 2; i++) {
@@ -443,8 +454,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		int w = 300, rows = 6, h = 34 + rows * 23 + 26 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Timer options", x + 12, y + 12, 0xFFFFFFFF);
 		String live = Timer.text();
 		Ui.txt(c, live, x + w - 12 - Ui.w(live), y + 12, Theme.accent);
@@ -485,8 +496,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		int w = 300, rows = 7, h = 34 + rows * 23 + 40 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Custom crosshair options", x + 12, y + 12, 0xFFFFFFFF);
 		int rx = x + 10, rw = w - 20, ry = y + 30;
 		mrow(c, mx, my, rx, ry, rw, "Style", Crosshair.STYLES[ModConfig.crossStyle], 0, () -> { ModConfig.crossStyle = (ModConfig.crossStyle + 1) % Crosshair.STYLES.length; ModConfig.save(); }); ry += 23;
@@ -520,8 +531,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		int w = 300, h = 34 + 2 * 23 + 24 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Wing size & height", x + 12, y + 12, 0xFFFFFFFF);
 		int rx = x + 10, rw = w - 20, ry = y + 30;
 		stepRow(c, mx, my, rx, ry, rw, "Size", ModConfig.wingSize + "%", () -> { ModConfig.wingSize = Math.max(40, ModConfig.wingSize - 10); ModConfig.save(); }, () -> { ModConfig.wingSize = Math.min(200, ModConfig.wingSize + 10); ModConfig.save(); }); ry += 23;
@@ -545,8 +556,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		int w = 300, rows = 9, h = 34 + rows * 23 + 28 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, "Custom sky options", x + 12, y + 12, 0xFFFFFFFF);
 		int rx = x + 10, rw = w - 20, ry = y + 30;
 		mrow(c, mx, my, rx, ry, rw, "Color source", ModConfig.SKY_SRC[ModConfig.skySrc], 0, () -> { ModConfig.skySrc = (ModConfig.skySrc + 1) % ModConfig.SKY_SRC.length; ModConfig.save(); }); ry += 23;
@@ -577,8 +588,8 @@ public class CloudyModsScreen extends app.cloudy.client.compat.CScreen {
 		int w = 300, h = 34 + rows * 23 + 34;
 		int x = (int) (this.width / uiF) / 2 - w / 2, y = Math.max(4, (int) (this.height / uiF) / 2 - h / 2);
 		shadow(c, x, y, w, h);
-		c.fill(x, y, x + w, y + h, 0xFF0A1226);
-		c.fill(x, y, x + w, y + 2, Theme.accent);
+		Ui.box(c, x, y, w, h, 10, 0xFF0A1226);
+		if (!Sky.on) c.fill(x, y, x + w, y + 2, Theme.accent);
 		Ui.txt(c, title, x + 12, y + 12, 0xFFFFFFFF);
 		return new int[] {x, y, w, h};
 	}

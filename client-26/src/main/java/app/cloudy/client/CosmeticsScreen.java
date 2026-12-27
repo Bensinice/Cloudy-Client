@@ -42,6 +42,8 @@ public class CosmeticsScreen extends app.cloudy.client.compat.CScreen {
 		return l;
 	}
 
+	/** Schloss, 7 x 9 Pixel. */
+	private static void lock(GuiGraphics c, int x, int y) { Ui.box(c, x - 3, y - 2, 13, 13, 5, 0xB00B1226); c.fill(x + 1, y, x + 6, y + 1, 0xFFE4ECFF); c.fill(x + 1, y + 1, x + 2, y + 4, 0xFFE4ECFF); c.fill(x + 5, y + 1, x + 6, y + 4, 0xFFE4ECFF); c.fill(x, y + 4, x + 7, y + 9, 0xFFE4ECFF); c.fill(x + 3, y + 5, x + 4, y + 7, 0xFF0B1226); }
 	private boolean owned(String id) { return Cosmetics.owned.contains(id); }
 
 	@Override
@@ -56,18 +58,19 @@ public class CosmeticsScreen extends app.cloudy.client.compat.CScreen {
 		Theme.load();
 		hits.clear();
 		Ui.glass(c, px, py, pw, ph);
+		if (Sky.on) Sky.big(c, "Cosmetics", px + 12, py + 9, 1.3f, 0xFFFFFFFF, false); else {
 		c.fill(px, py, px + pw, py + 2, Theme.accent);
 		Ui.txt(c, "CLOUDY", px + 12, py + 11, Theme.accent);
-		Ui.txt(c, "Cosmetics", px + 12 + Ui.w("CLOUDY") + 6, py + 11, 0xFFFFFFFF);
+		Ui.txt(c, "Cosmetics", px + 12 + Ui.w("CLOUDY") + 6, py + 11, 0xFFFFFFFF); }
 		// Outfits: Klick = anziehen, Shift+Klick = aktuelle Auswahl speichern
 		outfitHover = -1;
-		{ int ox = px + 12 + Ui.w("CLOUDY Cosmetics") + 18;
+		{ int ox = px + 12 + (Sky.on ? (int) Sky.bigW("Cosmetics", 1.3f) : Ui.w("CLOUDY Cosmetics")) + 18;
 			Ui.txt(c, "Outfits", ox, py + 11, 0xFF8794B8); ox += Ui.w("Outfits") + 6;
 			for (int i = 0; i < Cosmetics.OUTFITS && ox + 18 < prevX; i++) {
 				final int ii = i; boolean has = Cosmetics.outfitName(i) != null, hv = Ui.in(mx, my, ox, py + 7, 18, 16);
 				if (hv) outfitHover = i;
-				c.fill(ox, py + 7, ox + 18, py + 23, hv ? Theme.accent : has ? Ui.mix(0xFF1B2A55, Theme.accent, 0.6f) : 0x88202C4C);
-				Ui.ctr(c, String.valueOf(i + 1), ox + 9, py + 11, has || hv ? 0xFFFFFFFF : 0xFF8794B8);
+				if (Sky.on) Sky.round(c, ox, py + 7, 18, 16, 6, hv ? Sky.sun : Sky.alpha(0xFFFFFF, has ? 0.32f : 0.10f)); else c.fill(ox, py + 7, ox + 18, py + 23, hv ? Theme.accent : has ? Ui.mix(0xFF1B2A55, Theme.accent, 0.6f) : 0x88202C4C);
+				if (Sky.on && hv) Ui.flat(c, String.valueOf(i + 1), ox + 9, py + 11, Sky.deep); else Ui.ctr(c, String.valueOf(i + 1), ox + 9, py + 11, has || hv ? 0xFFFFFFFF : 0xFF8794B8);
 				hits.add(new Hit(ox, py + 7, 18, 16, () -> { if (Minecraft.getInstance().hasShiftDown()) Cosmetics.saveOutfit(ii); else Cosmetics.wearOutfit(ii); }));
 				ox += 21;
 			}
@@ -77,10 +80,12 @@ public class CosmeticsScreen extends app.cloudy.client.compat.CScreen {
 		for (int i = 0; i < CATS.length; i++) {
 			final int ii = i;
 			boolean on = i == tab, hv = Ui.in(mx, my, tx, ty, tw, 24);
-			c.fill(tx, ty, tx + tw, ty + 24, on ? Ui.mix(0xFF0C1224, Theme.accent, 0.55f) : hv ? 0xCC2A3558 : 0xAA151D38);
-			if (on) c.fill(tx, ty + 22, tx + tw, ty + 24, Theme.accent);
-			if (!Ui.sprite(c, TAB_ICON[i], tx + 4, ty + 4, 16)) Ui.icon(c, TAB_ICON[i], tx + 4, ty + 4, 16);
-			if (tw > 52) Ui.txt(c, LABEL[i], tx + 24, ty + 8, on ? 0xFFFFFFFF : 0xFFB8C6E8);
+			if (Sky.on) Sky.round(c, tx, ty, tw, 24, 8, on ? Sky.sun : Sky.alpha(0xFFFFFF, hv ? 0.20f : 0.09f)); else c.fill(tx, ty, tx + tw, ty + 24, on ? Ui.mix(0xFF0C1224, Theme.accent, 0.55f) : hv ? 0xCC2A3558 : 0xAA151D38);
+			if (on && !Sky.on) c.fill(tx, ty + 22, tx + tw, ty + 24, Theme.accent);
+			boolean ic = Ui.w(LABEL[i]) <= tw - 26; // zu eng fuer Bild und Wort: nur das Wort
+			if (!ic) { String lb = Ui.trim(LABEL[i], tw - 4); if (Sky.on && on) Ui.flat(c, lb, tx + tw / 2, ty + 8, Sky.deep); else Ui.ctr(c, lb, tx + tw / 2, ty + 8, on ? 0xFFFFFFFF : 0xFFB8C6E8); }
+			else if (!Ui.sprite(c, TAB_ICON[i], tx + 4, ty + 4, 16)) Ui.icon(c, TAB_ICON[i], tx + 4, ty + 4, 16);
+			if (ic) { String lb = Ui.trim(LABEL[i], tw - 27); if (Sky.on && on) Ui.flat(c, lb, tx + 24 + Ui.w(lb) / 2, ty + 8, Sky.deep); else Ui.txt(c, lb, tx + 24, ty + 8, on ? 0xFFFFFFFF : 0xFFB8C6E8); }
 			hits.add(new Hit(tx, ty, tw, 24, () -> { tab = ii; scroll = 0; }));
 			tx += tw + 4;
 		}
@@ -98,12 +103,12 @@ public class CosmeticsScreen extends app.cloudy.client.compat.CScreen {
 			int x = gx + (i % cols) * cell, y = gy + r * (cell + 2), cw = cell - 4;
 			boolean on = id.equals(Cosmetics.get(CATS[tab])), has = owned(id), hv = Ui.in(mx, my, x, y, cw, cell - 2) && my < gy + gh;
 			if (hv) hover = id;
-			c.fill(x, y, x + cw, y + cell - 2, on ? Ui.mix(0xFF0C1224, Theme.accent, 0.5f) : hv ? 0xDD2A3558 : 0xAA151D38);
-			if (on) { c.fill(x, y, x + cw, y + 1, Theme.accent); c.fill(x, y + cell - 3, x + cw, y + cell - 2, Theme.accent); }
+			if (Sky.on) { if (on) Sky.round(c, x - 1, y - 1, cw + 2, cell, 9, Sky.sun); Sky.round(c, x, y, cw, cell - 2, 8, on ? Ui.mix(Sky.deep, Sky.sun, 0.25f) : Sky.alpha(0xFFFFFF, hv ? 0.20f : 0.09f)); } else c.fill(x, y, x + cw, y + cell - 2, on ? Ui.mix(0xFF0C1224, Theme.accent, 0.5f) : hv ? 0xDD2A3558 : 0xAA151D38);
+			if (on && !Sky.on) { c.fill(x, y, x + cw, y + 1, Theme.accent); c.fill(x, y + cell - 3, x + cw, y + cell - 2, Theme.accent); }
 			if (!Ui.sprite(c, id, x + (cw - 36) / 2, y + 2, 36)) Ui.icon(c, id, x + (cw - 32) / 2, y + 4, 32);
 			String nm = Ui.trim(Cosmetics.nameOf(id), cw - 4);
 			Ui.ctr(c, nm, x + cw / 2, y + cell - 14, has ? 0xFFFFFFFF : 0xFF8794B8);
-			if (!has) { c.fill(x, y, x + cw, y + cell - 2, 0x88000000); c.fill(x + cw / 2 - 6, y + 14, x + cw / 2 + 6, y + 24, 0xFFDDDDDD); c.fill(x + cw / 2 - 4, y + 8, x + cw / 2 + 4, y + 14, 0xFFDDDDDD); c.fill(x + cw / 2 - 3, y + 9, x + cw / 2 + 3, y + 14, 0xDD0C1224); }
+			if (!has) { Ui.box(c, x, y, cw, cell - 2, 8, hv ? 0x18000000 : 0x40000000); lock(c, x + cw - 12, y + 4); } // kleines Schloss in der Ecke, das Item bleibt gut sichtbar
 			else if (on) Ui.txt(c, "✓", x + cw - 9, y + 3, 0xFFFFFFFF);
 			if (has) hits.add(new Hit(x, y, cw, cell - 2, () -> Cosmetics.set(CATS[tab], on ? null : id)));
 		}

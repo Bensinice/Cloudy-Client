@@ -90,14 +90,14 @@ public final class FreeCam {
 	private static void startLook(MinecraftClient mc) {
 		begin(mc);
 		look = true;
-		mc.player.sendMessage(Text.literal("Freelook an (nochmal die Taste = aus)"), true);
+		mc.player.sendMessage(Text.literal(Lang.t("Freelook on (press the key again to turn it off)")), true);
 	}
 
 	private static void startFree(MinecraftClient mc) {
 		begin(mc);
 		free = true;
 		fx = mc.player.getX(); fy = mc.player.getEyeY(); fz = mc.player.getZ();
-		mc.player.sendMessage(Text.literal("Freecam: WASD / Space / Shift fliegen, Ctrl schneller. Taste nochmal = zurueck"), true);
+		mc.player.sendMessage(Text.literal(Lang.t("Freecam: fly with WASD / Space / Shift, Ctrl is faster. Same key again = back")), true);
 	}
 
 	/** Taste fuer die Cinematic-Kamera: an/aus. */
@@ -144,7 +144,7 @@ public final class FreeCam {
 		}
 		if (fallback && prevPersp != null) mc.options.setPerspective(prevPersp);
 		prevPersp = null; cam = null; fallback = false;
-		if (wasFree && mc.player != null) mc.player.sendMessage(Text.literal("Freecam aus"), true);
+		if (wasFree && mc.player != null) mc.player.sendMessage(Text.literal(Lang.t("Freecam off")), true);
 	}
 
 	/** Kompatibilitaetsmodus: falls der Kamera-Mixin nicht greift, wird eine unsichtbare Kamerafigur genutzt. */

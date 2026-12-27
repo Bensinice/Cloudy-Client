@@ -46,15 +46,18 @@ public final class Sky {
 
 	// ---------- Schrift ----------
 	private static net.minecraft.client.font.TextRenderer tr() { return MinecraftClient.getInstance().textRenderer; }
-	public static float bigW(String s, float k) { return tr().getWidth(Text.literal(s).setStyle(BIG)) * k; }
+	public static float bigW(String s, float k) { s = Lang.t(s); return tr().getWidth(Text.literal(s).setStyle(BIG)) * k; }
 	/** Grosse Ueberschrift in der Schrift von Project Sky, linksbuendig, k = Groesse (1 = normale Texthoehe). */
 	public static void big(DrawContext c, String s, float x, float y, float k, int col, boolean shadow) {
+		s = Lang.t(s);
 		var m = c.getMatrices(); m.push(); m.translate(x, y, 0); m.scale(k, k, 1f);
 		c.drawText(tr(), Text.literal(s).setStyle(BIG), 0, 0, col, shadow); m.pop();
 	}
 
 	/** Versionsnummer aus einer glatten Ziffern-Textur (Zellen 256 px, Grundlinie bei 205, Versalhoehe 160). Andere Zeichen (Snapshots) kommen aus der Schrift. */
 	private static final Identifier DIGITS = id("digits");
+	private static final Identifier GRAIN = id("grain");
+	private static int arc(float t) { t = Math.min(1f, t); float u = 1f - t; return Ui.mix(Ui.mix(top, mid, 2f * t * u / Math.max(0.0001f, 1f - t * t)), hor, t * t); }
 	private static final String CHARS = "0123456789.";
 	private static final int[] ADV = {194, 109, 175, 176, 181, 169, 180, 158, 187, 180, 63};
 	private static boolean plain(String s) { for (int i = 0; i < s.length(); i++) if (CHARS.indexOf(s.charAt(i)) < 0) return false; return true; }
@@ -81,9 +84,10 @@ public final class Sky {
 		px += (Math.max(-1, Math.min(1, tx)) - px) * Math.min(1f, dt * 2.4f); py += (Math.max(-1, Math.min(1, ty)) - py) * Math.min(1f, dt * 2.4f);
 
 		int hz = h * 62 / 100;
-		c.fillGradient(0, 0, w, hz * 58 / 100, top, mid);
-		c.fillGradient(0, hz * 58 / 100, w, hz, mid, hor);
+		// Ein einziger weicher Verlauf (oben -> Mitte -> Horizont) ohne Knick, dazu ganz feines Korn gegen sichtbare Farbstufen
+		for (int i = 0; i < 16; i++) c.fillGradient(0, hz * i / 16, w, hz * (i + 1) / 16, arc(i / 16f), arc((i + 1) / 16f));
 		c.fill(0, hz, w, h, hor);
+		for (int gy = 0; gy < h; gy += 128) for (int gx = 0; gx < w; gx += 128) tex(c, GRAIN, gx, gy, 128, 128, 0xFFFFFFFF);
 		if (stars > 0.02f) for (int i = 0; i < 70; i++) {
 			int x = (int) ((i * 7919L + 13) % Math.max(1, w)), y = (int) ((i * 104729L + 7) % Math.max(1, hz * 7 / 10));
 			float a = stars * (0.25f + 0.55f * (0.5f + 0.5f * (float) Math.sin(now / 900.0 + i * 1.7))) * (1f - (float) y / hz);
@@ -131,6 +135,11 @@ public final class Sky {
 	/** Getoentes Glas mit feiner heller Kante. */
 	public static void pane(DrawContext c, int x, int y, int w, int h) { int r = Math.min(9, h / 3); round(c, x, y, w, h, r, alpha(0xFFFFFF, 0.13f)); round(c, x + 1, y + 1, w - 2, h - 2, r - 1, alpha(deep, 0.80f)); }
 
+	/** Project Sky an und Cloudy-Menues eingeschaltet? (Suchfelder, Item-Infos) */
+	public static boolean look() { return on && ModConfig.menu; }
+	public static void field(DrawContext c, int x, int y, int w, int h, boolean focus) { int r = Math.min(8, h / 2); round(c, x, y, w, h, r, focus ? sun : alpha(0xFFFFFF, 0.22f)); round(c, x + 1, y + 1, w - 2, h - 2, r - 1, Ui.mix(deep, 0xFF000000, 0.15f)); }
+	public static void tip(DrawContext c, int x, int y, int w, int h) { int r = Math.min(7, h / 2); round(c, x, y, w, h, r, alpha(sun, 0.42f)); round(c, x + 1, y + 1, w - 2, h - 2, r - 1, alpha(deep, 0.95f)); }
+
 	/** Knopf: hell gefuellt als Hauptaktion oder unter der Maus, sonst dunkles Glas. */
 	public static void button(DrawContext c, int x, int y, int w, int h, boolean hv, boolean primary, boolean active) {
 		int r = Math.min(h / 2, 8);
@@ -141,5 +150,7 @@ public final class Sky {
 	public static int buttonInk(boolean hv, boolean primary, boolean active) { return !active ? alpha(0xFFFFFF, 0.42f) : hv || primary ? deep : 0xFFFFFFFF; }
 
 	/** Beschriftung ohne Schatten auf hellen Knoepfen, sonst mit. */
-	public static void label(DrawContext c, Text t, int cx, int y, int col, boolean shadow) { Text q = t.copy().setStyle(Ui.UIFONT.withParent(t.getStyle())); c.drawText(tr(), q, cx - tr().getWidth(q) / 2, y, col, shadow); }
+	/** Beschriftung, die Minecraft schon uebersetzt hat. */
+	public static void raw(DrawContext c, Text t, int cx, int y, int col, boolean shadow) { Text q = t.copy().setStyle(Ui.UIFONT.withParent(t.getStyle())); c.drawText(tr(), q, cx - tr().getWidth(q) / 2, y, col, shadow); }
+	public static void label(DrawContext c, Text t, int cx, int y, int col, boolean shadow) { String s0 = t.getString(), s1 = Lang.t(s0); if (s0 != s1) t = Text.literal(s1); Text q = t.copy().setStyle(Ui.UIFONT.withParent(t.getStyle())); c.drawText(tr(), q, cx - tr().getWidth(q) / 2, y, col, shadow); }
 }

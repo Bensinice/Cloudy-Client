@@ -1,0 +1,19 @@
+{
+  "key.category.cloudy-client.cloudy": "Cloudy Client",
+  "category.cloudy": "Cloudy Client",
+  "key.cloudy.menu": "Cloudy-Menü öffnen",
+  "key.cloudy.cosmetics": "Cosmetics öffnen",
+  "key.cloudy.spotify": "Cloudify öffnen (Musik & Songtext)",
+  "key.cloudy.reload": "Pakete und Shader neu laden",
+  "key.cloudy.freelook": "Freier Blick (halten)",
+  "key.cloudy.freecam": "Freie Kamera",
+  "key.cloudy.freelook_toggle": "Freier Blick (an/aus)",
+  "key.cloudy.emotes": "Emote-Rad",
+  "key.cloudy.cinematic": "Filmkamera",
+  "key.cloudy.photo": "Fotomodus",
+  "key.cloudy.outfit": "Nächstes Outfit",
+  "key.cloudy.hudedit": "HUD anordnen",
+  "key.cloudy.profile": "Cloudy-Profil des angeschauten Spielers",
+  "key.cloudy.post": "Wolken-Post öffnen",
+  "key.cloudy.waypoints": "Wegpunkte"
+}

@@ -35,7 +35,7 @@ public final class Hud {
 	}
 
 	/** Widget-IDs, die frei verschoben werden koennen (HUD-Eintraege aus Cloudy Mods). */
-	public static final String[] MOVABLE = {"fps", "ping", "coords", "dir", "cps", "speed", "clock", "memory", "totem", "keys", "armor", "lyricscard", "biome", "light", "nether", "day", "durability", "arrows", "potions", "held", "server", "session", "effects", "death", "food", "health", "target", "timer"};
+	public static final String[] MOVABLE = {"fps", "ping", "coords", "dir", "cps", "speed", "clock", "memory", "totem", "keys", "armor", "lyricscard", "biome", "light", "nether", "day", "durability", "arrows", "potions", "held", "server", "session", "effects", "death", "food", "health", "target", "timer", "minimap"};
 
 	/** Beispieltext fuer den Editor (ohne Welt). */
 	public static String sample(String id) {
@@ -47,7 +47,7 @@ public final class Hud {
 
 	/** Groesse eines Widgets in GUI-Pixeln bei Faktor 1. */
 	public static int[] size(String id, String t) {
-		return switch (id) { case "keys" -> new int[]{58, 58}; case "armor" -> new int[]{46, 70}; case "lyricscard" -> new int[]{170, 76}; default -> new int[]{Ui.w(t) + 10, 14}; };
+		return switch (id) { case "keys" -> new int[]{58, 58}; case "armor" -> new int[]{46, 70}; case "lyricscard" -> new int[]{170, 76}; case "minimap" -> new int[]{Minimap.SIZE, Minimap.SIZE}; default -> new int[]{Ui.w(t) + 10, 14}; };
 	}
 
 	/** Zeichnet ein Widget an (x, y) in Fensterpixeln mit Faktor s. preview: Beispieldaten statt Spielerdaten. */
@@ -60,6 +60,7 @@ public final class Hud {
 			case "keys" -> keys(c, mc, 0, 0);
 			case "armor" -> armor(c, mc, 0, 0, preview);
 			case "lyricscard" -> Lyrics.cardWidget(c, mc, preview);
+			case "minimap" -> Minimap.draw(c, preview);
 			default -> chip(c, mc, t, 0, 0);
 		}
 		ms.pop();
@@ -80,6 +81,7 @@ public final class Hud {
 			String id = d.id();
 			float[] p = ModConfig.pos.get(id);
 			if (id.equals("lyricscard")) { float z = s * (p != null ? p[2] : 1f); int[] bs = size(id, ""); drawWidget(c, mc, id, null, p != null ? clampPos(p[0] * ww, bs[0] * z, ww) : ww - bs[0] * z - 8, p != null ? clampPos(p[1] * wh, bs[1] * z, wh) : Math.max(8, wh / 8), z, false); continue; }
+			if (id.equals("minimap")) { float z = s * (p != null ? p[2] : 1f), b = Minimap.SIZE * z; drawWidget(c, mc, id, null, p != null ? clampPos(p[0] * ww, b, ww) : ww - b - 6, p != null ? clampPos(p[1] * wh, b, wh) : 6, z, false); continue; }
 			if (p != null && !id.equals("armor") && !id.equals("keys")) { String t = text(id, mc); if (t != null) { float z = s * p[2]; int[] bs = size(id, t); drawWidget(c, mc, id, t, clampPos(p[0] * ww, bs[0] * z, ww), clampPos(p[1] * wh, bs[1] * z, wh), z, false); } continue; }
 			if (p != null) { float z = s * p[2]; int[] bs = size(id, ""); drawWidget(c, mc, id, null, clampPos(p[0] * ww, bs[0] * z, ww), clampPos(p[1] * wh, bs[1] * z, wh), z, false); continue; }
 			String t = text(id, mc); if (t != null) chips.add(t);
@@ -99,6 +101,7 @@ public final class Hud {
 		if (ModConfig.isOn("armor") && !ModConfig.pos.containsKey("armor")) armor(c, mc, 6, ModConfig.top ? y : 20, false);
 		if (ModConfig.isOn("keys") && !ModConfig.pos.containsKey("keys")) keys(c, mc, 8, sh / 2 - 22);
 		ms.pop();
+		try { if (ModConfig.isOn("waypoints")) Waypoints.render(c, ww, wh); FpsTest.frame(c, ww); } catch (Throwable ignored) {}
 		try { Lyrics.render(c, mc); } catch (Throwable ignored) {}
 		if (CloudyClient.CHEATS) { // Anzeigeliste wie bei Meteor
 			int yy = 6, w = c.getScaledWindowWidth();
@@ -155,7 +158,8 @@ public final class Hud {
 
 	/** Zeichnet die Chips (oben mittig oder links oben) und gibt die untere Kante zurueck. */
 	private static int chips(DrawContext c, MinecraftClient mc, List<String> chips, int sw, boolean center) {
-		int maxW = Math.max(60, sw - 12), pad = 5, gap = 3, h = 14;
+		boolean map = ModConfig.isOn("minimap") && !ModConfig.pos.containsKey("minimap"); // Karte steht oben rechts: Zeile vorher umbrechen
+		int maxW = Math.max(60, sw - 12 - (map ? 2 * (Minimap.SIZE + 6) : 0)), pad = 5, gap = 3, h = 14;
 		List<List<String>> rows = new ArrayList<>();
 		List<String> cur = new ArrayList<>();
 		int cw = 0;
@@ -190,7 +194,7 @@ public final class Hud {
 	private static void key(DrawContext c, MinecraftClient mc, String t, int x, int y, int w, boolean down) {
 		c.fill(x, y, x + w, y + 18, down ? 0xDDFFFFFF : 0xAA0B1226);
 		if (!down) c.fill(x, y + 16, x + w, y + 18, Theme.accent);
-		Ui.ctr(c, t, x + w / 2, y + 5, down ? 0xFF0B1226 : 0xFFFFFFFF);
+		if (down) Ui.flat(c, t, x + w / 2, y + 5, 0xFF0B1226); else Ui.ctr(c, t, x + w / 2, y + 5, 0xFFFFFFFF);
 	}
 
 	private static String fill(String t, MinecraftClient mc) {

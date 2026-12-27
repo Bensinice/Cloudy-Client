@@ -13,11 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(GameRenderer.class)
 public abstract class FovMixin {
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true, require = 0)
-	private void cloudy$zoom(CallbackInfoReturnable<Float> cir) {
+	private void cloudy$zoom(net.minecraft.client.render.Camera cam, float td, boolean world, CallbackInfoReturnable<Float> cir) {
 		try {
 			Qol.fovHit = true;
 			float z = Qol.zoomFactor();
 			if (z > 1.001f) cir.setReturnValue(cir.getReturnValue() / z);
+			if (world) app.cloudy.client.Waypoints.fov = cir.getReturnValue();
 		} catch (Throwable ignored) {}
 	}
 

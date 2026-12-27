@@ -214,7 +214,8 @@
     c.onchange = e => { const k = e.target.dataset.k; if (!k) return; S.set(k, e.target.type === 'checkbox' ? e.target.checked : e.target.value); skySet(); ram(); wishBtn(); libCards(); if ($('#x5qb')) $('#x5qb').style.display = on('quick') ? '' : 'none'; if (k === 'wishOn') { $$('.x5h').forEach(x => x.remove()); hearts(); } if (k === 'sets') { $('#x5sets')?.remove(); sets(); } };
   }
   card();
-  new MutationObserver(() => { card(); libBar(); wishBtn(); ram(); const q = $('#x5qb'); if (q) { q.title = T('Schnellsuche (Strg+K)', 'Quick search (Ctrl+K)'); q.setAttribute('aria-label', q.title); } }).observe(root, { attributes: true, attributeFilter: ['lang'] });
+  const gameLang = () => { try { window.cloudy.clientCfg({ lang: root.lang === 'en' ? 'en' : 'de' }); } catch {} }; gameLang(); // Sprache der Cloudy-Menüs im Spiel
+  new MutationObserver(() => { gameLang(); card(); libBar(); wishBtn(); ram(); const q = $('#x5qb'); if (q) { q.title = T('Schnellsuche (Strg+K)', 'Quick search (Ctrl+K)'); q.setAttribute('aria-label', q.title); } }).observe(root, { attributes: true, attributeFilter: ['lang'] });
   const ps = window.paintSub; window.paintSub = p => { ps && ps(p); if (p === 'servers') setTimeout(srvLive, 60); if (p === 'settings') ram(); if (p === 'shop') setTimeout(() => { wishBtn(); hearts(); sets(); }, 300); if (p === 'lib') libBar(); };
   window.cloudyX = { worlds, clean, profile, quick, look, wishes, toast, S };
 })();

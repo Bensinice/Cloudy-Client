@@ -91,7 +91,7 @@ public final class SkyBox {
 					if (in == null) throw new java.io.IOException(FACES[i] + ".png fehlt");
 					NativeImage img = NativeImage.read(in);
 					if (i < 4) { // Horizontband (Bildmitte) mitteln
-						int y0 = img.getHeight() / 2 - img.getHeight() / 16, y1 = img.getHeight() / 2 + img.getHeight() / 16;
+						int y0 = img.getHeight() * 5 / 16, y1 = img.getHeight() / 2 - 4; // nur Himmel, nicht den dunklen Boden (sonst wird der Nebel hart rostrot)
 						for (int y = y0; y < y1; y += 4) for (int x = 0; x < img.getWidth(); x += 8) { int c = img.getPixel(x, y); r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255; n++; }
 					}
 					DynamicTexture nt = new DynamicTexture(img);
@@ -101,7 +101,7 @@ public final class SkyBox {
 					t[i] = id;
 				}
 			}
-			if (n > 0) horizon = (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
+			if (n > 0) horizon = mix((int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n), 0xB9A9D6, 0.35f);
 			tex = t; loadedFor = k;
 			return true;
 		} catch (Exception e) { failed = true; CloudyClient.LOG.warn("Skybox nicht ladbar", e); return false; }

@@ -12,19 +12,26 @@ public final class Ui {
 
 	// ---- eigene Schrift (Poppins, assets/cloudy-client/font/ui.json) statt der Minecraft-Schrift ----
 	public static final Style UIFONT = Style.EMPTY.withFont(Identifier.of("cloudy-client", "ui"));
-	public static Text t(String s) { return Text.literal(s).setStyle(UIFONT); }
+	public static Text t(String s) { return Text.literal(Lang.t(s)).setStyle(UIFONT); }
 	private static Text f(Text t) { return t.copy().setStyle(UIFONT.withParent(t.getStyle())); }
 	private static net.minecraft.client.font.TextRenderer tr() { return MinecraftClient.getInstance().textRenderer; }
 	public static int w(String s) { return tr().getWidth(t(s)); }
-	public static String trim(String s, int max) { return w(s) <= max ? s : tr().trimToWidth(t(s), Math.max(0, max - w("..."))).getString() + "..."; }
+	public static String trim(String s, int max) { s = Lang.t(s); return w(s) <= max ? s : tr().trimToWidth(t(s), Math.max(0, max - w("..."))).getString() + "..."; }
 	public static void txt(DrawContext c, String s, int x, int y, int col) { c.drawText(tr(), t(s), x, y, col, true); }
 	public static void txt(DrawContext c, Text s, int x, int y, int col) { c.drawText(tr(), f(s), x, y, col, true); }
 	public static void ctr(DrawContext c, String s, int cx, int y, int col) { c.drawText(tr(), t(s), cx - w(s) / 2, y, col, true); }
 	public static void ctr(DrawContext c, Text s, int cx, int y, int col) { Text q = f(s); c.drawText(tr(), q, cx - tr().getWidth(q) / 2, y, col, true); }
 
+	private static final Style HEAD = Style.EMPTY.withFont(Identifier.of("cloudy-client", "lf_unbounded"));
+	/** Ueberschrift eines Bildschirms in der Cloudy-Schrift. */
+	public static Text title(Text t) { return t.copy().setStyle((Sky.on ? HEAD : UIFONT).withParent(t.getStyle())); }
+	/** Zentriert ohne Schatten (dunkler Text auf hellem Grund). */
+	public static void flat(DrawContext c, String s, int cx, int y, int col) { c.drawText(tr(), t(s), cx - w(s) / 2, y, col, false); }
+	/** Flaeche: in Project Sky mit runden Ecken, sonst wie bisher eckig. */
+	public static void box(DrawContext c, int x, int y, int w, int h, int r, int col) { if (Sky.on) Sky.round(c, x, y, w, h, r, col); else c.fill(x, y, x + w, y + h, col); }
 	/** Grossbuchstaben mit Abstand (wie die Beschriftungen bei Lunar), zentriert. */
 	public static void sp(DrawContext c, String s, int cx, int y, int col) {
-		int tot = -2;
+		s = Lang.t(s); int tot = -2;
 		for (int i = 0; i < s.length(); i++) tot += w(String.valueOf(s.charAt(i))) + 2;
 		int x = cx - tot / 2;
 		for (int i = 0; i < s.length(); i++) { String ch = String.valueOf(s.charAt(i)); c.drawText(tr(), t(ch), x, y, col, true); x += w(ch) + 2; }

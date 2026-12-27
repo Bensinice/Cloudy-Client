@@ -40,7 +40,7 @@ public abstract class PressableMixin {
 		if (Minecraft.getInstance().font.width(w.getMessage()) > w.getWidth() + 8) return; // sehr lange Texte: Minecraft laesst sie laufen
 		int cx = w.getX() + w.getWidth() / 2, ty = w.getY() + (w.getHeight() - 8) / 2;
 		boolean hv = w.active && (w.isHovered() || w.isFocused());
-		if (Sky.on) Sky.label(c, w.getMessage(), cx, ty, Sky.buttonInk(hv, false, w.active), !hv);
+		if (Sky.on) Sky.raw(c, w.getMessage(), cx, ty, Sky.buttonInk(hv, false, w.active), !hv);
 		else Ui.ctr(c, w.getMessage(), cx, ty, w.active ? 0xFFFFFFFF : 0xFF6F7A99);
 		ci.cancel();
 	}

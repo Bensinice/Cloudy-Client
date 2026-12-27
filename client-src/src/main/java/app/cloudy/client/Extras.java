@@ -96,7 +96,7 @@ public final class Extras {
 			boolean dead = mc.player.getHealth() <= 0f || mc.player.isDead();
 			if (dead && !wasDead) {
 				death = String.format("%.0f / %.0f / %.0f", mc.player.getX(), mc.player.getY(), mc.player.getZ());
-				if (ModConfig.isOn("deathpos")) mc.player.sendMessage(Text.literal("Cloudy: you died at " + death), false);
+				if (ModConfig.isOn("deathpos")) mc.player.sendMessage(Text.literal(Lang.t("Cloudy: you died at") + " " + death), false);
 			}
 			wasDead = dead;
 		} catch (Throwable ignored) {}

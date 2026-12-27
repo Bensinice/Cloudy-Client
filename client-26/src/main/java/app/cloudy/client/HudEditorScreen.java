@@ -25,6 +25,7 @@ public class HudEditorScreen extends app.cloudy.client.compat.CScreen {
 		float x, y;
 		switch (id) {
 			case "keys" -> { x = 8f / w; y = (h / 2f - 22) / h; }
+			case "minimap" -> { x = (w - Minimap.SIZE - 6f) / w; y = 6f / h; }
 			case "lyricscard" -> { x = (w - 178f) / w; y = Math.max(8f, h / 8f) / h; }
 			case "armor" -> { x = (w - 52f) / w; y = (h / 2f - 35) / h; }
 			default -> { x = 6f / w; y = (4f + idx * 17f) / h; }

@@ -73,6 +73,10 @@ public final class ModConfig {
 		new Def("winfx", "Win effects", "Social", "Fireworks or a cloud puff when you win a game or beat someone (needs a win effect from the shop)"),
 		new Def("reactivecapes", "Reactive capes", "Social", "3D capes look wet in rain and water, icy in snow and glow in fire and lava"),
 		new Def("badges", "Badges", "Social", "Shows the achievement badge of Cloudy players next to their name (pick yours in the launcher: Cloudy Pass → Achievements)"),
+		new Def("waypoints", "Waypoints", "QoL", "Mark places and find them again: name and distance float in the world. Press J to add and edit. Your last death is marked too"),
+		new Def("minimap", "Minimap", "HUD", "A small map of the surface around you, north is up. Shows your waypoints, but no caves, players or monsters"),
+		new Def("hudprofiles", "HUD per server", "QoL", "Every server gets its own HUD. It switches by itself when you join and leave"),
+		new Def("petmoods", "Pet moods", "Social", "Every pet has its own little moves: the dragon flies a loop, the cat stretches, the devil hops"),
 		new Def("livingsky", "Living skybox", "QoL", "The skybox follows your real time of day and season; shooting stars at night (needs Skybox)"),
 		new Def("songbubble", "Song bubbles", "Social", "Shows the song other Cloudy players listen to above their heads (they have to share it in the launcher). /song <name> opens it"));
 	private static final Map<String, Boolean> on = new HashMap<>();
@@ -80,6 +84,9 @@ public final class ModConfig {
 	public static final Map<String, float[]> pos = new HashMap<>();
 	public static float scale = 1f;
 	public static boolean top = true, menu = true;
+	/** Sprache der Cloudy-Menues: 0 wie Launcher, 1 Deutsch, 2 Englisch. */
+	public static int menuLang = 0;
+	public static final String[] LANGS = {"Automatic", "Deutsch", "English"};
 	/** Lyrics: 0 = gross am Himmel (oben), 1 = klein und nah (unten); Zeitversatz in ms. */
 	public static int lyricsMode = 0, lyricsOffset = 0, lyricsLife = 1600, lyricsCur = 0, lyricsOld = 3, lyricsFont = 0, lyricsFx = 0;
 	public static int cloudMode = 0, cloudCol = 0;
@@ -135,8 +142,28 @@ public final class ModConfig {
 
 	private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("cloudy-mods.json"); }
 
-	public static boolean isOn(String id) { load(); Boolean b = on.get(id); return b == null ? (id.equals("lyrics") || id.equals("sky") || id.equals("freelook") || id.equals("freecam") || id.startsWith("mousefx") || id.equals("itemphysics") || id.equals("lyricscard") || id.equals("playerhead") || id.equals("clouds3d") || id.equals("partychat") || id.equals("post") || id.equals("profilecard") || id.equals("emotecombo") || id.equals("petemote") || id.equals("trails") || id.equals("footprints") || id.equals("winfx") || id.equals("reactivecapes") || id.equals("badges") || id.equals("livingsky")) : b; } // Lyrics und die volumetrischen Wolken sind standardmaessig an
+	public static boolean isOn(String id) { load(); Boolean b = on.get(id); return b == null ? (id.equals("lyrics") || id.equals("sky") || id.equals("freelook") || id.equals("freecam") || id.startsWith("mousefx") || id.equals("itemphysics") || id.equals("lyricscard") || id.equals("playerhead") || id.equals("clouds3d") || id.equals("partychat") || id.equals("post") || id.equals("profilecard") || id.equals("emotecombo") || id.equals("petemote") || id.equals("petmoods") || id.equals("waypoints") || id.equals("trails") || id.equals("footprints") || id.equals("winfx") || id.equals("reactivecapes") || id.equals("badges") || id.equals("livingsky")) : b; } // Lyrics und die volumetrischen Wolken sind standardmaessig an
 	public static void set(String id, boolean v) { load(); on.put(id, v); save(); }
+	/** Nur das HUD (an/aus, Plaetze, Groesse) fuer Codes und Server-Profile. */
+	public static JsonObject hudSnapshot() {
+		load(); JsonObject o = new JsonObject(), p = new JsonObject(); var a = new com.google.gson.JsonArray();
+		for (Def d : DEFS) if (d.cat().equals("HUD") && isOn(d.id())) a.add(d.id());
+		for (var e : pos.entrySet()) { var q = new com.google.gson.JsonArray(); for (float v : e.getValue()) q.add(Math.round(v * 1000) / 1000.0); p.add(e.getKey(), q); }
+		o.add("on", a); o.add("pos", p); o.addProperty("scale", Math.round(scale * 100) / 100.0); o.addProperty("top", top); return o;
+	}
+	/** Uebernimmt ein HUD. Alles wird geprueft, Unbekanntes ignoriert; bei kaputten Daten bleibt das alte HUD. */
+	public static void hudApply(JsonObject o) {
+		java.util.Set<String> an = new java.util.HashSet<>(); Map<String, float[]> np = new HashMap<>();
+		for (var e : o.getAsJsonArray("on")) an.add(e.getAsString());
+		for (Def d : DEFS) {
+			if (!d.cat().equals("HUD") || !o.getAsJsonObject("pos").has(d.id())) continue;
+			var a = o.getAsJsonObject("pos").getAsJsonArray(d.id()); float x = a.get(0).getAsFloat(), y = a.get(1).getAsFloat(), z = a.get(2).getAsFloat();
+			if (Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z)) np.put(d.id(), new float[] {Math.max(0f, Math.min(1f, x)), Math.max(0f, Math.min(1f, y)), Math.max(0.5f, Math.min(3f, z))});
+		}
+		float sc = o.get("scale").getAsFloat(); boolean t = o.get("top").getAsBoolean();
+		for (Def d : DEFS) if (d.cat().equals("HUD")) on.put(d.id(), an.contains(d.id()));
+		pos.clear(); pos.putAll(np); if (Float.isFinite(sc)) scale = Math.max(0.5f, Math.min(2f, sc)); top = t;
+	}
 	public static boolean anyHud() { for (Def d : DEFS) if (d.cat().equals("HUD") && isOn(d.id())) return true; return false; }
 
 	public static void load() {
@@ -150,6 +177,7 @@ public final class ModConfig {
 				if (o.has("scale")) scale = Math.max(0.5f, Math.min(2f, o.get("scale").getAsFloat()));
 				if (o.has("pos")) for (var e : o.getAsJsonObject("pos").entrySet()) { var a = e.getValue().getAsJsonArray(); pos.put(e.getKey(), new float[]{a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat()}); }
 				if (o.has("top")) top = o.get("top").getAsBoolean();
+				if (o.has("menuLang")) menuLang = Math.max(0, Math.min(2, o.get("menuLang").getAsInt()));
 				if (o.has("menu")) menu = o.get("menu").getAsBoolean();
 				if (o.has("lyricsMode")) lyricsMode = Math.max(0, Math.min(LPOS.length - 1, o.get("lyricsMode").getAsInt()));
 				if (o.has("lyricsOffset")) lyricsOffset = o.get("lyricsOffset").getAsInt();
@@ -230,7 +258,7 @@ public final class ModConfig {
 			for (var e : pos.entrySet()) { var a = new com.google.gson.JsonArray(); for (float v : e.getValue()) a.add(v); pp.add(e.getKey(), a); }
 			o.add("pos", pp);
 			o.add("on", m); o.addProperty("scale", scale); o.addProperty("top", top); o.addProperty("menu", menu); o.addProperty("lyricsMode", lyricsMode); o.addProperty("lyricsOffset", lyricsOffset); { var pa = new com.google.gson.JsonArray(); for (int v : pick) pa.add(v); o.add("pickCols", pa); } o.addProperty("bgStyle", bgStyle); { var ko = new com.google.gson.JsonObject(); for (var e : keys.entrySet()) ko.addProperty(e.getKey(), e.getValue()); o.add("keys", ko); } o.addProperty("hbStyle", hbStyle); o.addProperty("hbCol", hbCol); o.addProperty("hbSel", hbSel); o.addProperty("heartMode", heartMode); o.addProperty("heartCol", heartCol); o.addProperty("lyricsMotion", lyricsMotion); o.addProperty("lyricsAlpha", lyricsAlpha); o.addProperty("lyricsSize", lyricsSize); o.addProperty("lyricsCard", lyricsCard); o.addProperty("skyBeat", skyBeat); o.addProperty("armCol", armCol); o.addProperty("wingSize", wingSize); o.addProperty("crossStyle", crossStyle); o.addProperty("crossSize", crossSize); o.addProperty("crossThick", crossThick); o.addProperty("crossGap", crossGap); o.addProperty("crossCol", crossCol); o.addProperty("crossOutline", crossOutline); o.addProperty("crossDyn", crossDyn); o.addProperty("wingY", wingY); o.addProperty("heartStyle", heartStyle); o.addProperty("heartAnim", heartAnim); o.addProperty("heartScale", heartScale); o.addProperty("heartDx", heartDx); o.addProperty("heartDy", heartDy); o.addProperty("timerMode", timerMode); o.addProperty("timerCount", timerCount); o.addProperty("timerTenths", timerTenths); o.addProperty("timerMs", Timer.elapsed()); o.addProperty("foodCol", foodCol); o.addProperty("fogMode", fogMode); o.addProperty("fogCol", fogCol); o.addProperty("fogDist", fogDist); { var fa = new com.google.gson.JsonArray(); for (String s : favs) fa.add(s); o.add("favs", fa); } o.addProperty("cloudMode", cloudMode); o.addProperty("cloudCol", cloudCol); o.addProperty("skySrc", skySrc); o.addProperty("skyCol", skyCol); o.addProperty("skyStr", skyStr); o.addProperty("lyricsLife", lyricsLife); o.addProperty("lyricsFont", lyricsFont); o.addProperty("lyricsFx", lyricsFx); o.addProperty("lyricsCur", lyricsCur); o.addProperty("lyricsOld", lyricsOld);
-			o.addProperty("lyricsReveal", lyricsReveal); o.addProperty("skyboxId", skyboxId); o.addProperty("perfProfile", perfProfile); o.addProperty("perfFromCfg", perfFromCfg); o.addProperty("cloudsAmount", cloudsAmount); o.addProperty("cloudsSize", cloudsSize); o.addProperty("cloudsLength", cloudsLength); o.addProperty("lyricsSkyOnly", lyricsSkyOnly); o.addProperty("zoomHold", zoomHold); o.addProperty("zoomSens", zoomSens); o.addProperty("zoomLevel", zoomLevel); o.addProperty("autoggMsg", autoggMsg); o.addProperty("cfTheme", cfTheme);
+			o.addProperty("lyricsReveal", lyricsReveal); o.addProperty("menuLang", menuLang); o.addProperty("skyboxId", skyboxId); o.addProperty("perfProfile", perfProfile); o.addProperty("perfFromCfg", perfFromCfg); o.addProperty("cloudsAmount", cloudsAmount); o.addProperty("cloudsSize", cloudsSize); o.addProperty("cloudsLength", cloudsLength); o.addProperty("lyricsSkyOnly", lyricsSkyOnly); o.addProperty("zoomHold", zoomHold); o.addProperty("zoomSens", zoomSens); o.addProperty("zoomLevel", zoomLevel); o.addProperty("autoggMsg", autoggMsg); o.addProperty("cfTheme", cfTheme);
 			Files.createDirectories(file().getParent());
 			Files.writeString(file(), o.toString());
 		} catch (Exception e) { CloudyClient.LOG.warn("cloudy-mods.json konnte nicht gespeichert werden", e); }

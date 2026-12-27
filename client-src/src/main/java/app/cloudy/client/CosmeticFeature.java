@@ -80,6 +80,7 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
 			matrices.push();
 			boolean arm = "arm_left".equals(GLB.petMount(pet));
 			if (arm) leftArm.rotate(matrices); else body.rotate(matrices);
+			if (peId == null && emo < 0f) PetMood.apply(matrices, pet, arm || "shoulder".equals(GLB.petMount(pet)), skin == null ? 0 : skin.hashCode());
 			if (emo >= 0f && emo <= 1f && ModConfig.isOn("petemote")) {
 				float env = Math.min(1f, Math.min(emo, 1f - emo) * 8f); // weich rein und raus
 				float hop = Math.abs(net.minecraft.util.math.MathHelper.sin(emo * (float) Math.PI * 6f)) * env;
