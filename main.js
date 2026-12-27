@@ -231,6 +231,7 @@ ipcMain.handle('perfProfile', (_e, v) => { if (v === 0 || v === 1 || v === 2) cf
 ipcMain.handle('toolTex', (_e, v) => { if (typeof v === 'boolean') cfgPatch({ toolTex: v }); return cfgPatch({}).toolTex !== false; });
 ipcMain.handle('texCfg', (_e, v) => { const ok = ['toolTex', 'texTotem', 'texInv', 'texTheme', 'texInvDark']; if (v && typeof v === 'object') { const p = {}; for (const k of ok) if (typeof v[k] === 'boolean') p[k] = v[k]; if (typeof v.texColor === 'string' && /^#[0-9a-f]{6}$/i.test(v.texColor)) p.texColor = v.texColor; cfgPatch(p); } const c = cfgPatch({}); return { toolTex: c.toolTex !== false, texTotem: c.texTotem !== false, texInv: c.texInv !== false, texTheme: c.texTheme !== false, texInvDark: c.texInvDark !== false, texColor: c.texColor || '#4aa3ff' }; });
 ipcMain.handle('clientCfg', (_e, p) => { if (!p || typeof p !== 'object') return false; const o = {}; if (Array.isArray(p.widgets)) o.widgets = p.widgets.slice(0, 12).map(w => ({ text: String(w.text || '').slice(0, 80), x: Math.max(0, Math.min(100, +w.x || 0)), on: w.on !== false })); if (typeof p.top === 'boolean') o.top = p.top; if (Number.isFinite(+p.lyricsSize)) o.lyricsSize = Math.max(50, Math.min(200, Math.round(+p.lyricsSize))); if (Number.isInteger(p.lyricsFont) && p.lyricsFont >= 0 && p.lyricsFont <= 9) o.lyricsFont = p.lyricsFont;
+  if (p.packs && Array.isArray(p.packs.on)) o.packs = { t: Date.now(), on: p.packs.on.filter(x => typeof x === 'string').map(x => path.basename(x)).slice(0, 60) }; // Pakete im laufenden Spiel umschalten
   if (p.lang === 'de' || p.lang === 'en') o.lang = p.lang; // Sprache der Cloudy-Menues im Spiel
   if (p.sky2 === null) o.sky2 = null; else if (p.sky2 && Array.isArray(p.sky2.c) && p.sky2.c.length === 7 && p.sky2.c.every(c => /^#[0-9a-f]{6}$/i.test(c))) { const q = p.sky2, z = v => Math.max(0, Math.min(1, +v || 0)); o.sky2 = { on: q.on === true, c: q.c, moon: q.moon === true, stars: z(q.stars), low: z(q.low), b: z(q.b), x: z(q.x), y: z(q.y) }; } /* Project Sky: derselbe Himmel im Spiel */
   cfgPatch(o); return true; });
@@ -646,18 +647,24 @@ const updateMods = async mc => {
     body: JSON.stringify({ hashes: Object.keys(hashes), algorithm: 'sha1', loaders: ['fabric'], game_versions: [bv(mc)] })
   });
   if (!r.ok) return 0;
-  let n = 0;
+  let n = 0; const held = X9.held();
   for (const [h, v] of Object.entries(await r.json())) {
     const f = v.files.find(x => x.primary) || v.files[0];
     if (f.hashes.sha1 === h) continue;
+    if (held.includes(hashes[h])) continue; // vom Spieler zurückgenommenes Update nicht gleich wieder einspielen
     await download(f.url, path.join(dir, f.filename));
-    if (f.filename !== hashes[h]) fs.rmSync(path.join(dir, hashes[h]), { force: true });
+    if (f.filename !== hashes[h]) { try { X9.keepOld(mc, hashes[h], f.filename); } catch { fs.rmSync(path.join(dir, hashes[h]), { force: true }); } } // alte Version aufheben, damit man sie zurückholen kann
     n++;
   }
   return n;
 };
 ipcMain.handle('modsUpdate', (_e, mc) => updateMods(mc));
 require('./lib/plus50')({ ipcMain, root, gameDir, modsDir, bv, shell, updateMods, busy: () => !!mcProc || launching });
+const X9 = require('./lib/plus96')({ ipcMain, app, root, gameDir, modsDir, bv, shell, dialog, win: () => win, send, NET: require('./lib/net'), busy: () => !!mcProc || launching, spawnPlay: id => playArg('--cloudy-play=' + id) });
+// „--cloudy-play=1.21.4“: Start aus der Taskleiste oder von einem Desktop-Symbol
+let pendPlay = '', uiUp = false; function playArg(a) { const m = /^--cloudy-play=([\w.~+ -]{1,60})$/.exec(String(a || '')); if (!m || m[1].includes('..')) return; if (uiUp) send('x9play', m[1]); else pendPlay = m[1]; }
+process.argv.forEach(playArg); app.on('second-instance', (_e, argv) => argv.forEach(playArg));
+ipcMain.handle('x9ready', () => { uiUp = true; const p = pendPlay; pendPlay = ''; return p; });
 
 // ---- Ressourcenpakete & Shader ----
 const PACKS = { resourcepack: 'resourcepacks', shader: 'shaderpacks' };
@@ -2209,7 +2216,7 @@ ipcMain.handle('playStats', () => ({ ms: play.ms, last: play.last, running: !!mc
 ipcMain.handle('playSeed', (_e, { ms, last }) => { if (!play.ms && +ms > 0) { play.ms = Math.min(+ms, 1e10); play.last = +last || 0; playSave(); } return { ms: play.ms, last: play.last, running: !!mcProc }; });
 function playTick(final) {
   if (!playSess) return; const now = Date.now(), d = now - playSess.t; playSess.t = now;
-  play.ms += d; play.last = now; playSave(); playSess.coinMs += d;
+  play.ms += d; play.last = now; playSave(); playSess.coinMs += d; try { X9.addPlay(playSess.v || '?', d, !playSess.n); playSess.n = 1; } catch {}
   const min = Math.floor(playSess.coinMs / 60000);
   if (min >= 1 && playSess.who && playSess.earned < 600) { playSess.coinMs -= min * 60000; const gain = Math.min(min * 5, 600 - playSess.earned); playSess.earned += gain; earnPlay(playSess.who, gain); }
   if (final) playSess = null;
@@ -3009,7 +3016,7 @@ ipcMain.handle('launch', async (_e, o) => {
   if (launching) return { ok: false, busy: true, error: launchCancelled ? 'Der abgebrochene Start wird noch beendet. Versuch es gleich noch einmal.' : 'Minecraft wird schon gestartet.' };
   launching = true; try { return await launchGame(o); } finally { launching = false; }
 });
-async function launchGame({ username, version, type, ram, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx }) {
+async function launchGame({ username, version, type, ram, world, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx }) {
   if (cfgPatch({}).gateOk !== true) throw new Error('Access code required.');
   if (mcProc) return { ok: false, error: 'Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.' }; // nie zwei Cloudy-Clients gleichzeitig
   if (!currentUser && !offlineMode) return { ok: false, error: 'Bitte zuerst bei Cloudy anmelden.' };
@@ -3133,14 +3140,15 @@ async function launchGame({ username, version, type, ram, server, fabric, perf, 
       overrides: { gameDirectory: gameDir(version), ...(newClasses ? { classes: newClasses } : {}) },
       memory: { max: `${ram}G`, min: +ram >= 4 ? '2G' : '1G' },
       customArgs: [...(IS_MAC ? ['-XstartOnFirstThread'] : []), ...cdsFlags(version, safe), ...(/UseZGC|UseG1GC|UseShenandoah|UseParallelGC|UseSerialGC|UseConcMarkSweep/.test(jvm || '') || safe ? [] : GC_FLAGS), ...(jvm ? jvm.split(/\s+/).filter(Boolean) : []),
-        `-Dcloudy.mods=${clientMods.join(',')}`, ...(hasCape() ? [`-Dcloudy.cape=${capeFile}`] : []), ...(!safe && fs.existsSync(cosFile) ? [`-Dcloudy.cosmetics=${cosFile}`] : []), `-Dcloudy.cfg=${cfgFile}`, `-Dcloudy.coswant=${cosWant}`, `-Dcloudy.cosoth=${cosOth}`, `-Dcloudy.lyrics=${lyricsFile}`, `-Dcloudy.cmd=${cmdFile}`, `-Dcloudy.spotify=${spListFile}`, `-Dcloudy.qstat=${qstatFile}`, `-Dcloudy.ver=${CLIENT_BUILD}`, ...(hud && !safe ? [`-Dcloudy.hud=${Object.entries(hud).filter(([, v]) => v).map(([k]) => k).join(',')}`] : []), ...(sndOn ? [`-Dcloudy.sounds=${sndActive}`] : []), ...(cheats && unlocked() ? ['-Dcloudy.cheats=1'] : [])],
+        `-Dcloudy.mods=${clientMods.join(',')}`, ...(hasCape() ? [`-Dcloudy.cape=${capeFile}`] : []), ...(!safe && fs.existsSync(cosFile) ? [`-Dcloudy.cosmetics=${cosFile}`] : []), `-Dcloudy.cfg=${cfgFile}`, `-Dcloudy.coswant=${cosWant}`, `-Dcloudy.cosoth=${cosOth}`, `-Dcloudy.lyrics=${lyricsFile}`, `-Dcloudy.cmd=${cmdFile}`, `-Dcloudy.spotify=${spListFile}`, `-Dcloudy.qstat=${qstatFile}`, `-Dcloudy.trip=${X9.tripFile}`, `-Dcloudy.ver=${CLIENT_BUILD}`, ...(hud && !safe ? [`-Dcloudy.hud=${Object.entries(hud).filter(([, v]) => v).map(([k]) => k).join(',')}`] : []), ...(sndOn ? [`-Dcloudy.sounds=${sndActive}`] : []), ...(cheats && unlocked() ? ['-Dcloudy.cheats=1'] : [])],
       ...(ww && wh ? { window: { width: +ww, height: +wh } } : {}),
       ...(server && !modernQP(bv(version)) ? { server: { host: server.host, port: String(server.port || 25565) } } : {}),
+      ...(!server && world && modernQP(bv(version)) && fs.existsSync(path.join(gameDir(version), 'saves', path.basename(String(world)), 'level.dat')) ? { customLaunchArgs: ['--quickPlaySingleplayer', path.basename(String(world))] } : {}),
       ...(server && modernQP(bv(version)) ? { customLaunchArgs: ['--quickPlayMultiplayer', `${server.host === 'localhost' ? '127.0.0.1' : server.host}:${server.port || 25565}`] } : {})
     });
     if (!proc) throw new Error('Start fehlgeschlagen.');
     if (launchCancelled) { try { proc.kill(); } catch {} throw new Error('Start abgebrochen.'); }
-    mcProc = proc; try { fs.rmSync(qstatFile, { force: true }); } catch {} qsLast = { sid: '', d: {} }; qsMp = false; qSend('/quests/event', { type: 'launch' }); playSess = { who: currentUser, t: Date.now(), coinMs: 0, earned: 0 }; try { send('gameStart', {}); } catch {} try { if (win && !win.isDestroyed()) win.webContents.setFrameRate(15); } catch {} try { dcGame = { version: bv(version), server: server && server.host ? String(server.name || server.host).slice(0, 30) : '' }; dcStart = Date.now(); dcUpdate(); } catch {} try { cosNetStart(auth && auth.name); } catch {} try { diaStart(version, server); } catch {} proc.on('close', () => { try { diaEnd(); } catch {} playTick(true); if (mcProc === proc) { mcProc = null; cosNetStop(); dcGame = null; dcStart = Date.now(); dcUpdate(); } });
+    mcProc = proc; try { fs.rmSync(qstatFile, { force: true }); } catch {} qsLast = { sid: '', d: {} }; qsMp = false; qSend('/quests/event', { type: 'launch' }); playSess = { who: currentUser, v: version, t: Date.now(), coinMs: 0, earned: 0 }; try { send('gameStart', {}); } catch {} try { if (win && !win.isDestroyed()) win.webContents.setFrameRate(15); } catch {} try { dcGame = { version: bv(version), server: server && server.host ? String(server.name || server.host).slice(0, 30) : '' }; dcStart = Date.now(); dcUpdate(); } catch {} try { cosNetStart(auth && auth.name); } catch {} try { diaStart(version, server); } catch {} proc.on('close', () => { try { diaEnd(); } catch {} playTick(true); if (mcProc === proc) { mcProc = null; cosNetStop(); dcGame = null; dcStart = Date.now(); dcUpdate(); } });
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message };

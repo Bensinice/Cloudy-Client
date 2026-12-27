@@ -236,6 +236,13 @@ void main(){
     f2('Sp', [geo.sun[0], geo.sun[1] + (PITCH[0] - pitch) + (CAM[0] - y) * .12 - (1 - sunUp) * 1.1]); f('Sb', geo.b); f('Mo', geo.moon); f('Lw', geo.low); f2('Tc', [geo.c[0], geo.c[1] + homeP.scrollTop * 2 / innerHeight * D0 / 1.9]); f2('Th', geo.h);
     for (const [k, q] of [['top', 'top'], ['mid', 'mid'], ['hor', 'hor'], ['sunC', 'sun'], ['lit', 'lit'], ['shade', 'shade'], ['num', 'num']]) gl.uniform3fv(U[k], cur[q]); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  // Himmel ohne Schrift als Bild in Wunschgröße (für ein Hintergrundbild), und der Ort der Sonne für die Zusatzeffekte
+  window.cloudySunXY = () => (ok && !geo.moon && geo.b > .2 ? { x: (geo.sun[0] * innerHeight + innerWidth) / 2, y: (1 - geo.sun[1]) / 2 * innerHeight, r: geo.r * innerHeight / 2 } : null);
+  window.cloudySkyShot = async (w, h) => {
+    if (!ok || !gl) return null; const max = Math.min(...gl.getParameter(gl.MAX_VIEWPORT_DIMS)), k = Math.min(1, max / Math.max(w, h)), a = Math.round(w * k), b = Math.round(h * k), c0 = geo.c, s0 = geo.sun, r0 = geo.r, h0 = home, sz = size;
+    try { geo.c = [60, 60]; geo.sun = [a / b * .32, geo.sun[1]]; home = 1; size = () => { if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; gl.viewport(0, 0, a, b); } }; draw(); gl.finish(); const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d'); g.drawImage(cv, 0, 0, w, h); return o; }
+    catch { return null; } finally { geo.c = c0; geo.sun = s0; geo.r = r0; home = h0; size = sz; draw(); wake(); }
+  };
   const altEl = document.createElement('output'), mark = document.createElement('i'); altEl.className = 'hzalt'; mark.className = 'hzmark'; $('.side').append(mark, altEl);
   function gauge() { const n = navs[level]; if (!n) return; const km = K > .02 && kind === 'space'; altEl.innerHTML = km ? `<b>${(12 + K * 88).toFixed(0)}</b> km` : `<b>${(Math.round(alt / 10) * 10).toLocaleString(root.lang === 'en' ? 'en' : 'de')}</b> m`; }
   const lg = $('#login'), atHome = () => intro >= 0 || root.classList.contains('hzhome') && (!lg || lg.classList.contains('off')) && !$('#cdGate,#cdIntro'); if (lg) new MutationObserver(wake).observe(lg, { attributes: true, attributeFilter: ['class'] });
