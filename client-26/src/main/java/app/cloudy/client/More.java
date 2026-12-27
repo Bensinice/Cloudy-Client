@@ -29,7 +29,7 @@ public final class More {
 	public static void tick() {
 		tick++;
 		boolean n = kName.getAsBoolean(), p = kPet.getAsBoolean(), b = kBuild.getAsBoolean(), r = kRecipe.getAsBoolean();
-		Safe.tick(); Life.tick(); Combat.tick(); Builder.tick(); Helper.tick(); Menus.tick(); Mood.tick(); Shots.tick(); Sounds.tick(); PetLife.tick(); Poses.tick();
+		Safe.tick(); Life.tick(); Combat.tick(); Builder.tick(); Helper.tick(); Menus.tick(); Mood.tick(); Shots.tick(); Sounds.tick(); PetLife.tick(); Poses.tick(); Friends.tick();
 		if (!V.inWorld()) { if (!world.isEmpty()) leave(); return; }
 		if (!V.world().equals(world)) join();
 		if (V.noScreen()) {
@@ -207,7 +207,7 @@ public final class More {
 		if (now - bite < 1100 && ModConfig.isOn("fishalert")) { float t = (now - bite) / 1100f; int y = h / 2 - 34 - (int) (6 * Math.sin(Math.min(1, t * 3) * Math.PI)); String s = Lang.t("Fish on the hook!"); int bw = Ui.w(s) + 26; Sky.round(c, w / 2 - bw / 2, y, bw, 18, 8, 0xE0123C6E); Sky.round(c, w / 2 - bw / 2 + 7, y + 6, 6, 6, 3, 0xFF7FD4FF); Ui.txt(c, s, w / 2 - bw / 2 + 18, y + 5, 0xFFFFFFFF); }
 		if (warn) { int[] q = W.wear(W.hand()); if (q != null) { float a = 0.7f + 0.3f * (float) Math.sin(now / 160.0); String s = Lang.t("Almost broken") + ": " + q[0]; int bw = Ui.w(s) + 14; Sky.round(c, w / 2 - bw / 2, h - 74, bw, 16, 7, Sky.alpha(0x7A1F2B, 0.85f * a)); Ui.ctr(c, s, w / 2, h - 70, 0xFFFFFFFF); } }
 		if (ModConfig.isOn("cooldowns")) cool(c, w, h);
-		Fight.hud(c, w, h); PetCare.hud(c, w, h); Build.hud(c, w, h); Safe.frame(); Life.hud(c, w, h); Combat.hud(c, w, h); Builder.hud(c, w, h); Mood.hud(c, w, h); Shots.hud(c, w, h); Sounds.hud(c, w, h); PetLife.hud(c, w, h); Poses.hud(c, w, h); Menus.hud(c, w, h);
+		Fight.hud(c, w, h); PetCare.hud(c, w, h); Build.hud(c, w, h); Safe.frame(); Life.hud(c, w, h); Combat.hud(c, w, h); Builder.hud(c, w, h); Mood.hud(c, w, h); Shots.hud(c, w, h); Sounds.hud(c, w, h); PetLife.hud(c, w, h); Poses.hud(c, w, h); Friends.hud(c, w, h); Menus.hud(c, w, h);
 	}
 	private static void cool(GuiGraphics c, int w, int h) {
 		Set<String> done = new HashSet<>(); int x = w / 2 + 104;

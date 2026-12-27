@@ -71,8 +71,8 @@
     const prev = seenUn; seenUn = cur; if (!prev) return;
     const onChat = $('#p-friends').classList.contains('on');
     for (const f of d.friends || []) {
-      if ((f.unread || 0) <= (prev[f.name] || 0) || (onChat && fr.chat === f.name)) continue;
-      let txt = ''; try { const r = await api('GET', `/msgs?with=${encodeURIComponent(f.name)}&after=0&peek=1`); const l = r.ok && r.data.msgs && r.data.msgs[r.data.msgs.length - 1]; if (l && l.from !== d.me) txt = String(l.text || '').slice(0, 80); } catch {}
+      if ((window.cloudyHidden && cloudyHidden(f.name)) || (f.unread || 0) <= (prev[f.name] || 0) || (onChat && fr.chat === f.name)) continue;
+      let txt = ''; try { const r = await api('GET', `/msgs?with=${encodeURIComponent(f.name)}&after=0&peek=1`); const l = r.ok && r.data.msgs && r.data.msgs[r.data.msgs.length - 1]; if (l && l.from !== d.me) try { for (const q of (window.cloudyX && cloudyX.msgIn) || []) q(l); } catch {} if (l && l.from !== d.me) txt = String(l.text || '').slice(0, 80); } catch {}
       showBubble(f.name, txt); break;
     }
   }
