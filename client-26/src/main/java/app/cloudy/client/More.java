@@ -40,7 +40,7 @@ public final class More {
 		}
 		run(More::sortStep); run(More::fish); run(More::tools); run(More::aura); run(More::entrance); run(Fight::tick); run(PetCare::tick); run(ChatTabs::tick);
 		if (tick % 8 == 0) run(More::scanLight); if (tick % 10 == 0) run(Build::refresh);
-		if (tick % 20 == 0) { run(More::animals); run(More::trip); run(More::packs); }
+		if (tick % 20 == 0) { run(More::animals); run(More::trip); run(Phone::tick); run(More::packs); }
 	}
 	private static void run(Runnable r) { try { r.run(); } catch (Throwable t) { if (tick % 200 == 0) CloudyClient.LOG.debug("Cloudy", t); } }
 	private static void join() { world = V.world(); seen.clear(); first = tick; load(); if (!Menus.keepChat()) ChatTabs.clear(); }

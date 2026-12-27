@@ -2058,7 +2058,11 @@ async function rotFresh(u) {
     if (r && r.ok) { rotSt.day = r.day; rotSt.ends = +r.ends || 0; rotSt.offers = (r.offers || []).filter(o => CATALOG.some(c => c.id === o.id)); rotSt.t = Date.now(); }
   } catch {}
 }
-const rotOff = id => { if (rotSt.ends < Date.now()) return 0; const o = rotSt.offers.find(x => x.id === id); return o ? Math.max(0, Math.min(90, +o.off || 0)) : 0; };
+// Geplante Rabatte (648): stellt ein Admin auf dem Freundesserver ein, hier wird nur gelesen
+const saleSt = { l: [], t: 0 };
+async function salePull() { if (Date.now() - saleSt.t < 3e5 || !frAcc()) return; saleSt.t = Date.now(); try { const r = await Promise.race([srvCall('/fr/x/now', {}, srvTok), new Promise(res => setTimeout(() => res(null), 4000))]); if (r && r.ok) saleSt.l = (Array.isArray(r.sale) ? r.sale : []).slice(0, 30); } catch {} }
+const saleOff = id => { const c = CATALOG.find(x => x.id === id), t = Date.now(); if (!c || c.plus || c.owner || c.excl) return 0; return Math.max(0, ...saleSt.l.filter(q => q.from <= t && q.to > t && (!q.cat || q.cat === c.cat)).map(q => Math.min(90, +q.off || 0))); };
+const rotOff = id => { const s = saleOff(id); if (rotSt.ends < Date.now()) return s; const o = rotSt.offers.find(x => x.id === id); return Math.max(s, o ? Math.max(0, Math.min(90, +o.off || 0)) : 0); };
 const dealPrice = (c, pr) => { const p = priceOf(c, pr), off = rotOff(c.id); return off ? Math.round(p * (100 - off) / 100) : p; };
 const petSt = { user: '', pets: {}, steps: [0, 60, 300, 900, 2400], t: 0 };
 async function petFresh() { if (!currentUser || !srvCfg() || !srvTok || (petSt.user === currentUser && Date.now() - petSt.t < 60000)) return; try { const r = await srvCall('/cos/petxp', {}, srvTok); if (r && r.ok) { petSt.user = currentUser; petSt.pets = r.pets || {}; petSt.steps = r.steps || petSt.steps; petSt.t = Date.now(); } } catch {} }
@@ -2226,7 +2230,7 @@ ipcMain.handle('shopRename', async (_e, { id, name }) => {
     try { fs.writeFileSync(namesFile, JSON.stringify(nm, null, 1)); } catch { return { ok: false, error: 'Name konnte nicht gespeichert werden.' }; }
   });
 });
-ipcMain.handle('shopState', async () => { await srvPull(); await limPull(); await plusFresh(); { const a0 = readAuth(), u0 = currentUser && a0.users[currentUser.toLowerCase()]; await Promise.all([rotFresh(u0), petFresh()]); } const r = shopWrite(() => ({}), true); return r.ok ? r.state : null; });
+ipcMain.handle('shopState', async () => { await srvPull(); await Promise.all([limPull(), salePull()]); await plusFresh(); { const a0 = readAuth(), u0 = currentUser && a0.users[currentUser.toLowerCase()]; await Promise.all([rotFresh(u0), petFresh()]); } const r = shopWrite(() => ({}), true); return r.ok ? r.state : null; });
 { const _ih = ipcMain.handle.bind(ipcMain); ipcMain.handle = (n, f) => _ih(n, ['shopBuy', 'shopEquip', 'shopDaily', 'shopGift', 'limClaim'].includes(n) ? async (...a) => { await srvPull(); return f(...a); } : f); } // vor jeder Shop-Aktion den neuesten Stand vom Server holen (Geschenke, Admin-Änderungen)
 async function plusNow() { // hat das angemeldete Konto gerade Cloudy+? (Server entscheidet)
   if (!currentUser || !srvCfg() || !srvTok) return false;
@@ -2412,7 +2416,9 @@ const srvRoot = path.join(app.getPath('userData'), 'servers');
 let srvProc = null, srvInfo = null, srvStopTimer = null;
 const lanIps = () => { const o = []; for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (a.family === 'IPv4' && !a.internal) o.push(a.address); return o; };
 // ---- Handy-Fernsteuerung (Standard: aus). Der Browser (z. B. iPhone-Safari) bekommt dieselbe Oberflaeche und ruft die Funktionen des PCs auf. Nur Heimnetz, nur mit PIN. ----
-const remote = require('./lib/remote').create({ root: __dirname, handlers: REMOTE_H, stateFile: path.join(app.getPath('userData'), 'cloudy-remote.json') });
+const HANDY = require('./lib/handy')({ root, x9: X9, tripFile: X9.tripFile, send, dataDir: app.getPath('userData') }); // Handy als zweiter Bildschirm
+X9.phoneNotes = a => HANDY.api.notes(a || {}); // Notizzettel auf PC und Handy gleich halten
+const remote = require('./lib/remote').create({ root: __dirname, handlers: REMOTE_H, stateFile: path.join(app.getPath('userData'), 'cloudy-remote.json'), handy: HANDY });
 remoteBus = (ch, d) => remote.broadcast(ch, d);
 const remoteView = () => { const s = remote.state(); return { on: s.on, pin: s.pin, devices: s.devices, urls: s.on ? lanIps().map(ip => `http://${ip}:${s.port}`) : [] }; };
 ipcMain.handle('remoteGet', () => remoteView());

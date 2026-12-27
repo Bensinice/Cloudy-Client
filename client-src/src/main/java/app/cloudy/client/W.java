@@ -149,6 +149,8 @@ public final class W {
 	public static int food() { return mc().player.getHungerManager().getFoodLevel(); }
 	public static boolean sneak() { return mc().player.isSneaking(); }
 	public static boolean firstPerson() { return mc().options.getPerspective().isFirstPerson(); }
+	/** Ort und Blickrichtung: {x, y, z, yaw, Dimension 0/1/2}. */
+	public static double[] spot() { var p = mc().player; var d = mc().world.getRegistryKey(); return new double[] {p.getX(), p.getY(), p.getZ(), p.getYaw(), d == net.minecraft.world.World.NETHER ? 1 : d == net.minecraft.world.World.END ? 2 : 0}; }
 	public static float bodyYaw() { return mc().player.getBodyYaw(); }
 	/** Leben eines Lebewesens und Ort: {hp, x, y, z} oder null. */
 	public static double[] mob(int id) { var e = mc().world.getEntityById(id); return e instanceof LivingEntity l ? new double[] {l.getHealth(), l.getX(), l.getY() + l.getHeight(), l.getZ()} : null; }
