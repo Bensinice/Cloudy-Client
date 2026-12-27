@@ -3,6 +3,7 @@ const M = 'int mx = g.mouseX(), my = g.mouseY();';
 module.exports = {
   mc: '26.3', api: '0.170.0+26.3', range: '>=26.3 <26.4',
   rules: [
+    ['U.java', 'register((q, g) -> { try { if (lost)', 'register((q, g, gx, gy, gt) -> { try { if (lost)'],
     ['compat/CScreen.java', 'extractRenderState(GuiGraphicsExtractor g) { render(GuiGraphics.of(g), g.mouseX(), g.mouseY(), g.partialTicks()); }', 'extractRenderState(GuiGraphicsExtractor g, int mx, int my, float d) { lx = mx; ly = my; ld = d; render(GuiGraphics.of(g), mx, my, d); }\n\tprivate int lx, ly; private float ld;'],
     ['compat/CScreen.java', 'extractBackground(GuiGraphicsExtractor g) { renderBackground(GuiGraphics.of(g), g.mouseX(), g.mouseY(), g.partialTicks()); }', 'extractBackground(GuiGraphicsExtractor g, int mx, int my, float d) { lx = mx; ly = my; ld = d; renderBackground(GuiGraphics.of(g), mx, my, d); }'],
     ['compat/CScreen.java', 'super.extractRenderState(c.g)', 'super.extractRenderState(c.g, lx, ly, ld)'],

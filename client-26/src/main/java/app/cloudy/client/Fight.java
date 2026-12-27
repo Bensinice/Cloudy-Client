@@ -10,7 +10,7 @@ public final class Fight {
 	private static final class Num { double x, y, z; float v; long t; }
 	private static final Map<Integer, double[]> watch = new HashMap<>(); private static final List<Num> nums = new ArrayList<>(); private static long mark; private static boolean big;
 	public static void clear() { watch.clear(); nums.clear(); }
-	public static void hit(int id) { double[] m = W.mob(id); if (m == null || m[0] <= 0) return; watch.put(id, new double[] {m[0], System.currentTimeMillis(), m[1], m[2], m[3]}); mark = System.currentTimeMillis(); big = false; if (ModConfig.isOn("hitfx")) W.sound("minecraft:entity.arrow.hit_player", 0.22f, 1.35f); }
+	public static void hit(int id) { Combat.hit(id); double[] m = W.mob(id); if (m == null || m[0] <= 0) return; watch.put(id, new double[] {m[0], System.currentTimeMillis(), m[1], m[2], m[3]}); mark = System.currentTimeMillis(); big = false; if (ModConfig.isOn("hitfx")) W.sound("minecraft:entity.arrow.hit_player", 0.22f, 1.35f); }
 	public static void tick() {
 		long now = System.currentTimeMillis(); nums.removeIf(n -> now - n.t > 1000);
 		for (var it = watch.entrySet().iterator(); it.hasNext(); ) {

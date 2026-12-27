@@ -34,11 +34,12 @@ public final class Minimap {
 
 	/** Zeichnet die Karte an 0/0 in Groesse SIZE. */
 	public static void draw(DrawContext c, boolean preview) {
-		Sky.round(c, 0, 0, SIZE, SIZE, 7, 0xCC0B1226);
-		if (preview || !ready || !V.inWorld()) { c.fill(2, 2, SIZE - 2, SIZE - 2, 0xFF5E8F4A); c.fill(2, 50, SIZE - 2, 66, 0xFF3F66C8); c.fill(20, 14, 38, 30, 0xFF3C6B2F); if (!preview) return; }
+		boolean round = ModConfig.num("mapround", 0) == 1; Sky.round(c, 0, 0, SIZE, SIZE, round ? SIZE / 2 : 7, round ? 0xE6D6E9FF : 0xCC0B1226);
+		if (preview || !ready || !V.inWorld()) { if (round) Sky.round(c, 2, 2, VIEW, VIEW, VIEW / 2, 0xFF5E8F4A); else { c.fill(2, 2, SIZE - 2, SIZE - 2, 0xFF5E8F4A); c.fill(2, 50, SIZE - 2, 66, 0xFF3F66C8); } c.fill(28, 18, 46, 34, 0xFF3C6B2F); if (!preview) return; }
 		else {
 			double ox = V.x() - sx + N / 2.0 - VIEW / 2.0, oz = V.z() - sz + N / 2.0 - VIEW / 2.0;
-			V.draw(c, "minimap", 2, 2, (float) Math.max(0, Math.min(N - VIEW, ox)), (float) Math.max(0, Math.min(N - VIEW, oz)), VIEW, VIEW, N);
+			float mu = (float) Math.max(0, Math.min(N - VIEW, ox)), mv = (float) Math.max(0, Math.min(N - VIEW, oz));
+			if (!round) V.draw(c, "minimap", 2, 2, mu, mv, VIEW, VIEW, N); else for (int i = 0; i < VIEW; i += 2) { double q = i + 1 - VIEW / 2.0; int e = VIEW / 2 - (int) Math.round(Math.sqrt(VIEW * VIEW / 4.0 - q * q)); if (e < VIEW / 2) V.draw(c, "minimap", 2 + e, 2 + i, mu + e, mv + i, VIEW - 2 * e, 2, N); }
 			if (ModConfig.isOn("waypoints")) for (Waypoints.P p : Waypoints.list()) {
 				if (!p.on || !p.dim.equals(dim)) continue;
 				int x = (int) Math.round(Math.max(-VIEW / 2 + 3, Math.min(VIEW / 2 - 3, p.x + 0.5 - V.x()))) + SIZE / 2, z = (int) Math.round(Math.max(-VIEW / 2 + 3, Math.min(VIEW / 2 - 3, p.z + 0.5 - V.z()))) + SIZE / 2;

@@ -12,7 +12,8 @@
     "NameTagMixin",
     "TabTagMixin",
     "ZoomLookMixin",
-    "CloudsOffMixin"
+    "CloudsOffMixin",
+    "WorldBinMixin"
   ],
   "injectors": {
     "defaultRequire": 0

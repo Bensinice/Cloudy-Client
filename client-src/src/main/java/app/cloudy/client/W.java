@@ -121,6 +121,7 @@ public final class W {
 	// ---------- Lebewesen ----------
 	public static float hp() { return mc().player.getHealth(); }
 	public static int food() { return mc().player.getHungerManager().getFoodLevel(); }
+	public static boolean sneak() { return mc().player.isSneaking(); }
 	public static boolean firstPerson() { return mc().options.getPerspective().isFirstPerson(); }
 	public static float bodyYaw() { return mc().player.getBodyYaw(); }
 	/** Leben eines Lebewesens und Ort: {hp, x, y, z} oder null. */

@@ -34,10 +34,11 @@ public final class Hud {
 	}
 
 	/** Widget-IDs, die frei verschoben werden koennen (HUD-Eintraege aus Cloudy Mods). */
-	public static final String[] MOVABLE = {"fps", "ping", "coords", "dir", "cps", "speed", "clock", "memory", "totem", "keys", "armor", "lyricscard", "biome", "light", "nether", "day", "durability", "arrows", "potions", "held", "server", "session", "effects", "death", "food", "health", "target", "timer", "minimap"};
+	public static final String[] MOVABLE = {"fps", "ping", "coords", "dir", "cps", "speed", "clock", "memory", "totem", "keys", "armor", "lyricscard", "biome", "light", "nether", "day", "durability", "arrows", "potions", "held", "server", "session", "effects", "death", "food", "health", "target", "timer", "minimap", "itemsgone", "xpcalc", "bestfood", "harvest", "animals", "furnace", "goal", "moon", "slimes", "horse", "elytra", "counter", "hearts", "realclock"};
 
 	/** Beispieltext fuer den Editor (ohne Welt). */
 	public static String sample(String id) {
+		if (Life.is(id)) return Lang.t(Life.sample(id));
 		return switch (id) {
 			case "fps" -> "144 FPS"; case "ping" -> "Ping: 23 ms"; case "coords" -> "XYZ 128 / 64 / -32"; case "dir" -> "NE 212\u00b0";
 			case "cps" -> "4 | 2 CPS"; case "speed" -> "4.3 b/s"; case "clock" -> "21:30"; case "memory" -> "812 MB"; case "totem" -> "Totems: 3"; case "lyricscard" -> "Song"; default -> Extras.is(id) ? Extras.sample(id) : id;
@@ -51,6 +52,7 @@ public final class Hud {
 
 	/** Zeichnet ein Widget an (x, y) in Fensterpixeln mit Faktor s. preview: Beispieldaten statt Spielerdaten. */
 	public static void drawWidget(GuiGraphics c, Minecraft mc, String id, String t, float x, float y, float s, boolean preview) {
+		float keep = fade; fade *= ModConfig.num("op_" + id, 100) / 100f;
 		var ms = c.pose();
 		ms.pushPose();
 		ms.translate(x, y, 0);
@@ -63,13 +65,15 @@ public final class Hud {
 			default -> chip(c, mc, t, 0, 0);
 		}
 		ms.popPose();
+		fade = keep;
 	}
 
 	public static void render(GuiGraphics c, DeltaTracker tick) {
 		Minecraft mc = Minecraft.getInstance();
 		if (FreeCam.cinematic()) { int bh = c.guiHeight() / 9; c.fill(0, 0, c.guiWidth(), bh, 0xFF000000); c.fill(0, c.guiHeight() - bh, c.guiWidth(), c.guiHeight(), 0xFF000000); } // Filmbalken
 		if (mc.player == null || app.cloudy.client.compat.Mc.hidden()) return;
-		Theme.load();
+		Theme.load(); Life.fade(); fade = Life.shown;
+		if (ModConfig.isOn("streamhud")) Life.stream(c, c.guiWidth(), c.guiHeight());
 		float s = ModConfig.scale;
 		var ms = c.pose();
 		int ww = c.guiWidth(), wh = c.guiHeight();
@@ -77,7 +81,7 @@ public final class Hud {
 		List<String> chips = new ArrayList<>();
 		for (ModConfig.Def d : ModConfig.DEFS) {
 			if (!d.cat().equals("HUD") || !ModConfig.isOn(d.id())) continue;
-			String id = d.id();
+			String id = d.id(); if (fade < 0.03f || Combat.slim(id)) continue;
 			float[] p = ModConfig.pos.get(id);
 			if (id.equals("lyricscard")) { float z = s * (p != null ? p[2] : 1f); int[] bs = size(id, ""); drawWidget(c, mc, id, null, p != null ? clampPos(p[0] * ww, bs[0] * z, ww) : ww - bs[0] * z - 8, p != null ? clampPos(p[1] * wh, bs[1] * z, wh) : Math.max(8, wh / 8), z, false); continue; }
 			if (id.equals("minimap")) { float z = s * (p != null ? p[2] : 1f), b = Minimap.SIZE * z; drawWidget(c, mc, id, null, p != null ? clampPos(p[0] * ww, b, ww) : ww - b - 6, p != null ? clampPos(p[1] * wh, b, wh) : 6, z, false); continue; }
@@ -94,11 +98,11 @@ public final class Hud {
 			for (String w : Theme.widgets) cache.add(fill(w, mc));
 			cacheT = now;
 		}
-		chips.addAll(cache);
+		if (fade >= 0.03f) chips.addAll(cache);
 		int y = 4;
 		if (!chips.isEmpty()) y = chips(c, mc, chips, sw, ModConfig.top) + 4;
-		if (ModConfig.isOn("armor") && !ModConfig.pos.containsKey("armor")) armor(c, mc, 6, ModConfig.top ? y : 20, false);
-		if (ModConfig.isOn("keys") && !ModConfig.pos.containsKey("keys")) keys(c, mc, 8, sh / 2 - 22);
+		if (fade >= 0.03f && ModConfig.isOn("armor") && !ModConfig.pos.containsKey("armor")) armor(c, mc, 6, ModConfig.top ? y : 20, false);
+		if (fade >= 0.03f && ModConfig.isOn("keys") && !ModConfig.pos.containsKey("keys")) keys(c, mc, 8, sh / 2 - 22);
 		ms.popPose();
 		try { if (ModConfig.isOn("waypoints")) Waypoints.render(c, ww, wh); FpsTest.frame(c, ww); } catch (Throwable ignored) {} try { More.hud(c, ww, wh); } catch (Throwable ignored) {}
 		try { Lyrics.render(c, mc); } catch (Throwable ignored) {}
@@ -116,6 +120,7 @@ public final class Hud {
 	private static float clampPos(float v, float size, int max) { return Math.max(0f, Math.min(v, Math.max(0f, max - size))); }
 
 	private static String text(String id, Minecraft mc) {
+		if (Combat.slim(id)) return null; if (Life.is(id)) return Life.text(id);
 		switch (id) {
 			case "fps": return mc.getFps() + " FPS";
 			case "ping": return ping(mc);
@@ -134,13 +139,18 @@ public final class Hud {
 		}
 	}
 
+	/** Deckkraft fuer alles, was gerade gezeichnet wird (Regler je Anzeige, verstecktes HUD). */
+	static float fade = 1f;
+	public static final String[] LOOKS = {"Classic", "Glass", "Paper", "Neon", "Simple"};
+	private static int f(int col) { return fade >= 0.99f ? col : Math.max(4, Math.round((col >>> 24) * fade)) << 24 | col & 0xFFFFFF; }
 	/** Eine einzelne Chip-Zeile (auch fuer die Vorschau in Cloudy Mods). */
 	public static void chip(GuiGraphics c, Minecraft mc, String t, int x, int y) {
-		int w = Ui.w(t) + 10;
-		c.fill(x, y, x + w, y + 14, 0xAA0B1226);
-		boolean none = t.equals("Totems: 0");
-		c.fill(x, y + 12, x + w, y + 14, none ? 0xFFFF5A5A : Theme.accent);
-		Ui.txt(c, t, x + 5, y + 3, none ? 0xFFFFB0B0 : 0xFFFFFFFF);
+		int w = Ui.w(t) + 10; boolean none = t.equals("Totems: 0"); int look = ModConfig.num("hudlook", 0) % LOOKS.length, ink = none ? 0xFFFFB0B0 : 0xFFFFFFFF, line = none ? 0xFFFF5A5A : Theme.accent;
+		if (look == 1) { Sky.round(c, x, y, w, 14, 6, f(0x55FFFFFF)); Sky.round(c, x + 1, y + 1, w - 2, 12, 5, f(0x66203A66)); }
+		else if (look == 2) { Sky.round(c, x, y, w, 14, 3, f(0xF0F4EBD8)); Ui.flat(c, t, x + w / 2, y + 3, f(none ? 0xFFB02020 : 0xFF3B2F22)); return; }
+		else if (look == 3) { Sky.round(c, x, y, w, 14, 6, f(line)); Sky.round(c, x + 1, y + 1, w - 2, 12, 5, f(0xF0080B18)); ink = none ? ink : Ui.mix(line, 0xFFFFFFFF, 0.45f); }
+		else if (look == 0) { c.fill(x, y, x + w, y + 14, f(0xAA0B1226)); c.fill(x, y + 12, x + w, y + 14, f(line)); }
+		Ui.txt(c, t, x + 5, y + 3, f(ink));
 	}
 
 	/** Kleine Vorschau der Chips in Cloudy Mods (zeigt die Skalierung live). */
@@ -168,7 +178,7 @@ public final class Hud {
 			cur.add(t); cw += (cur.size() > 1 ? gap : 0) + w;
 		}
 		if (!cur.isEmpty()) rows.add(cur);
-		int y = 4;
+		int y = 4 + (center && ModConfig.isOn("compass") ? 16 : 0);
 		for (List<String> row : rows) {
 			int total = -gap;
 			for (String t : row) total += Ui.w(t) + pad * 2 + gap;

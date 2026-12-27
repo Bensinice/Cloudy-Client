@@ -4,6 +4,7 @@ const turn = f => [f, '.rotate(new Quaternionf', '.mulPose(new Quaternionf'];
 module.exports = {
   mc: '26.2', api: '0.161.2+26.2', range: '>=26.2 <26.3', own: ['26.3'],
   rules: [
+    ['U.java', 'getAdvancements().tree()', 'getAdvancements().getTree()'], ['U.java', 'd.title().getString(), d.description().getString(), d.icon()', 'd.getTitle().getString(), d.getDescription().getString(), d.getIcon()'],
     ...B.rules.filter(r => !(r[0] === 'compat/RenderType.java' && /blaze3d/.test(r[1]))).map(r => r.map(x => x.split(PIPE).join(OLD).split('com/mojang/renderpearl/api/pipeline/').join('com/mojang/blaze3d/pipeline/'))),
     ['compat/RenderType.java', PIPE + 'PrimitiveTopology', 'com.mojang.blaze3d.PrimitiveTopology'], ['compat/RenderType.java', PIPE, OLD],
     ['compat/CScreen.java', 'startTextInput(this)', 'startTextInput()'], ['compat/CScreen.java', 'stopTextInput(this)', 'stopTextInput()'],

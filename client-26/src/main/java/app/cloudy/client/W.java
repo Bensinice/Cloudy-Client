@@ -117,6 +117,7 @@ public final class W {
 	// ---------- Lebewesen ----------
 	public static float hp() { return mc().player.getHealth(); }
 	public static int food() { return mc().player.getFoodData().getFoodLevel(); }
+	public static boolean sneak() { return mc().player.isShiftKeyDown(); }
 	public static boolean firstPerson() { return mc().options.getCameraType().isFirstPerson(); }
 	public static float bodyYaw() { return mc().player.yBodyRot; }
 	/** Leben eines Lebewesens und Ort: {hp, x, y, z} oder null. */

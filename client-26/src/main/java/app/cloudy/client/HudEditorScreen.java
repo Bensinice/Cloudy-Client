@@ -10,7 +10,9 @@ public class HudEditorScreen extends app.cloudy.client.compat.CScreen {
 	private final Screen parent;
 	private String drag, hover;
 	private float offX, offY;
-	private boolean wasDown, snapX, snapY;
+	private boolean wasDown, snapX, snapY, wasR; private final java.util.ArrayDeque<java.util.Map<String, float[]>> undo = new java.util.ArrayDeque<>(); private int gx = -1, gy = -1;
+	private void mark() { java.util.Map<String, float[]> m = new java.util.HashMap<>(); ModConfig.pos.forEach((k, v) -> m.put(k, v.clone())); undo.push(m); while (undo.size() > 40) undo.removeLast(); }
+	private void back() { if (undo.isEmpty()) return; ModConfig.pos.clear(); ModConfig.pos.putAll(undo.pop()); ModConfig.save(); }
 
 	public HudEditorScreen(Screen parent) {
 		super(Component.literal("HUD layout"));
@@ -69,6 +71,7 @@ public class HudEditorScreen extends app.cloudy.client.compat.CScreen {
 		if (drag != null) { // Mittellinien beim Einrasten
 			if (snapX) c.fill(this.width / 2, 0, this.width / 2 + 1, this.height, 0x88FFFFFF);
 			if (snapY) c.fill(0, this.height / 2, this.width, this.height / 2 + 1, 0x88FFFFFF);
+			if (gx >= 0) c.fill(gx, 0, gx + 1, this.height, 0x886FC8FF); if (gy >= 0) c.fill(0, gy, this.width, gy + 1, 0x886FC8FF);
 		}
 		boolean any = false;
 		for (String id : Hud.MOVABLE) {
@@ -82,24 +85,25 @@ public class HudEditorScreen extends app.cloudy.client.compat.CScreen {
 			c.fill(r[0] - 2, r[1] + r[3] + 1, r[0] + r[2] + 2, r[1] + r[3] + 2, col);
 			c.fill(r[0] - 2, r[1] - 2, r[0] - 1, r[1] + r[3] + 2, col);
 			c.fill(r[0] + r[2] + 1, r[1] - 2, r[0] + r[2] + 2, r[1] + r[3] + 2, col);
-			if (on) Ui.txt(c, Math.round(ModConfig.pos.get(id)[2] * 100) + "%", r[0], Math.max(2, r[1] - 12), 0xFFFFFFFF);
+			if (on) Ui.txt(c, Math.round(ModConfig.pos.get(id)[2] * 100) + "%" + (ModConfig.num("op_" + id, 100) < 100 ? "   " + Lang.t("Opacity") + " " + ModConfig.num("op_" + id, 100) + "%" : ""), r[0], Math.max(2, r[1] - 12), 0xFFFFFFFF);
 		}
-		Ui.glass(c, this.width / 2 - 170, this.height - 40, 340, 28);
-		Ui.txt(c, any ? "Drag widgets anywhere  -  scroll to resize" : "No HUD widgets on. Turn some on in Cloudy Mods.", this.width / 2 - 160, this.height - 29, 0xFFD6E2FF);
+		Ui.glass(c, this.width / 2 - 236, this.height - 40, 472, 28);
+		Ui.txt(c, any ? "Drag to move, scroll for size, right-click for opacity" : "No HUD widgets on. Turn some on in Cloudy Mods.", this.width / 2 - 226, this.height - 29, 0xFFD6E2FF);
 		int by = this.height - 37;
-		boolean hr = Ui.in(mx, my, this.width / 2 + 40, by, 50, 22), hd = Ui.in(mx, my, this.width / 2 + 94, by, 70, 22);
-		Ui.button(c, Minecraft.getInstance().font, this.width / 2 + 40, by, 50, 22, "Reset", hr, false);
-		Ui.button(c, Minecraft.getInstance().font, this.width / 2 + 94, by, 70, 22, "Done", hd, true);
-		poll(mx, my, hr, hd);
+		boolean hr = Ui.in(mx, my, this.width / 2 + 108, by, 50, 22), hd = Ui.in(mx, my, this.width / 2 + 162, by, 70, 22);
+		Ui.button(c, Minecraft.getInstance().font, this.width / 2 + 108, by, 50, 22, "Reset", hr, false);
+		boolean hu = Ui.in(mx, my, this.width / 2 + 54, by, 50, 22), hk = Ui.in(mx, my, this.width / 2 - 226 + 0, by - 26, 110, 22); Ui.button(c, Minecraft.getInstance().font, this.width / 2 + 54, by, 50, 22, "Undo", hu, false); Ui.button(c, Minecraft.getInstance().font, this.width / 2 - 226, by - 26, 110, 22, Lang.t("Design") + ": " + Lang.t(Hud.LOOKS[ModConfig.num("hudlook", 0) % Hud.LOOKS.length]), hk, false);
+		Ui.button(c, Minecraft.getInstance().font, this.width / 2 + 162, by, 70, 22, "Done", hd, true);
+		poll(mx, my, hr, hd, hu, hk);
 	}
 
-	private void poll(int mx, int my, boolean hr, boolean hd) {
+	private void poll(int mx, int my, boolean hr, boolean hd, boolean hu, boolean hk) {
 		boolean down = false;
 		try { down = app.cloudy.client.compat.GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), 0) == 1; } catch (Throwable ignored) {}
 		if (down && !wasDown) {
 			if (hd) onClose();
-			else if (hr) { ModConfig.pos.clear(); init(); }
-			else if (hover != null) { int[] r = rect(hover); drag = hover; offX = mx - r[0]; offY = my - r[1]; }
+			else if (hu) back(); else if (hk) ModConfig.setNum("hudlook", (ModConfig.num("hudlook", 0) + 1) % Hud.LOOKS.length); else if (hr) { mark(); ModConfig.pos.clear(); init(); }
+			else if (hover != null) { mark(); int[] r = rect(hover); drag = hover; offX = mx - r[0]; offY = my - r[1]; }
 		}
 		if (down && drag != null) {
 			int[] r = rect(drag);
@@ -112,10 +116,15 @@ public class HudEditorScreen extends app.cloudy.client.compat.CScreen {
 			if (Math.abs(ny) < 6) ny = 0;
 			else if (Math.abs(ny + r[3] - this.height) < 6) ny = this.height - r[3];
 			else if (Math.abs(cy - this.height / 2) < 6) { ny = this.height / 2f - r[3] / 2f; snapY = true; }
+			gx = gy = -1; if (!snapX && !snapY) for (String o : Hud.MOVABLE) { if (o.equals(drag) || !ModConfig.isOn(o) || !ModConfig.pos.containsKey(o)) continue; int[] q = rect(o); // an den Kanten der anderen Anzeigen einrasten
+				if (gx < 0) { if (Math.abs(nx - q[0]) < 4) { nx = q[0]; gx = q[0]; } else if (Math.abs(nx + r[2] - q[0] - q[2]) < 4) { nx = q[0] + q[2] - r[2]; gx = q[0] + q[2]; } }
+				if (gy < 0) { if (Math.abs(ny - q[1]) < 4) { ny = q[1]; gy = q[1]; } else if (Math.abs(ny - q[1] - q[3] - 3) < 4) { ny = q[1] + q[3] + 3; gy = q[1] + q[3] + 1; } else if (Math.abs(ny + r[3] + 3 - q[1]) < 4) { ny = q[1] - r[3] - 3; gy = q[1] - 2; } } }
 			float[] p = ModConfig.pos.get(drag);
 			p[0] = Math.max(0, Math.min(this.width - r[2], nx)) / this.width;
 			p[1] = Math.max(0, Math.min(this.height - r[3], ny)) / this.height;
 		}
+		boolean rd = app.cloudy.client.compat.GLFW.glfwGetMouseButton(U.handle(), 1) == 1; if (rd && !wasR && hover != null) ModConfig.setNum("op_" + hover, ModConfig.num("op_" + hover, 100) <= 20 ? 100 : ModConfig.num("op_" + hover, 100) - 20); wasR = rd;
+		if (!down) gx = gy = -1;
 		if (!down && drag != null) { drag = null; snapX = snapY = false; ModConfig.save(); }
 		wasDown = down;
 	}

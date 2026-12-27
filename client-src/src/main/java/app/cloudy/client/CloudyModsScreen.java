@@ -43,8 +43,8 @@ public class CloudyModsScreen extends Screen {
 	}
 
 	/** Auswahl der neueren Mods: Zeilen {Name, Schluessel, Werte ...}. */
-	private static final java.util.Set<String> NOPOS = java.util.Set.of("cooldowns", "dmgnumbers", "hitfx");
-	private static final java.util.Map<String, String[][]> OPT = java.util.Map.of("backpack", new String[][] {row0("Item", "backpack", Wear.BACK)}, "facewear", new String[][] {row0("Item", "facewear", Wear.FACE)}, "aura", new String[][] {row0("Aura", "aura", More.AURAS)}, "nameplate", new String[][] {row0("Color", "platecol", More.PCOL), row0("Frame", "plateshape", More.PSHAPE)}, "entrance", new String[][] {row0("Effect", "entrance", More.ENTR)}, "petname", new String[][] {{"Name", "petname"}});
+	private static final java.util.Set<String> NOPOS = java.util.Set.of("cooldowns", "dmgnumbers", "hitfx"); 
+	private static final java.util.Map<String, String[][]> OPT = java.util.Map.of("hitsound", new String[][] {row0("Hit sound", "hitsound", Combat.SOUNDS)}, "backpack", new String[][] {row0("Item", "backpack", Wear.BACK)}, "facewear", new String[][] {row0("Item", "facewear", Wear.FACE)}, "aura", new String[][] {row0("Aura", "aura", More.AURAS)}, "nameplate", new String[][] {row0("Color", "platecol", More.PCOL), row0("Frame", "plateshape", More.PSHAPE)}, "entrance", new String[][] {row0("Effect", "entrance", More.ENTR)}, "petname", new String[][] {{"Name", "petname"}});
 	private static String[] row0(String n, String k, String[] v) { String[] r = new String[v.length + 2]; r[0] = n; r[1] = k; System.arraycopy(v, 0, r, 2, v.length); return r; }
 	private void pickModal(DrawContext c, int mx, int my, String[][] rows) {
 		String title = optId; for (ModConfig.Def q : ModConfig.DEFS) if (q.id().equals(optId)) title = q.name(); int[] b = smallModal(c, title, rows.length); int y = b[1] + 32;

@@ -12,8 +12,9 @@ public final class Crosshair {
 	/** true = Vanilla-Fadenkreuz uebersprungen. */
 	public static boolean draw(DrawContext c) {
 		MinecraftClient mc = MinecraftClient.getInstance();
-		if (!ModConfig.isOn("crosshair") || mc.player == null || !mc.options.getPerspective().isFirstPerson() || mc.options.hudHidden) return false;
+		if (mc.player == null || !mc.options.getPerspective().isFirstPerson() || mc.options.hudHidden) return false;
 		int cx = c.getScaledWindowWidth() / 2, cy = c.getScaledWindowHeight() / 2;
+		if (Combat.cross(c, cx, cy)) return true; if (!ModConfig.isOn("crosshair")) return false;
 		float target = 0f;
 		if (ModConfig.crossDyn) {
 			var v = mc.player.getVelocity();
