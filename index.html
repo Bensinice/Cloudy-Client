@@ -438,12 +438,13 @@ $('#ram').oninput=e=>{$('#ramv').textContent=e.target.value+' GB';st.set('ram',+
 $('#folder').onclick=()=>window.cloudy.openFolder();
 
 function reset(msg,keep){if(!keep)window.__playSrv=null;$('#cancel').style.display='none';$('#play').disabled=false;$('#play').textContent='Spielen';$('#bar').style.display='none';$('#dockT').textContent='Bereit';$('#status').textContent=msg||''}
+function launchOpts(version,server,opt={},v=all.find(x=>x.id===bvr(version))){return {safe:opt.safe||0,hud:st.get('hud',{fps:true,ping:true,armor:true,coords:false}),username:who()||'Cloudy',world:opt.world||'',version,type:v?v.type:'release',ram:cfg(version).ram,server,fabric:opt.vanilla?false:cfg(version).fabric,perf:cfg(version).perf,jvm:st.get('jvm',''),ww:st.get('ww',''),wh:st.get('wh',''),minimize:st.get('min',false),preset:st.get('preset',''),syncOpts:st.get('sync',true),clientMods:clientList(),cheats:st.get('cheats',false),gfx:st.get('gfx','opengl'),perf26:+st.get('perf26',0)||0}}
 async function play(server,opt={}){if($('#play').disabled){$('#status').textContent=t(document.documentElement.classList.contains('gaming')?'Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.':'Minecraft wird schon gestartet.');return}if(window.__offline)server=null;window.__playSrv=server&&server.host&&!/^(localhost|127\.)/.test(String(server.host))?{host:server.host,port:server.port||25565,name:server.name||server.host}:null;
   if(!version)return go('versions');
   const v=all.find(x=>x.id===bvr(version));
   window.__cancelAt=0;$('#cancel').style.display='';$('#play').disabled=true;$('#play').textContent='Lädt …';$('#bar').style.display='block';$('#fill').style.width='0%';
   $('#dockT').textContent='Minecraft '+version;$('#status').textContent=window.__remote?'Starte am PC … (das Spiel öffnet sich auf dem PC, nicht im Handy-Browser)':'Starte …';
-  const r=await window.cloudy.launch({safe:opt.safe||0,hud:st.get('hud',{fps:true,ping:true,armor:true,coords:false}),username:who()||'Cloudy',world:opt.world||'',version,type:v?v.type:'release',ram:cfg(version).ram,server,fabric:opt.vanilla?false:cfg(version).fabric,perf:cfg(version).perf,jvm:st.get('jvm',''),ww:st.get('ww',''),wh:st.get('wh',''),minimize:st.get('min',false),preset:st.get('preset',''),syncOpts:st.get('sync',true),clientMods:clientList(),cheats:st.get('cheats',false),gfx:st.get('gfx','opengl'),perf26:+st.get('perf26',0)||0}).catch(e=>({ok:false,error:'Start fehlgeschlagen: '+String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'')}));
+  const r=await window.cloudy.launch(launchOpts(version,server,opt,v)).catch(e=>({ok:false,error:'Start fehlgeschlagen: '+String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'')}));
   if(!r.ok&&!window.__cancelAt)reset(r.error);
 }
 $('#cancel').onclick=()=>{window.__cancelAt=Date.now();window.cloudy.launchCancel();reset('Start abgebrochen.')};
@@ -725,6 +726,7 @@ window.cloudy.versions(true).then(l=>{all=l;if(!version||!all.find(v=>v.id===bvr
 <script src="assets/js/clips.js"></script>
 <script src="assets/js/y1core.js"></script>
 <script src="assets/js/y1home.js"></script>
+<script src="assets/js/y1play.js"></script>
 <script src="assets/js/start.js"></script>
 <script src="assets/js/i18n-add.js"></script>
 <script src="assets/js/i18n-more.js"></script>

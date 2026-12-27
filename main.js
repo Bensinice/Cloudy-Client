@@ -454,7 +454,7 @@ ipcMain.handle('cfgImport', async () => {
 });
 
 // ---- Leistungsanzeige (CPU, RAM, GPU, Minecraft) ----
-let cpuPrev = os.cpus(), gpuCache = { t: 0, v: null }, mcProc = null;
+let cpuPrev = os.cpus(), gpuCache = { t: 0, v: null }, mcProc = null, mcVer = '', mcTwo = null;
 // Beide Abfragen laufen nebenher und liefern den letzten bekannten Wert. Früher hielten sie Cloudy alle paar Sekunden kurz an
 const execQ = (c, a, f) => require('child_process').execFile(c, a, { encoding: 'utf8', timeout: 4000, windowsHide: true }, (e, out) => f(e, out || ''));
 let gpuBusy = false, gpuNone = 0, memBusy = false, memCache = { t: 0, v: null, pid: 0 };
@@ -3033,7 +3033,7 @@ ipcMain.handle('bannerPick', async () => { // Animiertes Banner: GIF, WebP, MP4 
 
 // ---- Start ----
 let launchCancelled = false, lastTail = [];
-ipcMain.handle('launchCancel', () => { launchCancelled = true; try { if (mcProc) mcProc.kill(); } catch {} return true; });
+ipcMain.handle('launchCancel', () => { launchCancelled = true; try { if (mcProc && !(launching && mcVer)) mcProc.kill(); } catch {} return true; });
 const modernQP = v => { const m = /^1\.(\d+)/.exec(String(v)); return (m && +m[1] >= 20) || /^\d{2}\./.test(String(v)) || /^2\d/.test(String(v)); };
 /* Vorbereiten, solange man noch im Launcher ist: Anmeldung, Fabric und Mod-Updates vorab, danach alle Startdateien einmal lesen, damit sie beim Start schon im Arbeitsspeicher liegen */
 let warmBusy = null, warmStop = false, warmFor = '';
@@ -3071,9 +3071,12 @@ ipcMain.handle('launch', async (_e, o) => {
   launching = true; try { return await launchGame(o); } finally { launching = false; }
 });
 const perf26File = path.join(app.getPath('userData'), 'perf26.json'), perf26Bad = () => { try { return JSON.parse(fs.readFileSync(perf26File, 'utf8')) || {}; } catch { return {}; } };
-async function launchGame({ username, version, type, ram, world, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx, perf26 = 0 }) {
+async function launchGame({ username, version, type, ram, world, server, fabric, perf, jvm, ww, wh, minimize, clientMods = [], cheats, syncOpts, preset, safe = 0, hud, gfx, perf26 = 0, second = false }) {
   if (cfgPatch({}).gateOk !== true) throw new Error('Access code required.');
-  if (mcProc) return { ok: false, error: 'Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.' }; // nie zwei Cloudy-Clients gleichzeitig
+  const two = !!(second && mcProc && mcVer && mcVer !== String(version) && !mcTwo); // zweites Fenster: nur mit einer anderen Version oder einem anderen Profil, damit sich nichts überschreibt
+  if (mcProc && second && !two) return { ok: false, error: mcTwo ? 'Es laufen schon zwei Minecraft.' : 'Das zweite Minecraft braucht eine andere Version oder ein anderes Profil.' };
+  if (mcTwo && mcTwo.ver === String(version)) return { ok: false, error: 'Diese Version läuft schon.' };
+  if (mcProc && !two) return { ok: false, error: 'Minecraft läuft schon. Schließe es zuerst, bevor du es ein zweites Mal startest.' }; // nie zwei Cloudy-Clients gleichzeitig
   if (!currentUser && !offlineMode) return { ok: false, error: 'Bitte zuerst bei Cloudy anmelden.' };
   const off = !currentUser; // Offline-Modus: nur Einzelspieler, ohne Konto-Funktionen
   if (off) { server = null; cheats = false; syncOpts = false; username = /^[A-Za-z0-9_]{3,16}$/.test(String(username || '')) ? username : 'Player'; }
@@ -3090,13 +3093,15 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
   const launcher = new Client();
   const tail = []; let use26 = false; // Sodium & Co. in 26.x bei diesem Start aktiv?
   try { const n = new Date(); fs.utimesSync(gameDir(version), n, n); } catch {} // „zuletzt gespielt“ für Bibliothek und Aufräumen
-  let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; send('gameReady', { ms: Date.now() - t0, version }); CLIPS.start(); } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
+  let ready = false; const log = m => { if (!ready && /Sound engine started|OpenAL initialized/.test(String(m))) { ready = true; if (!two) { send('gameReady', { ms: Date.now() - t0, version }); CLIPS.start(); } } String(m).split('\n').forEach(l => l.trim() && tail.push(l)); if (tail.length > 80) tail.splice(0, tail.length - 80); };
   launcher.on('progress', p => send('progress', { task: p.task, total: p.total, type: p.type }));
   launcher.on('debug', log);
   launcher.on('data', log);
   launcher.on('close', code => {
+    if (two) { mcTwo = null; send('closed2', { version, code }); return; }
     CLIPS.stop();
     if (code && use26 && !launchCancelled && (!ready || code === 3221225477 || code === -1073741819)) { try { fs.writeFileSync(perf26File, JSON.stringify({ ...perf26Bad(), [bv(version)]: Date.now() })); } catch {} send('perf26off', { v: bv(version) }); } // abgestuerzt: beim naechsten Start wieder ohne
+    try { X9.saverOff(version); } catch {}
     try { if (syncOpts !== false) optsSync.snapshot(gameDir(version), sharedDir); } catch {}
     if (win && !win.isDestroyed() && win.isMinimized()) win.restore(); // restore() würde ein maximiertes Fenster verkleinern
     let head = '';
@@ -3198,7 +3203,7 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
       overrides: { gameDirectory: gameDir(version), ...(newClasses ? { classes: newClasses } : {}) },
       memory: { max: `${ram}G`, min: +ram >= 4 ? '2G' : '1G' },
       customArgs: [...(IS_MAC ? ['-XstartOnFirstThread'] : []), ...cdsFlags(version, safe), ...(/UseZGC|UseG1GC|UseShenandoah|UseParallelGC|UseSerialGC|UseConcMarkSweep/.test(jvm || '') || safe ? [] : GC_FLAGS), ...(jvm ? jvm.split(/\s+/).filter(Boolean) : []),
-        `-Dcloudy.mods=${clientMods.join(',')}`, ...(hasCape() ? [`-Dcloudy.cape=${capeFile}`] : []), ...(!safe && fs.existsSync(cosFile) ? [`-Dcloudy.cosmetics=${cosFile}`] : []), `-Dcloudy.cfg=${cfgFile}`, `-Dcloudy.coswant=${cosWant}`, `-Dcloudy.cosoth=${cosOth}`, `-Dcloudy.lyrics=${lyricsFile}`, `-Dcloudy.cmd=${cmdFile}`, `-Dcloudy.spotify=${spListFile}`, `-Dcloudy.qstat=${qstatFile}`, `-Dcloudy.trip=${X9.tripFile}`, `-Dcloudy.ver=${CLIENT_BUILD}`, ...(hud && !safe ? [`-Dcloudy.hud=${Object.entries(hud).filter(([, v]) => v).map(([k]) => k).join(',')}`] : []), ...(sndOn ? [`-Dcloudy.sounds=${sndActive}`] : []), ...(cheats && unlocked() ? ['-Dcloudy.cheats=1'] : [])],
+        `-Dcloudy.mods=${clientMods.join(',')}`, ...(hasCape() ? [`-Dcloudy.cape=${capeFile}`] : []), ...(!safe && fs.existsSync(cosFile) ? [`-Dcloudy.cosmetics=${cosFile}`] : []), `-Dcloudy.cfg=${cfgFile}`, `-Dcloudy.coswant=${cosWant}`, `-Dcloudy.cosoth=${cosOth}`, `-Dcloudy.lyrics=${lyricsFile}`, `-Dcloudy.cmd=${cmdFile}`, `-Dcloudy.spotify=${spListFile}`, ...(two ? [] : [`-Dcloudy.qstat=${qstatFile}`]), `-Dcloudy.trip=${X9.tripFile}`, `-Dcloudy.ver=${CLIENT_BUILD}`, ...(hud && !safe ? [`-Dcloudy.hud=${Object.entries(hud).filter(([, v]) => v).map(([k]) => k).join(',')}`] : []), ...(sndOn ? [`-Dcloudy.sounds=${sndActive}`] : []), ...(cheats && unlocked() ? ['-Dcloudy.cheats=1'] : [])],
       ...(ww && wh ? { window: { width: +ww, height: +wh } } : {}),
       ...(server && !modernQP(bv(version)) ? { server: { host: server.host, port: String(server.port || 25565) } } : {}),
       ...(!server && world && modernQP(bv(version)) && fs.existsSync(path.join(gameDir(version), 'saves', path.basename(String(world)), 'level.dat')) ? { customLaunchArgs: ['--quickPlaySingleplayer', path.basename(String(world))] } : {}),
@@ -3206,7 +3211,8 @@ async function launchGame({ username, version, type, ram, world, server, fabric,
     });
     if (!proc) throw new Error('Start fehlgeschlagen.');
     if (launchCancelled) { try { proc.kill(); } catch {} throw new Error('Start abgebrochen.'); }
-    mcProc = proc; try { fs.rmSync(qstatFile, { force: true }); } catch {} qsLast = { sid: '', d: {} }; qsMp = false; qSend('/quests/event', { type: 'launch' }); playSess = { who: currentUser, v: version, t: Date.now(), coinMs: 0, earned: 0 }; try { send('gameStart', {}); } catch {} try { if (win && !win.isDestroyed()) win.webContents.setFrameRate(15); } catch {} try { dcGame = { version: bv(version), server: server && server.host ? String(server.name || server.host).slice(0, 30) : '' }; dcStart = Date.now(); dcUpdate(); } catch {} try { cosNetStart(auth && auth.name); } catch {} try { diaStart(version, server); } catch {} proc.on('close', () => { try { diaEnd(); } catch {} playTick(true); if (mcProc === proc) { mcProc = null; cosNetStop(); dcGame = null; dcStart = Date.now(); dcUpdate(); } });
+    if (two) { mcTwo = proc; mcTwo.ver = String(version); send('gameStart2', { version }); return { ok: true, second: true }; }
+    mcVer = String(version); mcProc = proc; try { fs.rmSync(qstatFile, { force: true }); } catch {} qsLast = { sid: '', d: {} }; qsMp = false; qSend('/quests/event', { type: 'launch' }); playSess = { who: currentUser, v: version, t: Date.now(), coinMs: 0, earned: 0 }; try { send('gameStart', {}); } catch {} try { if (win && !win.isDestroyed()) win.webContents.setFrameRate(15); } catch {} try { dcGame = { version: bv(version), server: server && server.host ? String(server.name || server.host).slice(0, 30) : '' }; dcStart = Date.now(); dcUpdate(); } catch {} try { cosNetStart(auth && auth.name); } catch {} try { diaStart(version, server); } catch {} proc.on('close', () => { try { diaEnd(); } catch {} playTick(true); if (mcProc === proc) { mcProc = null; mcVer = ''; cosNetStop(); dcGame = null; dcStart = Date.now(); dcUpdate(); } });
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message };

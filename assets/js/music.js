@@ -57,8 +57,8 @@
   $('#mAuto').onchange = e => { S.auto = e.target.checked; st.set('mAuto', S.auto); };
   $('#mAdd').onclick = async () => { const r = await window.cloudy.musicAdd(); if (r && r.added) await load(); };
   // Musik pausiert, solange Minecraft läuft
-  const holdNow = () => { if (S.playing) { S.hold = true; stop(2); } };
-  window.cloudy.on('status', t => { if (/Minecraft startet/i.test(t)) holdNow(); }); window.cloudy.on('gameStart', holdNow);
+  const late = () => !!(window.cloudyX && window.cloudyX.Y && window.cloudyX.Y.on(172)), holdNow = sec => { if (S.playing) { S.hold = true; stop(sec > 0 ? sec : 2); } }, holdSoon = () => { if (!late()) holdNow(); };
+  window.cloudy.on('status', t => { if (/Minecraft startet/i.test(t)) holdSoon(); }); window.cloudy.on('gameStart', () => { holdSoon(); setTimeout(() => { if (document.documentElement.classList.contains('gaming')) holdNow(); }, 180000); }); window.cloudy.on('gameReady', () => holdNow(5)); window.cloudyMusicState = () => ({ playing: S.playing && !S.muted && S.vol > 0, stop: () => holdNow(1), keepOff: () => { S.hold = false; stop(1); }, el: deck[on].a });
   window.cloudy.on('closed', async () => { if (!S.game.length) await load(); if (S.hold) { S.hold = false; play(); } });
   // Automatisch starten: nach dem Laden, sonst beim ersten Klick oder Tastendruck
   const ready = load(), auto = () => { if (S.auto && !S.playing && !S.muted && !S.hold) play(); }; let begun = false;
