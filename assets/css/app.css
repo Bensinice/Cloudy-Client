@@ -366,12 +366,6 @@ html.perf .wj,html.perf .cj,html.perf .sbob{animation-duration:6s}
 #cdIntro .ci-bar{width:220px;height:4px;border-radius:9px;background:var(--chip);overflow:hidden}#cdIntro .ci-bar i{display:block;height:100%;width:0;background:var(--accent);animation:ciB 2.2s ease-out forwards}
 @keyframes ciB{to{width:100%}}
 #cdIntro .ci-skip{position:absolute;right:22px;bottom:20px;border:0;background:var(--chip);color:var(--ink);padding:8px 16px;border-radius:99px;font:inherit;font-weight:700;cursor:pointer}
-#cdTour{position:fixed;inset:0;z-index:9990}
-#cdTour .ct-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px var(--overlay),0 0 0 2px var(--accent),0 0 22px var(--accent);transition:all .35s cubic-bezier(.3,1,.4,1);pointer-events:none}
-#cdTour .ct-hole[hidden]{display:none}
-#cdTour .ct-card{position:fixed;width:min(320px,calc(100vw - 24px));box-sizing:border-box;padding:16px 18px;border-radius:18px;background:var(--glass-tint);color:var(--ink);border:1px solid var(--gb);box-shadow:0 20px 50px var(--gs);transition:left .35s,top .35s}
-#cdTour .ct-card h3{margin:2px 0 6px}#cdTour .ct-card p{margin:0 0 12px;color:var(--ink2);font-size:14px;line-height:1.45}#cdTour .ct-n{color:var(--accent);font-weight:800}
-#cdTour .ct-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#cdTour .ct-btns .btn{padding:8px 14px;font-size:13px;white-space:nowrap}#cdTour .ct-card{max-height:calc(100vh - 24px);overflow:auto}
 
 /* Einstellungen: nichts darf ueberlaufen; Spotify-Karte */
 .sgrid>*{min-width:0}.set{min-width:0;box-sizing:border-box}.set code{word-break:break-all}.set .tools,.set>div[style*="display:flex"]{flex-wrap:wrap}

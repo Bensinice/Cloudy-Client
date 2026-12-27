@@ -13,12 +13,18 @@
 
   // ---------- Nordlichter: weiche, wandernde Vorhaenge ----------
   const rays = document.createElement('canvas'); rays.width = 320; rays.height = 200; const rg = rays.getContext('2d');
+  let rayT = 0; // Vorhaenge nur alle 90 ms und klein malen, das Vergroessern macht sie von selbst weich (frueher: jedes Bild mit grossem Weichzeichner)
   function aurora(t) {
+    if (Math.abs(t - rayT) > 90) { rayT = t; curtains(t); }
+    g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = .85; g.imageSmoothingQuality = 'medium'; g.drawImage(soft, LEFT - 60, -H * .06, W - LEFT + 120, H * .62); g.restore();
+  }
+  const soft = document.createElement('canvas'); soft.width = 160; soft.height = 100; const sg = soft.getContext('2d'); sg.imageSmoothingQuality = 'high';
+  function curtains(t) {
     rg.clearRect(0, 0, 320, 200); rg.globalCompositeOperation = 'lighter'; const s = t / 1000;
     for (let b = 0; b < 3; b++) for (let x = 0; x < 320; x += 2) {
       const u = x / 320, y = 64 + b * 20 + Math.sin(u * 5 + s * .11 + b * 2) * 20 + Math.sin(u * 13 - s * .17 + b) * 7, h = 58 + 26 * Math.sin(u * 9 + s * .21 + b * 3), a = Math.max(0, .5 + .5 * Math.sin(u * 23 + s * .5 + b * 5)) * .55 + .16, e = Math.min(1, u * 5, (1 - u) * 5);
       const q = rg.createLinearGradient(0, y - h, 0, y + 10); q.addColorStop(0, `rgba(${b === 1 ? '90,110,255' : '70,190,255'},0)`); q.addColorStop(.6, `rgba(${b === 1 ? '70,190,235' : '60,225,190'},${a * e * .22})`); q.addColorStop(.93, `rgba(120,255,190,${a * e * .42})`); q.addColorStop(1, 'rgba(120,255,190,0)'); rg.fillStyle = q; rg.fillRect(x, y - h, 2.4, h + 10); }
-    g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = .85; g.imageSmoothingQuality = 'high'; g.filter = 'blur(5px)'; g.drawImage(rays, LEFT - 60, -H * .06, W - LEFT + 120, H * .62); g.restore();
+    sg.clearRect(0, 0, 160, 100); sg.drawImage(rays, 0, 0, 160, 100);
   }
   // ---------- Vogelschwarm: weit weg, fliegt in lockerer Keilform ----------
   function flock(t, dt) {
@@ -56,7 +62,7 @@
   let list = []; function wake() { list = what(); if (!list.length) { cancelAnimationFrame(raf); raf = 0; cv.remove(); return; } if (!cv.isConnected) { const h = $('#hz'); h ? h.after(cv) : document.body.prepend(cv); size(); } if (!raf) { last = 0; raf = requestAnimationFrame(draw); } }
   function size() { W = innerWidth; H = innerHeight; cv.width = W; cv.height = H; placeFigs(); }
   function draw(ts) {
-    raf = 0; if (document.hidden) return; const slow = list.length === 1 && list[0] === 'stars' ? 90 : 30; if (ts - last < slow && last) { raf = requestAnimationFrame(draw); return; } const dt = last ? Math.min(80, ts - last) : 16; last = ts; const t = now() % 1e9; g.clearRect(0, 0, W, H);
+    raf = 0; if (document.hidden) return; const slow = list.every(k => k === 'stars' || k === 'aur' || k === 'isle' || k === 'fog') ? 80 : 30; /* was sich nur langsam bewegt, braucht keine 30 Bilder */  if (ts - last < slow && last) { raf = requestAnimationFrame(draw); return; } const dt = last ? Math.min(80, ts - last) : 16; last = ts; const t = now() % 1e9; g.clearRect(0, 0, W, H);
     for (const k of list) { if (k === 'isle') island(t); if (k === 'aur') aurora(t); if (k === 'stars') stars(ts); if (k === 'bow') rainbow(test === 'bow' ? 1 : Math.min(1, (bow - now()) / 9000, (now() - bow + 45000) / 5000)); if (k === 'birds') flock(ts, dt); if (k === 'fog') mist(fog(now()), t); if (k === 'ecl') dark(ecl(now())); if (k === 'fire') fire(ts, dt); }
     if (!calm.matches) raf = requestAnimationFrame(draw);
   }

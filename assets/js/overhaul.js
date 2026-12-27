@@ -53,7 +53,7 @@
     tabs.insertBefore(row, tabs.firstChild);
     row.querySelectorAll('[data-sc2]').forEach(b => b.onclick = () => { setCat(b.dataset.sc2); $('#p-settings').scrollTop = 0; });
     const q = row.querySelector('#setQ'); q.oninput = () => { if (q.value && scat !== 'all') { before = scat; scat = 'all'; } else if (!q.value && before) { scat = before; before = ''; } const gg = $('#setTabs [data-st="gen"]'); if (q.value && gg && $('#p-settings').dataset.tab === 'adm') gg.click(); filterSettings(); };
-    const adm = $('#admTab'); if (adm) { adm.textContent = '🛠 Admin'; adm.addEventListener('click', () => $$('#setCats [data-sc2]').forEach(b => b.classList.remove('on'))); }
+    const adm = $('#admTab'); if (adm) { adm.textContent = '🛠 Admin'; row.insertBefore(adm, q); adm.addEventListener('click', () => $$('#setCats [data-sc2]').forEach(b => b.classList.remove('on'))); }
     if (g) g.addEventListener('click', filterSettings);
     filterSettings(); try { window.setLang && window.setLang(document.documentElement.lang || 'de'); } catch {}
     const grid = $('#p-settings .sgrid'); if (grid) new MutationObserver(() => filterSettings()).observe(grid, { childList: true });

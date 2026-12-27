@@ -227,9 +227,9 @@ void main(){
   homeP.addEventListener('scroll', () => { root.classList.toggle('hzscr', homeP.scrollTop > innerHeight * .4); wake(); }, { passive: true });
 
   // ---------- Bildschleife ----------
-  let raf = 0, last = 0, scale = 1, slow = 0, z = 0, K = 0, Kt = 0, up = false, shift = 0, home = 1, kind = 'space', ph = 0, dz = 0, po = 0, dk = 0, li = 0, lx = .4, warp = 0, fin = -1, fl0 = 0, fov = 1.9, nextBolt = 0, demo = null, intro = -1, sunUp = 1, bootY = 0, time = Math.random() * 300; const m = [0, 0], mt = [0, 0];
+  let raf = 0, last = 0, scale = 1, slow = 0, good = 0, ups = 0, z = 0, K = 0, Kt = 0, up = false, shift = 0, home = 1, kind = 'space', ph = 0, dz = 0, po = 0, dk = 0, li = 0, lx = .4, warp = 0, fin = -1, fl0 = 0, fov = 1.9, nextBolt = 0, demo = null, intro = -1, sunUp = 1, bootY = 0, time = Math.random() * 300; const m = [0, 0], mt = [0, 0];
   const run = () => ok && !document.hidden && !(root.dataset.own && home === 1 && !up) && !(root.classList.contains('gaming') && !up);
-  function size() { const w = innerWidth, hh = innerHeight, k = Math.min(1, Math.sqrt(6.5e5 / (w * hh))) * scale, a = Math.max(2, w * k | 0), b = Math.max(2, hh * k | 0); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; gl.viewport(0, 0, a, b); } }
+  function size() { const w = innerWidth, hh = innerHeight, k = weak ? Math.min(devicePixelRatio || 1, Math.sqrt(1.4e6 / (w * hh))) : Math.min(1, Math.sqrt(6.5e5 / (w * hh))) * scale, /* Standbild: wird nur einmal gezeichnet, deshalb ganz scharf */ a = Math.max(2, w * k | 0), b = Math.max(2, hh * k | 0); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; gl.viewport(0, 0, a, b); } }
   function draw() {
     size(); const f = (k, v) => gl.uniform1f(U[k], v), f2 = (k, v) => gl.uniform2f(U[k], v[0], v[1]);
     f2('R', [cv.width, cv.height]); f2('M', m); f('T', time); f('Z', z); const space = kind === 'space'; f('Y', y + bootY + (space ? Math.min(K, .4) * 6 : 0)); f('Fv', fov); f('Ph', ph); f('Dz', dz); f('Po', po); f('Dk', dk); f('Li', li); f('Lx', lx); f('Wp', warp); f('Fl', fl0); f('W', pitch); f('K', space ? K : 0); f('Sr', geo.r); f('Dt', D0 - shift); f('St', cur.stars); f('Ho', home);
@@ -279,7 +279,11 @@ void main(){
   window.cloudySkyIntro = { ok: () => ok && !still(), start() { intro = 0; layout(); if (window.cloudySnd) window.cloudySnd('intro'); wake(); }, end() { const early = intro < 4.4; intro = -1; sunUp = 1; dz = 1; home = 1; if (early || still()) { bootY = 0; pitch = PITCH[level]; } /* übersprungen oder Sparmodus: gleich oben sein */ layout(); if (window.cloudySnd) window.cloudySnd('stop'); wake(); } };
   function frame(now) {
     raf = 0; if (!run()) return; const gap = now - last, calmed = !up && home === 0 && vel < .01; if (gap < (calmed ? 62 : 31)) { raf = requestAnimationFrame(frame); return; } last = now;
-    if (gap < 3000 && !calmed) { slow = Math.max(0, slow + (gap > 150 ? 4 : gap > 52 ? 1 : -.3)); if (slow > 8) { slow = 0; if (scale > .3) scale *= gap > 150 ? .5 : .72; else weak = true; } } // schwache Grafikkarte: erst gröber zeichnen, dann Standbild statt Ruckeln
+    if (gap < 3000 && !calmed && !up && now > (gap > 150 ? 3000 : 9000)) { // die ersten Sekunden zählen nicht, da lädt noch alles andere
+      slow = Math.max(0, slow + (gap > 150 ? 3 : gap > 52 ? 1 : -.3)); good = gap < 40 ? good + 1 : 0;
+      if (slow > 12) { slow = 0; if (scale > .6) scale *= .75; else weak = true; } // schwache Grafikkarte: etwas gröber, dann ein scharfes Standbild statt Ruckeln oder grober Pixel
+      else if (good > 900 && scale < 1 && ups < 2) { ups++; good = 0; scale = Math.min(1, scale / .75); } // läuft es wieder flüssig, kommt die Schärfe zurück
+    }
     step(Math.min(.1, gap / 1000)); draw(); if (!still() || intro >= 0 || lapse >= 0) raf = requestAnimationFrame(frame);
   }
   function wake() { if (!raf && run()) raf = requestAnimationFrame(frame); }

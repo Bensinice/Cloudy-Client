@@ -21,48 +21,7 @@
     });
   }
 
-  // ---------- Tour ----------
-  const STEPS = [
-    { s: null, t: 'Willkommen bei Cloudy', d: 'Eine kurze Runde durch den ganzen Launcher – in etwa einer Minute weißt du, wo alles ist. Mit den Pfeiltasten oder „Weiter“ geht es voran, „Überspringen“ beendet die Tour.', p: 'home' },
-    { s: '#play', t: 'Minecraft über Cloudy öffnen', d: 'Wähle unter „Versionen“ eine Minecraft-Version (empfohlen: 1.21.4) und drücke „Spielen“. Cloudy lädt Java und alle Spieldateien selbst und startet Minecraft mit dem Cloudy Client. Dafür brauchst du ein Minecraft-Konto (Microsoft) in den Einstellungen.', p: 'home' },
-    { s: '.nav[data-p="home"]', t: 'Start', d: 'Deine Startseite: schneller Zugriff auf Spielen, Neuigkeiten („Was ist neu“) und deinen Skin mit Cosmetics.', p: 'home' },
-    { s: '.nav[data-p="versions"]', t: 'Versionen – warum 1.21.4?', d: 'Hier wählst du die Minecraft-Version. Vorausgewählt ist 1.21.4. Der Cloudy Client (Cosmetics, Anzeigen, Tags) läuft dort und in der neuesten Version 26.4.1. Java und alle Spieldateien lädt Cloudy selbst herunter, der Cloudy Client wird automatisch installiert und aktuell gehalten.', p: 'versions' },
-    { s: '.nav[data-p="servers"]', t: 'Server', d: 'Speichere Server, tritt mit einem Klick bei oder starte einen eigenen Server für deine Freunde.', p: 'servers' },
-    { s: '.nav[data-p="friends"]', t: 'Freunde, Gruppen & Anrufe', d: 'Füge Freunde hinzu, chatte, gründe Gruppen mit Clan-Tag und telefoniere. Du bist automatisch in der Bugs-Gruppe: dort meldest du Fehler und Wünsche. Ein ▶ neben dem Namen bringt dich auf den Server deines Freundes.', p: 'friends' },
-    { s: '.nav[data-p="mods"]', t: 'Mods, Ressourcen & Bibliothek', d: 'Suche Mods auf Modrinth und installiere sie mit einem Klick, auch komplette Modpacks. In der Bibliothek schaltest du Mods ein/aus, unter Ressourcen verwaltest du Ressourcenpakete und Shader.', p: 'mods' },
-    { s: '.nav[data-p="shop"]', t: 'Shop & Cosmetics', d: 'Umhänge, Flügel, Hüte, Halos und mehr mit 3D-Vorschau, dazu Pakete (mehrere Items günstiger) und Limited-Items. Oben findest du auch deine Skins. Andere Spieler sehen deine Cosmetics im Spiel, wenn sie den Cloudy Client nutzen.', p: 'shop' },
-    { s: '#musicBtn', t: 'Musik', d: 'Schaltet die ruhige Musik im Launcher an und aus. Lautstärke und eigene Lieder findest du in den Einstellungen unter „Musik“.' },
-    { s: '#themeBtn', t: 'Hell / Dunkel', d: 'Wechsle schnell zwischen hellem und dunklem Modus. Weitere Themes wählst du in den Einstellungen.', t2: 'Tageszeit', d2: 'Hier stellst du den Himmel um: Tag, Abend, Nacht oder automatisch nach der echten Sonne bei dir.' },
-    { s: '.nav[data-p="settings"]', t: 'Einstellungen', d: 'Themes, Arbeitsspeicher, Spotify, Discord, Sprache, Updates und Deinstallation. Diese Tour kannst du dort jederzeit wiederholen.', p: 'settings' },
-    { s: '#play', t: 'Spielen', d: 'Mit diesem Knopf startest du Minecraft mit der gewählten Version. Tipp: Strg + Enter. Viel Spaß mit Cloudy!', p: 'home' }
-  ];
-  let idx = 0, ov;
-  function place() {
-    const st = STEPS[idx], sky = !!document.documentElement.dataset.sky; if (!ov) return;
-    if (st.p && window.go && !(q('#p-' + st.p) || document.body).classList.contains('on')) window.go(st.p); // erst die Seite wechseln, dann das Ziel suchen
-    const tgt = st.s ? [st.s === '#play' && q('#heroPlay'), q(st.s)].find(e => e && e.getBoundingClientRect().width) || null : null;
-    const r = tgt && tgt.getBoundingClientRect(), hole = ov.querySelector('.ct-hole'), card = ov.querySelector('.ct-card');
-    if (r && r.width) { hole.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`; hole.hidden = false; } else hole.hidden = true;
-    ov.querySelector('.ct-t').textContent = sky && st.t2 || st.t; ov.querySelector('.ct-d').textContent = sky && st.d2 || st.d; ov.querySelector('.ct-n').textContent = (idx + 1) + ' / ' + STEPS.length;
-    ov.querySelector('[data-a="prev"]').disabled = idx === 0; ov.querySelector('[data-a="next"]').textContent = idx === STEPS.length - 1 ? 'Fertig' : 'Weiter';
-    const cw = card.offsetWidth || 320, ch = card.offsetHeight || 170;
-    let x = r && r.width ? r.right + 18 : innerWidth / 2 - cw / 2, y = r && r.width ? r.top + r.height / 2 - ch / 2 : innerHeight / 2 - ch / 2;
-    if (x + cw > innerWidth - 12) x = Math.max(12, (r ? r.left : 0) - cw - 18);
-    y = Math.max(12, Math.min(innerHeight - ch - 12, y)); card.style.left = x + 'px'; card.style.top = y + 'px';
-  }
-  function tour() {
-    if (ov) return; idx = 0;
-    ov = document.createElement('div'); ov.id = 'cdTour';
-    ov.innerHTML = '<div class="ct-hole"></div><div class="ct-card"><small class="ct-n"></small><h3 class="ct-t"></h3><p class="ct-d"></p><div class="ct-btns"><button class="btn ghost" data-a="skip">Überspringen</button><span style="flex:1"></span><button class="btn ghost" data-a="prev">Zurück</button><button class="btn" data-a="next">Weiter</button></div></div>';
-    document.body.appendChild(ov);
-    const close = () => { set('tourDone', true); ov.remove(); ov = null; removeEventListener('resize', place); document.removeEventListener('keydown', key); if (window.go) window.go('home'); };
-    const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') nxt(); else if (e.key === 'ArrowLeft' && idx) { idx--; step(); } };
-    const nxt = () => { if (idx >= STEPS.length - 1) close(); else { idx++; step(); } };
-    const step = () => { place(); for (const ms of [350, 900]) setTimeout(place, ms); }; // nach dem Seitenwechsel gleitet das Ziel noch nach
-    ov.querySelector('[data-a="skip"]').onclick = close; ov.querySelector('[data-a="next"]').onclick = nxt; ov.querySelector('[data-a="prev"]').onclick = () => { if (idx) { idx--; step(); } };
-    addEventListener('resize', place); document.addEventListener('keydown', key); place(); setTimeout(place, 350);
-  }
-  window.cloudyTour = () => tour(); window.cloudyIntro = () => intro(true);
+  window.cloudyIntro = () => intro(true);
 
   // ---------- Einstellungen und Start ----------
   function wire() {
@@ -73,15 +32,8 @@
       for (const k in ids) { const e = q(ids[k]); if (e) e.onchange = () => { window.cloudy.texCfg({ [k]: e.checked }); if (k === 'texTheme' && col) col.disabled = e.checked; }; }
       if (col) col.onchange = () => window.cloudy.texCfg({ texColor: col.value });
     }
-    const t = q('#tourBtn'); if (t) t.onclick = () => { if (window.go) window.go('home'); tour(); };
+    const t = q('#tourBtn'); if (t) t.onclick = () => { if (window.go) window.go('home'); if (window.cloudyTour) window.cloudyTour(); }; // Einführung: start.js
     const i = q('#introBtn'); if (i) i.onclick = () => intro(true);
-  }
-  function afterLogin() {
-    return; // alte Spotlight-Tour wird nicht mehr automatisch gestartet (es gibt nur noch die Willkommens-Einführung)
-    if (get('tourDone', false)) return;
-    const lg = q('#login'); const go = () => setTimeout(() => { if (!get('tourDone', false) && !ov) tour(); }, 700);
-    if (!lg || lg.classList.contains('off') || getComputedStyle(lg).display === 'none') return go();
-    const mo = new MutationObserver(() => { if (lg.classList.contains('off')) { mo.disconnect(); go(); } }); mo.observe(lg, { attributes: true, attributeFilter: ['class'] });
   }
   wire();
   const startAll = () => {
