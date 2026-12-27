@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('cloudy', {
   worldList: () => inv('worldList'), worldBackup: o => inv('worldBackup', o), worldRestore: o => inv('worldRestore', o), backupFolder: () => inv('backupFolder'), modsUpdateAll: () => inv('modsUpdateAll'), modConflicts: v => inv('modConflicts', v), diskScan: () => inv('diskScan'), diskClean: k => inv('diskClean', k), ramAdvice: v => inv('ramAdvice', v),
   toolTex: v => inv('toolTex', v), texCfg: v => inv('texCfg', v), gate: v => inv('gate', v), gateAdmin: o => inv('gateAdmin', o), gateList: () => inv('gateList'), gateCreate: o => inv('gateCreate', o), gateDelete: (c, r) => inv('gateDelete', c, r), gateRevokeUser: n => inv('gateRevokeUser', n),
   launch: o => inv('launch', o), launchWarm: o => inv('launchWarm', o), gameMusic: () => inv('gameMusic'),
-  openFolder: () => inv('openFolder'), petTop: o => inv('petTop', o), glbRead: n => inv('glbRead', n),
+  openFolder: () => inv('openFolder'), accClip: o => inv('accClip', o), petTop: o => inv('petTop', o), glbRead: n => inv('glbRead', n),
   modsSearch: o => inv('modsSearch', o),
   srvShareCode: o => inv('srvShareCode', o), srvCodeJoin: c => inv('srvCodeJoin', c),
   mpSearch: o => inv('mpSearch', o), mpInstall: o => inv('mpInstall', o), mpImportFile: () => inv('mpImportFile'), onMpProgress: f => ipcRenderer.on('mpProgress', (_e, t) => f(t)),

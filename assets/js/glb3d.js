@@ -149,7 +149,7 @@
   const cache = new Map(); // id -> Promise<gltf scene>
 
   const has = id => !!MODELS[id];
-  const usesGlb = eq => !!eq && (!!eq.emote || ['hat', 'cape', 'wings', 'pet'].some(k => eq[k] && MODELS[eq[k]]));
+  const usesGlb = eq => !!eq && (!!eq.emote || !!eq.acc || ['hat', 'cape', 'wings', 'pet'].some(k => eq[k] && MODELS[eq[k]]));
   const NONGLB = (eq, k) => !!(eq && eq[k] && !MODELS[eq[k]]);
 
   async function bytes(file) {
@@ -190,7 +190,7 @@
     armR.add(skinBox(tex, W, H, 40, 16, aw, 12, 4, -ax, -4, 0, 0)); armL.add(skinBox(tex, W, H, tall ? 32 : 40, tall ? 48 : 16, aw, 12, 4, ax, -4, 0, 0));
     legR.add(skinBox(tex, W, H, 0, 16, 4, 12, 4, 0, -6, 0, 0)); legL.add(skinBox(tex, W, H, tall ? 16 : 0, tall ? 48 : 16, 4, 12, 4, 0, -6, 0, 0));
     if (tall) { body.add(skinBox(tex, W, H, 16, 32, 8, 12, 4, 0, -6, 0, 0.8)); armR.add(skinBox(tex, W, H, 40, 32, aw, 12, 4, -ax, -4, 0, 0.8)); armL.add(skinBox(tex, W, H, 48, 48, aw, 12, 4, ax, -4, 0, 0.8)); legR.add(skinBox(tex, W, H, 0, 32, 4, 12, 4, 0, -6, 0, 0.8)); legL.add(skinBox(tex, W, H, 0, 48, 4, 12, 4, 0, -6, 0, 0.8)); }
-    return { root, head, body, tex, armR, armL, legR, legL };
+    return { root, head, body, tex, armR, armL, legR, legL, slim: !!slim };
   }
   function fallbackSkin() { // einfache Steve-aehnliche Figur, falls noch kein Skin geladen ist
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
@@ -231,10 +231,10 @@ const SK = '#c99a72', SD = '#b5835c', HA = '#4a2f1a', HL = '#5d3d24', SH = '#2fb
   function posePet(m, emo, now) { let E = null; const san = n => THREE.PropertyBinding.sanitizeNodeName(n); m.traverse(o => { const u = o.userData || {}; if (u.cloudyEmotes && emo) { const e = u.cloudyEmotes.find(x => x.id === emo); if (e) { E = { id: e.id, moves: {} }; for (const k in e.moves || {}) E.moves[san(k)] = e.moves[k]; } } });
     m.traverse(o => { const u = o.userData || {}; if (!u.cloudyMove && !u.cloudyEmoteOnly) return; o.matrixAutoUpdate = false; o.visible = !u.cloudyEmoteOnly || !!E && (',' + String(u.cloudyEmoteOnly).replace(/\s/g, '') + ',').includes(',' + E.id + ','); const W = E && E.moves[o.name] || u.cloudyMove; if (!W) return; const P = W.pivot || [0, 0, 0], per = W.periodMs || 2000, t = now % per / per * Math.PI * 2, w = v => v ? v[0] + v[1] * Math.sin(t + (v[2] || 0)) : 0, bob = W.bob ? W.bob[0] * Math.sin(now % W.bob[1] / W.bob[1] * Math.PI * 2 + (W.bob[2] || 0)) : 0, T4 = THREE.Matrix4, s = W.s ? Math.max(1e-4, w(W.s)) : 1;
       o.matrix.copy(new T4().makeTranslation(P[0], P[1] + bob + w(W.ty), P[2]).multiply(new T4().makeRotationY(w(W.ry) + (W.spin ? W.spin * t : 0))).multiply(new T4().makeRotationX(w(W.rx))).multiply(new T4().makeRotationZ(w(W.rz))).multiply(new T4().makeScale(s, s, s)).multiply(new T4().makeTranslation(-P[0], -P[1], -P[2]))); o.matrixWorldNeedsUpdate = true; }); }
-  function dress(parts, eq, t) { // haengt die Modelle an Kopf/Koerper; gibt Animations-Funktion zurueck
-    const anim = [];
+  async function dress(parts, eq, t) { // haengt die Modelle an Kopf/Koerper; gibt Animations-Funktion zurueck
+    const anim = []; if (eq.acc && window.Acc3d) anim.push(await Acc3d.wear(parts, eq.acc));
     if (eq.emote) anim.push(((id, t0) => { let e = null; emotes().then(m => { e = m[id] || null; }); return now => { if (!e) return; const cyc = e.dur + 900, tt = eq.emoteT != null ? eq.emoteT : ((now - t0) % cyc) / e.dur; emotePose(parts, e, tt); }; })(eq.emote, performance.now()));
-    return Promise.all(['hat', 'cape', 'wings', 'pet'].filter(k => eq[k] && MODELS[eq[k]]).map(async k => {
+    return Promise.all(['hat', 'cape', 'wings', 'pet'].filter(k => !(eq.acc && (k === 'cape' && eq.acc.cape || k === 'wings' && eq.acc.wings)) && eq[k] && MODELS[eq[k]]).map(async k => {
       const m = await clone(eq[k]), P = PLACE[k], g = new THREE.Group(); g.add(m); g.position.set(P.pos[0], P.pos[1], P.pos[2]); g.scale.setScalar(P.scale);
       (k === 'hat' ? parts.head : parts.body).add(g);
       { const dy = eq.dye && eq.dye[eq[k]]; if (dy && (dy.c || dy.g) && k === 'pet' && !(eq.petx && eq.petx.mix && eq.petx.mix[eq[k]])) tintPet(m, { f: dy.c, e: dy.g }); if (k === 'pet' && eq.petx) { const q = eq.petx.mix && eq.petx.mix[eq[k]]; if (q) tintPet(m, q); await petExtras(m, eq[k], { hat: eq.petx.hat && eq.hat, collar: eq.petx.collar }); }

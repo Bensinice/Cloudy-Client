@@ -84,6 +84,16 @@ public final class W {
 	public static VertexConsumer solid(MultiBufferSource p) { if (white == null) { V.upload("white", new int[] {-1, -1, -1, -1}, 2); white = Identifier.fromNamespaceAndPath("cloudy-client", "dyn/white"); } return p.getBuffer(RenderType.entityCutoutNoCull(white)); }
 	public static void vert(VertexConsumer vc, PoseStack m, float x, float y, float z, int argb, float nx, float ny, float nz, int light, int ov) { vc.addVertex(m.last().pose(), x, y, z).setColor(argb).setUv(0.5f, 0.5f).setOverlay(ov).setLight(light).setNormal(m.last(), nx, ny, nz); }
 
+	/** Zubehoer an Kopf, Koerper und Armen (511 bis 530). */
+	public static void acc(PoseStack ms, MultiBufferSource p, net.minecraft.client.model.geom.ModelPart head, net.minecraft.client.model.geom.ModelPart body, net.minecraft.client.model.geom.ModelPart armR, net.minecraft.client.model.geom.ModelPart armL, int light, int ov, Acc.Set s, boolean slim, boolean ely) {
+		if (s.ids().isEmpty()) return;
+		for (int g = 0; g < (Acc.glass(s) ? 2 : 1); g++) { boolean glass = g == 1; VertexConsumer v = glass ? glass(p) : solid(p);
+			for (int i = 0; i < 5; i++) { ms.pushPose(); if (i < 4) (i == 0 ? head : i == 1 ? body : i == 2 ? armR : armL).translateAndRotate(ms); Acc.draw(s, new String[] {"head", "body", slim ? "armRs" : "armR", slim ? "armLs" : "armL", "root"}[i], glass, ely, (x, y, z, c, nx, ny, nz, gl) -> vert(v, ms, x, y, z, c, nx, ny, nz, gl ? 0xF000F0 : light, ov)); ms.popPose(); } }
+	}
+	private static VertexConsumer glass(MultiBufferSource p) { solid(p); return p.getBuffer(RenderType.entityTranslucent(white)); }
+	/** PNG lesen: {{Breite, Hoehe}, Punkte 0xAARRGGBB}. */
+	public static int[][] png(java.nio.file.Path f) { try (var in = java.nio.file.Files.newInputStream(f); var i = com.mojang.blaze3d.platform.NativeImage.read(in)) { int w = i.getWidth(), h = i.getHeight(); if (w > 1024 || h > 1024) return null; int[] o = new int[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) o[y * w + x] = i.getPixel(x, y); return new int[][] {{w, h}, o}; } catch (Exception e) { return null; } }
+
 	// ---------- Items ----------
 	public static ItemStack stack(String id) { try { return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))); } catch (Throwable t) { return ItemStack.EMPTY; } }
 	public static String id(ItemStack s) { return BuiltInRegistries.ITEM.getKey(s.getItem()).toString(); }

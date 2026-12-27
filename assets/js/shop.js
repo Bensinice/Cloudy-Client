@@ -328,7 +328,7 @@
   let heroKey = 'cloudy.heroSkin'; try { if (localStorage.getItem('cloudy.ui2') === '1') { heroKey = 'cloudy.heroSkinSky'; heroOn = localStorage.getItem(heroKey) === '1'; } else heroOn = localStorage.getItem(heroKey) !== '0'; } catch {} // Project Sky: Startseite ohne Figur, per Schalter zurückholbar
   function paintHero() {
     const host = $('#heroSkin'); if (!host) return; host.style.display = heroOn ? '' : 'none'; if (!heroOn || !shop) { host.innerHTML = ''; return; }
-    paint3d(shop.equip, '#heroSkin'); if (window.Glb3d && Glb3d.usesGlb(shop.equip)) { loopHero(); return; } const rig = host.firstChild; if (!rig) return; // 3D-Modelle zeichnen sich selbst (host._apply von Glb3d)
+    const heq = accOf(shop.equip); paint3d(heq, '#heroSkin'); if (window.Glb3d && Glb3d.usesGlb(heq)) { loopHero(); return; } const rig = host.firstChild; if (!rig) return; // 3D-Modelle zeichnen sich selbst (host._apply von Glb3d)
     host._apply = () => { rig.style.transform = `rotateX(-6deg) rotateY(${heroAng}deg)`; }; host._apply(); loopHero();
   }
   function loopHero() {
@@ -556,7 +556,7 @@ const row = (lab, help, field) => `<div class="limrow" style="margin:8px 0"><div
   }
   // ---- Pakete (Bundles): vom Admin zusammengestellt, ein Preis für mehrere Items ----
   const bundleOpen = new Set(), bndSel = new Set(), bndDraft = { name: '', price: '', stock: '', hours: '', hidden: false, codes: '' };
-  let tryOn = null; const eqView = () => ({ ...shop.equip, ...(tryOn || {}), petx: window.cloudyPetx ? cloudyPetx() : null, dye: dyeTry ? { ...(shop.dye || {}), ...dyeTry } : (shop.dye || {}) }); let dyeTry = null; // Anprobe: nur in der Vorschau, nichts wird gekauft oder angelegt
+  let tryOn = null; const accOf = (eq, t) => { const a = window.cloudyAcc && cloudyAcc(); if (!a) return eq; const r = { ...eq, acc: { ...a } }; if (t && t.cape) r.acc.cape = ''; else if (a.cape) delete r.cape; if (t && t.wings) { r.acc.list = a.list.filter(x => !/^wings-/.test(x[0])); r.acc.wings = false; } else if (a.wings) delete r.wings; if (a.helmet && !(t && t.hat)) delete r.hat; return r; }; /* Zubehoer (511 bis 530) */ const eqView = () => accOf({ ...shop.equip, ...(tryOn || {}), petx: window.cloudyPetx ? cloudyPetx() : null, dye: dyeTry ? { ...(shop.dye || {}), ...dyeTry } : (shop.dye || {}) }, tryOn); let dyeTry = null; // Anprobe: nur in der Vorschau, nichts wird gekauft oder angelegt
   const canPay = p => !shop || shop.admin || shop.coins === null || shop.coins >= p;
   const rndCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (const b of crypto.getRandomValues(new Uint8Array(8))) c += A[b % A.length]; return c; };
   function bundlesHtml() {

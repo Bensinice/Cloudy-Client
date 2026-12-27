@@ -26,6 +26,7 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
 			CapePhys.cur = mine ? self0 : who; // Umhang-Physik fuer genau diesen Spieler
 			if (!mine) { renderOther(matrices, vertexConsumers, light, who, limbDistance); return; }
 			if (Wear.any() && (self0 == null || !self0.isInvisible())) { var wm = this.getContextModel(); Wear.draw(matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV, wm.head, wm.body); }
+			if (self0 != null && !self0.isInvisible()) { var as = Acc.of(null); if (!as.ids().isEmpty()) { var am = this.getContextModel(); Acc.begin(true, Acc.blade()); W.acc(matrices, vertexConsumers, am.head, am.body, am.rightArm, am.leftArm, light, OverlayTexture.DEFAULT_UV, as, String.valueOf(state.skinTextures.model()).equalsIgnoreCase("slim"), self0.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).isOf(net.minecraft.item.Items.ELYTRA)); } }
 			if (!Cosmetics.any() || !Cosmetics.ensure()) return;
 			PlayerEntityModel m = this.getContextModel();
 			int held = 0; // 0 = nichts, 1 = Schild in der linken, 2 = in der rechten Hand
@@ -41,7 +42,7 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
 			try { var mcx = net.minecraft.client.MinecraftClient.getInstance(); if (me != null && !mcx.options.getPerspective().isFirstPerson() && !FreeCam.isFree()) { var cp = mcx.gameRenderer.getCamera().getPos(); double dq = cp.squaredDistanceTo(me.getX(), me.getY() + 1.1, me.getZ()); camNear = dq < 1.9 * 1.9 || (mcx.options.getPerspective() == net.minecraft.client.option.Perspective.THIRD_PERSON_BACK && cp.y < me.getY() + 1.15 && dq < 4.6 * 4.6); /* auch: F5 hinten und Kamera unter Brusthoehe (Nach-oben-Schauen) -> Umhang laege riesig vor dem Kopf */ } } catch (Throwable ignored) {}
 			DYE = Cosmetics::dye; REACT = Effects.react(me);
 			try {
-			drawAll(matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV, m.head, m.body, m.leftArm, m.rightArm, Cosmetics.hat, ely ? null : Cosmetics.wings, Cosmetics.shield, held, !ely && !camNear && ZZ4.handles(Cosmetics.cape) ? Cosmetics.cape : null, limbDistance);
+			drawAll(matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV, m.head, m.body, m.leftArm, m.rightArm, Acc.helmet() ? null : Cosmetics.hat, ely || Acc.wings() ? null : Cosmetics.wings, Cosmetics.shield, held, !ely && !camNear && ZZ4.handles(Cosmetics.cape) && Acc.cape() == null ? Cosmetics.cape : null, limbDistance);
 			OWN = true; try { drawPet(matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV, m.body, m.leftArm, PetLife.roams() ? null : Cosmetics.pet, state.skinTextures != null ? state.skinTextures.texture() : null, Emotes.progress(null), PetEmote.id(null), PetEmote.start(null)); } finally { OWN = false; }
 			} finally { DYE = null; REACT = null; }
 		} catch (RuntimeException e) { /* Cosmetics duerfen das Spiel nie zum Absturz bringen */ }
@@ -49,7 +50,8 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
 
 	/** Cosmetics eines anderen Cloudy-Spielers (Hut, Fluegel, Z4-Umhang). Schild und normale Umhaenge bleiben nur bei dir selbst sichtbar. */
 	private void renderOther(MatrixStack matrices, VertexConsumerProvider vcp, int light, net.minecraft.client.network.AbstractClientPlayerEntity who, float limb) {
-		if (who == null || who.isInvisible() || !Cosmetics.ensure()) return;
+		if (who == null || who.isInvisible()) return; { var as = Acc.of(who.getName().getString()); if (!as.ids().isEmpty()) { var am = this.getContextModel(); Acc.begin(false, -1); W.acc(matrices, vcp, am.head, am.body, am.rightArm, am.leftArm, light, OverlayTexture.DEFAULT_UV, as, String.valueOf(who.getSkinTextures().model()).equalsIgnoreCase("slim"), who.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).isOf(net.minecraft.item.Items.ELYTRA)); } }
+		if (!Cosmetics.ensure()) return;
 		String[] eq = CosmeticNet.get(who.getName().getString());
 		if (eq == null || (eq[1] == null && eq[2] == null && (eq.length < 4 || eq[3] == null) && !ZZ4.handles(eq[0]))) return;
 		PlayerEntityModel m = this.getContextModel();

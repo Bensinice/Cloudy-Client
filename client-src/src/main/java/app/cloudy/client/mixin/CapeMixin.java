@@ -26,6 +26,7 @@ public abstract class CapeMixin {
 			} catch (Throwable ignored) {}
 			return;
 		}
+		String acc = app.cloudy.client.Acc.cape(); if (acc != null) { SkinTextures o = cir.getReturnValue(); cir.setReturnValue(new SkinTextures(o.texture(), o.textureUrl(), Identifier.of("cloudy-client", "dyn/" + acc), o.elytraTexture(), o.model(), o.secure())); return; }
 		Identifier mine = app.cloudy.client.Cosmetics.capeTex(app.cloudy.client.Cosmetics.cape);
 		if (mine != null) { SkinTextures o = cir.getReturnValue(); cir.setReturnValue(new SkinTextures(o.texture(), o.textureUrl(), mine, o.elytraTexture(), o.model(), o.secure())); return; }
 		if (app.cloudy.client.ZZ4.handles(app.cloudy.client.Cosmetics.cape)) { // Z4-Umhang wird als 3D-Modell gezeichnet: den normalen Umhang ausblenden

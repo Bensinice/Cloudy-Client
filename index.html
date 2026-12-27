@@ -123,7 +123,7 @@
   <div class="page" id="p-shop">
     <h2>Shop</h2><p class="muted shintro">Cosmetics für dein Minecraft. Cloudy Coins (CC) bekommst du beim Spielen (5 CC/Minute), mit dem Tagesbonus und mit Quests.</p>
     <div class="shtop"><div class="glass shp"><div id="shop3d"></div><canvas id="shopPrev" width="256" height="336" style="display:none"></canvas><div class="muted" style="text-align:center">3D-Vorschau mit deinem Skin · ziehen zum Drehen</div></div>
-      <div style="flex:1;min-width:0"><div class="tools"><div class="coin"><i></i><b id="shopCC">0 CC</b></div><button class="btn ghost" id="shopDaily">Tagesbonus abholen (+50 CC)</button><button class="btn ghost" id="shopPerf" title="Schaltet Unschärfe und Animationen im Shop ab">Performance: aus</button><button class="btn ghost" id="shopCodeBtn">Code einlösen</button><button class="btn ghost" id="shopFriends">Freunde &amp; Chat</button></div>
+      <div style="flex:1;min-width:0"><div class="tools"><div class="coin"><i></i><b id="shopCC">0 CC</b></div><button class="btn ghost" id="shopAcc">Zubehör</button><button class="btn ghost" id="shopDaily">Tagesbonus abholen (+50 CC)</button><button class="btn ghost" id="shopPerf" title="Schaltet Unschärfe und Animationen im Shop ab">Performance: aus</button><button class="btn ghost" id="shopCodeBtn">Code einlösen</button><button class="btn ghost" id="shopFriends">Freunde &amp; Chat</button></div>
       <div class="glass set" id="redeemCard" style="display:none;margin:0 0 10px;max-width:none"><h3>Code einlösen</h3><p class="muted">Hast du einen Code bekommen? Gib ihn hier ein und erhalte Items oder Coins.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><input id="rdCode" class="field" placeholder="z. B. CLD-A1B2C3" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px;text-transform:uppercase"><button class="btn" id="rdGo">Einlösen</button></div>
         <p class="muted" id="rdMsg" style="min-height:18px;margin:6px 0 0"></p></div>
@@ -687,7 +687,7 @@ paintUser();paintVersion();renderServers();
 window.cloudy.versions(true).then(l=>{all=l;if(!version||!all.find(v=>v.id===bvr(version))){version=(all.find(v=>v.id==='1.21.4')||all.find(v=>v.type==='release')||all[0]).id;st.set('version',version)}paintVersion();renderVersions()}).catch(()=>$('#status').textContent='Versionen konnten nicht geladen werden. Prüfe dein Internet.');
 </script>
 <script src="assets/js/features.js"></script>
-<script src="assets/js/vendor/three.min.js"></script><script src="assets/js/vendor/GLTFLoader.js"></script><script src="assets/js/glb3d.js"></script>
+<script src="assets/js/vendor/three.min.js"></script><script src="assets/js/vendor/GLTFLoader.js"></script><script src="assets/js/glb3d.js"></script><script src="assets/js/acc3d.js"></script>
 <script src="assets/js/shop.js"></script>
 <script src="assets/js/quests.js"></script>
 <script src="assets/js/pass.js"></script>
@@ -738,6 +738,7 @@ window.cloudy.versions(true).then(l=>{all=l;if(!version||!all.find(v=>v.id===bvr
 <script src="assets/js/y1sky.js"></script>
 <script src="assets/js/y1music.js"></script>
 <script src="assets/js/y1pets.js"></script>
+<script src="assets/js/y1acc.js"></script>
 <script src="assets/js/start.js"></script>
 <script src="assets/js/i18n-add.js"></script>
 <script src="assets/js/i18n-more.js"></script>

@@ -194,6 +194,7 @@ public final class ModConfig {
 		new Def("petgift", "Gifts from your pet", "Social", "Now and then it shows you a flower or a pebble and collects it in the diary"),
 		new Def("petbook", "Pet diary", "Social", "First day, favourite place and journeys together"),
 		new Def("petsleep", "Pet sleeps next to you", "Social", "When you go to bed, your pet curls up beside you"),
+		new Def("acc", "Accessories", "Social", "Scarf, gloves, ears and more that you picked in the launcher"),
 		new Def("petmusic", "Pet moves to music", "Social", "It sways along while a song is playing"),
 		new Def("petcare", "Pet and feed", "Social", "Press V to pet your companion, with food in your hand you feed it"),
 		new Def("petguard", "Pet watches over you", "Social", "Your pet warns you when you are low on hearts or food"));
@@ -260,7 +261,7 @@ public final class ModConfig {
 
 	private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("cloudy-mods.json"); }
 
-	private static final java.util.Set<String> NEW_ON = java.util.Set.of("build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare", "ring", "deathhelp", "pauseinfo", "chatnames", "chestsearch", "lastrecipe", "bigbook", "photoinfo", "bestmoment", "soundmix", "placemusic", "talkduck", "roofrain", "petroam", "pethabits", "petplay", "petgift", "petbook", "petsleep", "petmusic");
+	private static final java.util.Set<String> NEW_ON = java.util.Set.of("acc", "build", "recipes", "chestnames", "shulker", "enchinfo", "toolwarn", "petname", "petcare", "ring", "deathhelp", "pauseinfo", "chatnames", "chestsearch", "lastrecipe", "bigbook", "photoinfo", "bestmoment", "soundmix", "placemusic", "talkduck", "roofrain", "petroam", "pethabits", "petplay", "petgift", "petbook", "petsleep", "petmusic");
 	/** Zahlen und Texte der neueren Mods (Auswahl je Mod). */
 	private static final Map<String, Integer> nums = new HashMap<>(); private static final Map<String, String> strs = new HashMap<>();
 	public static int num(String k, int def) { load(); return Math.max(0, nums.getOrDefault(k, def)); }
