@@ -169,7 +169,7 @@ public final class Hud {
 		for (List<String> row : rows) {
 			int total = -gap;
 			for (String t : row) total += Ui.w(t) + pad * 2 + gap;
-			int x = center ? (sw - total) / 2 : (ModConfig.isOn("playerhead") ? 30 : 6); // Platz für den Kopf links
+			int x = center ? Math.max((sw - total) / 2, ModConfig.isOn("playerhead") ? 30 : 0) : (ModConfig.isOn("playerhead") ? 30 : 6); // Platz für den Kopf links
 			for (String t : row) { chip(c, mc, t, x, y); x += Ui.w(t) + pad * 2 + gap; }
 			y += h + gap;
 		}

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "app.cloudy.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["CapeMixin", "RenderTypeInvoker", "KeyboardMixin", "MouseMixin", "ScreenBgMixin", "PressableMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

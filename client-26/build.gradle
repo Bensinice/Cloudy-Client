@@ -1,0 +1,18 @@
+// Cloudy Client fuer Minecraft 26.x (Mojang-Namen, Java 25). Bilder, Modelle und Texte kommen aus client-src – hier liegt nur, was sich im Code unterscheidet.
+// Ohne -Pfull entsteht ein kleines Jar nur mit Code: der Launcher setzt es mit dem 1.21.4-Jar zusammen (lib/jarmerge.js). Zum Testen: gradle runClient -Pfull
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+version = project.mod_version
+group = 'app.cloudy'
+base { archivesName = 'cloudy-client-26' }
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+processResources {
+	from('../client-src/src/main/resources') { exclude 'fabric.mod.json', '*.mixins.json'; if (!project.hasProperty('full')) include 'cloudy-cos/build-*.txt' }
+}
+tasks.withType(JavaCompile).configureEach { it.options.release = 25; it.options.encoding = 'UTF-8' }

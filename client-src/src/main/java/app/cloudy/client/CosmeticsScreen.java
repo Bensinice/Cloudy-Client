@@ -115,7 +115,7 @@ public class CosmeticsScreen extends Screen {
 		}
 		// Vorschau
 		Ui.glass(c, prevX, py + 28, prevW, ph - 28 - 36);
-		int pcx = prevX + prevW / 2, feet = py + ph - 36 - 34, sc = Math.max(40, (ph - 28 - 36 - 50) / 2.0f > 0 ? (int) ((ph - 28 - 36 - 56) / 1.95f) : 40);
+		int pcx = prevX + prevW / 2, feet = py + ph - 36 - 34, sc = Math.max(40, (ph - 28 - 36 - 50) / 2.0f > 0 ? (int) ((ph - 28 - 36 - 56) / 2.25f) : 40);
 		long now = System.currentTimeMillis();
 		String h = Cosmetics.hat, w = Cosmetics.wings, s = Cosmetics.shield, cp = Cosmetics.cape;
 		String hcat = hover != null ? Cosmetics.catOf(hover) : null;

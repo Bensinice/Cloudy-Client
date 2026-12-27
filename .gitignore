@@ -3,6 +3,8 @@ dist/
 jre/
 client-src/build/
 client-src/.gradle/
+client-26/build/
+client-26/.gradle/
 
 server/mac-backup.env
 server/node_modules/

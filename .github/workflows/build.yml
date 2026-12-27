@@ -18,9 +18,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.12 }
       - run: cd client-src && gradle build --no-daemon
-      - run: cp client-src/build/libs/cloudy-client-1.2.0.jar cloudy-client.jar
+      - run: mkdir out && cp client-src/build/libs/cloudy-client-1.2.0.jar out/cloudy-client.jar
+      # Dieselbe Mod fuer Minecraft 26.4.1 (braucht Java 25 und ein neueres Gradle)
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.9.4 }
+      - run: cd client-26 && gradle build --no-daemon
+      - run: cp client-26/build/libs/cloudy-client-26-1.4.0.jar out/cloudy-client-26.jar
       - uses: actions/upload-artifact@v4
-        with: { name: cloudy-client, path: cloudy-client.jar }
+        with: { name: cloudy-client, path: out/ }
   windows:
     needs: client
     runs-on: windows-latest
@@ -93,7 +100,7 @@ jobs:
       - name: Kleines Update bauen
         run: |
           REV=$(node -p "require('./package.json').runtimeRev||0")
-          zip -qr "release/Cloudy-Update-${{ steps.v.outputs.version }}-r$REV.zip" . -x '.git/*' '.github/*' 'scripts/*' 'ios/*' '*.md' 'dist/*' '*.bat' '*.command' 'server/*' '*.zip' 'release/*' 'node_modules/*' 'client-src/build/*' 'client-src/.gradle/*'
+          zip -qr "release/Cloudy-Update-${{ steps.v.outputs.version }}-r$REV.zip" . -x '.git/*' '.github/*' 'scripts/*' 'ios/*' '*.md' 'dist/*' '*.bat' '*.command' 'server/*' '*.zip' 'release/*' 'node_modules/*' 'client-src/build/*' 'client-src/.gradle/*' 'client-26/build/*' 'client-26/.gradle/*'
           ls -l release/Cloudy-Update-*.zip
       # Der Update-Knopf in Cloudy vergleicht diese Version (Tag v<Version>) mit der installierten.
       # Für ein neues Update: "version" in package.json erhöhen und hochladen.

@@ -1,0 +1,20 @@
+{
+  "required": false,
+  "package": "app.cloudy.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CameraMixin",
+    "FogMixin",
+    "FovMixin",
+    "HotbarMixin",
+    "OptionAccessor",
+    "HurtCamMixin",
+    "NameTagMixin",
+    "TabTagMixin",
+    "ZoomLookMixin",
+    "CloudsOffMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -20,6 +20,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFileSync, spawnSync, spawn } = require('child_process');
 const { openZip } = require('./lib/zipread');
+const { mergeJar } = require('./lib/jarmerge');
 const { Client, Authenticator } = require('minecraft-launcher-core');
 const { readJarInfo, prettyName } = require('./lib/modinfo');
 const { checkJar } = require('./lib/modcompat');
@@ -881,7 +882,8 @@ async function msAuthNew() {
 }
 
 // ---- Cloudy Client (Umhang, HUD, Code-Client) ----
-const mcOk = v => { const m = /^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(v)); if (!m) return false; const a = +m[1], b = +m[2], c = +(m[3] || 0); return a > 1 || (a === 1 && (b > 21 || (b === 21 && c >= 4))); };  // Client-Mod: jede Release ab 1.21.4
+const mcOk = v => { const m = /^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(v)); if (!m) return false; const a = +m[1], b = +m[2], c = +(m[3] || 0); return a > 1 || (a === 1 && (b > 21 || (b === 21 && c >= 4))) && (a !== 26 || b > 4 || (b === 4 && c >= 1)); };  // Client-Mod: jede Release ab 1.21.4, bei den neuen Nummern ab 26.4.1
+const is26 = v => /^26\.4\.[1-9]\d*$/.test(String(v)); // eigene Quellen (client-26), fertiges Jar wird mitgeliefert
 const CLIENT_MC = ['1.21.4'];
 const CODE_HASH = '7d0e0559ecaefa91981c9e43fa6516c896de60a21130a167dd51dac9a4a62107';  // SHA-256 des Freischalt-Codes
 const clientFile = path.join(app.getPath('userData'), 'client.json');
@@ -898,6 +900,15 @@ const clientJar = mc => { // das Jar mit dem aktuellen Stand gewinnt (z. B. das 
 };
 const isAdminNow = () => { try { const u = currentUser && readAuth().users[currentUser.toLowerCase()]; return !!(u && u.admin); } catch { return false; } };
 const CLIENT_BUILD = '0.9.143'; // Stand der Client-Mod (nicht die Launcher-Version) – passend zu client-src/.../cloudy-cos/build-<Stand>.txt
+const make26 = mc => { // Client-Mod fuer 26.x einmal pro Update zusammensetzen (Code von dort, Bilder/Modelle aus dem 1.21.4-Jar)
+  if (!is26(mc)) return;
+  const code = path.join(__dirname, 'client', 'cloudy-client-26.jar'), base = clientJar('1.21.4'), out = path.join(userClientDir, `cloudy-client-${mc}.jar`);
+  try {
+    if (!base || !fs.existsSync(code) || !jarFresh(base) || !jarFresh(code)) return;
+    if (jarFresh(out) && fs.statSync(out).mtimeMs >= Math.max(fs.statSync(base).mtimeMs, fs.statSync(code).mtimeMs)) return;
+    fs.mkdirSync(userClientDir, { recursive: true }); mergeJar(base, code, out);
+  } catch (e) { console.error('Client-Mod 26:', e.message); }
+};
 const clientHasCosmetics = mc => { const j = clientJar(mc); return !!j && jarFresh(j); };
 const clientBuildOf = mc => { const j = clientJar(mc); if (!j) return ''; try { const z = openZip(j); try { return zipBuild(z) || '(ohne Stand)'; } finally { z.close(); } } catch { return '(unlesbar)'; } };
 
@@ -928,7 +939,8 @@ async function buildClasspath(custom, mc) {
 let clientBuilding = false; const clientBuildSubs = new Set(); const onClientBuild = fn => { clientBuildSubs.add(fn); return () => clientBuildSubs.delete(fn); };
 // Baut die Client-Mod selbst: lädt JDK 21 und Gradle in den Cloudy-Ordner, baut aus client-src und legt die Jar ab
 async function buildClient(mc) {
-  mc = bv(mc || '1.21.4'); if (!mcOk(mc)) return { ok: false, error: 'Die Client-Mod gibt es ab Minecraft 1.21.4.' };
+  mc = bv(mc || '1.21.4'); if (!mcOk(mc)) return { ok: false, error: 'Die Client-Mod gibt es ab Minecraft 1.21.4 und für 26.4.1.' };
+  const n26 = is26(mc); if (!/^1\./.test(mc) && !n26) return { ok: false, error: 'Für Minecraft ' + mc + ' gibt es die Client-Mod noch nicht.' };
   if (clientBuilding) return { ok: false, error: 'Der Bau läuft schon.' };
   const src = path.join(__dirname, 'client-src');
   if (!fs.existsSync(path.join(src, 'build.gradle'))) return { ok: false, error: 'Die Quellen (client-src) fehlen. Installiere die komplette Cloudy-Version neu.' };
@@ -936,15 +948,15 @@ async function buildClient(mc) {
   try {
     const tools = path.join(app.getPath('userData'), 'tools'); fs.mkdirSync(tools, { recursive: true });
     const plat = IS_MAC ? 'mac' : IS_WIN ? 'windows' : 'linux', arch = process.arch === 'arm64' ? 'aarch64' : 'x64';
-    const jdk = path.join(tools, 'jdk21'), jhome = IS_MAC ? path.join(jdk, 'Contents', 'Home') : jdk, javac = path.join(jhome, 'bin', IS_WIN ? 'javac.exe' : 'javac');
+    const jdk = path.join(tools, n26 ? 'jdk25' : 'jdk21'), jhome = IS_MAC ? path.join(jdk, 'Contents', 'Home') : jdk, javac = path.join(jhome, 'bin', IS_WIN ? 'javac.exe' : 'javac');
     if (!fs.existsSync(javac)) {
-      st('Lade Java-JDK 21 …'); const arc = path.join(app.getPath('temp'), IS_WIN ? 'cloudy-jdk.zip' : 'cloudy-jdk.tgz');
-      await download(`https://api.adoptium.net/v3/binary/latest/21/ga/${plat}/${arch}/jdk/hotspot/normal/eclipse`, arc);
+      st('Lade Java-JDK ' + (n26 ? 25 : 21) + ' …'); const arc = path.join(app.getPath('temp'), IS_WIN ? 'cloudy-jdk.zip' : 'cloudy-jdk.tgz');
+      await download(`https://api.adoptium.net/v3/binary/latest/${n26 ? 25 : 21}/ga/${plat}/${arch}/jdk/hotspot/normal/eclipse`, arc);
       fs.rmSync(jdk, { recursive: true, force: true }); fs.mkdirSync(jdk, { recursive: true });
       if (IS_WIN) extractZipWin(arc, jdk); else execFileSync('tar', ['xzf', arc, '-C', jdk, '--strip-components=1']);
       fs.rmSync(arc, { force: true }); if (!fs.existsSync(javac)) throw new Error('JDK konnte nicht entpackt werden.');
     }
-    const GV = mc === '1.21.4' ? '8.12.1' : '8.14.3', gdir = path.join(tools, 'gradle-' + GV), gbin = path.join(gdir, 'bin', IS_WIN ? 'gradle.bat' : 'gradle');
+    const GV = n26 ? '9.9.4' : mc === '1.21.4' ? '8.12.1' : '8.14.3', gdir = path.join(tools, 'gradle-' + GV), gbin = path.join(gdir, 'bin', IS_WIN ? 'gradle.bat' : 'gradle');
     if (!fs.existsSync(gbin)) {
       st('Lade Gradle …'); const arc = path.join(app.getPath('temp'), 'cloudy-gradle.zip');
       await download(`https://services.gradle.org/distributions/gradle-${GV}-bin.zip`, arc);
@@ -953,22 +965,24 @@ async function buildClient(mc) {
       fs.rmSync(arc, { force: true }); if (!fs.existsSync(gbin)) throw new Error('Gradle konnte nicht entpackt werden.');
       if (!IS_WIN) fs.chmodSync(gbin, 0o755);
     }
-    const work = path.join(tools, 'client-build'); fs.rmSync(work, { recursive: true, force: true }); fs.cpSync(src, work, { recursive: true });
+    const wdir = path.join(tools, 'client-build'), work = n26 ? path.join(wdir, 'client-26') : wdir; fs.rmSync(wdir, { recursive: true, force: true });
+    if (n26) { fs.cpSync(path.join(__dirname, 'client-26'), work, { recursive: true }); fs.cpSync(src, path.join(wdir, 'client-src'), { recursive: true }); } else fs.cpSync(src, work, { recursive: true });
+    if (!n26) { // 26.x: feste Versionen aus client-26/gradle.properties
     st(`Suche Versionen für Minecraft ${mc} …`);
     const yarn = (await getJSON(`https://meta.fabricmc.net/v2/versions/yarn/${mc}`))[0]; if (!yarn) throw new Error(`Für Minecraft ${mc} gibt es noch keine Fabric-Mappings.`);
     const loader = ((await getJSON('https://meta.fabricmc.net/v2/versions/loader')).find(l => l.stable) || {}).version || '0.16.9';
     const fapi = (await getJSON(`https://api.modrinth.com/v2/project/fabric-api/version?game_versions=${encodeURIComponent(JSON.stringify([mc]))}&loaders=${encodeURIComponent('["fabric"]')}`))[0]; if (!fapi) throw new Error(`Für Minecraft ${mc} gibt es noch keine Fabric API.`);
     fs.writeFileSync(path.join(work, 'gradle.properties'), `org.gradle.jvmargs=-Xmx2G\nminecraft_version=${mc}\nyarn_mappings=${yarn.version}\nloader_version=${loader}\nfabric_version=${fapi.version_number}\nmod_version=1.3.0\n`);
     const bgp = path.join(work, 'build.gradle'); fs.writeFileSync(bgp, fs.readFileSync(bgp, 'utf8').replace("version '1.9-SNAPSHOT'", `version '${mc === '1.21.4' ? '1.9' : '1.11'}-SNAPSHOT'`));
-    const fmp = path.join(work, 'src', 'main', 'resources', 'fabric.mod.json'); fs.writeFileSync(fmp, fs.readFileSync(fmp, 'utf8').replace('"~1.21.4"', '">=1.21.4"').replace('"version": "1.2.0"', '"version": "1.3.0"'));
+    const fmp = path.join(work, 'src', 'main', 'resources', 'fabric.mod.json'); fs.writeFileSync(fmp, fs.readFileSync(fmp, 'utf8').replace('"~1.21.4"', '">=1.21.4"').replace('"version": "1.2.0"', '"version": "1.3.0"')); }
     st('Baue Client-Mod … (beim ersten Mal 5–10 Minuten, bitte warten)');
     const runGradle = () => new Promise((res, rej) => {
-      const p = spawn(IS_WIN ? `"${gbin}"` : gbin, ['build', '--no-daemon', '--console=plain'], { cwd: work, shell: IS_WIN, windowsHide: true, env: { ...process.env, JAVA_HOME: jhome, GRADLE_USER_HOME: path.join(tools, 'gradle-home') } });
+      const p = spawn(IS_WIN ? `"${gbin}"` : gbin, ['build', '--no-daemon', '--console=plain', ...(n26 ? ['-Pfull'] : [])], { cwd: work, shell: IS_WIN, windowsHide: true, env: { ...process.env, JAVA_HOME: jhome, GRADLE_USER_HOME: path.join(tools, 'gradle-home') } });
       const on = d => String(d).split('\n').map(l => l.trim()).filter(Boolean).forEach(l => { tail.push(l); if (tail.length > 30) tail.shift(); send('clientBuild', { line: l.slice(0, 160) }); });
       p.stdout.on('data', on); p.stderr.on('data', on); p.on('error', rej); p.on('close', c => c === 0 ? res() : rej(new Error('Der Gradle-Bau ist fehlgeschlagen (Code ' + c + ').')));
     });
     try { await runGradle(); }
-    catch (e1) { // Sicherheitsnetz: scheitern nur die optionalen Teile (Stores, Kamera/Nebel/Zoom/Hotbar-Mixins) an einer anderen Minecraft-Version, wird ohne sie gebaut
+    catch (e1) { if (n26) throw e1; // Sicherheitsnetz: scheitern nur die optionalen Teile (Stores, Kamera/Nebel/Zoom/Hotbar-Mixins) an einer anderen Minecraft-Version, wird ohne sie gebaut
       const jd = path.join(work, 'src', 'main', 'java', 'app', 'cloudy', 'client'), rs = path.join(work, 'src', 'main', 'resources');
       const fm = path.join(rs, 'fabric.mod.json');
       fs.rmSync(path.join(jd, 'mixin', 'ItemPhysicsMixin.java'), { force: true }); fs.rmSync(path.join(rs, 'cloudy-phys.mixins.json'), { force: true });
@@ -988,7 +1002,7 @@ async function buildClient(mc) {
     const libs = path.join(work, 'build', 'libs'), jar = fs.readdirSync(libs).find(f => /^cloudy-client-.*\.jar$/.test(f) && !/-(sources|dev)\.jar$/.test(f));
     if (!jar) throw new Error('Keine Jar-Datei gefunden.');
     fs.mkdirSync(userClientDir, { recursive: true }); fs.copyFileSync(path.join(libs, jar), path.join(userClientDir, `cloudy-client-${mc}.jar`)); if (mc === '1.21.4') { fs.copyFileSync(path.join(libs, jar), path.join(userClientDir, 'cloudy-client.jar')); try { fs.copyFileSync(path.join(libs, jar), path.join(__dirname, 'client', 'cloudy-client.jar')); } catch {} }
-    fs.rmSync(work, { recursive: true, force: true });
+    fs.rmSync(wdir, { recursive: true, force: true });
     return { ok: true, degraded };
   } catch (e) { return { ok: false, error: String(e.message || e), log: tail.slice(-18).join('\n') }; }
   finally { clientBuilding = false; }
@@ -1004,7 +1018,7 @@ function saveCape(buf) {
   if (w < 64 || w % 64 || h * 2 !== w) throw new Error(`Umhang muss 64×32 sein (oder 128×64 …). Deine Datei: ${w}×${h}.`);
   fs.writeFileSync(capeFile, buf);
 }
-ipcMain.handle('clientStatus', (_e, mc) => ({ unlocked: unlocked(), jar: !!clientJar(mc ? bv(mc) : undefined), cosmetics: clientHasCosmetics(mc ? bv(mc) : undefined), have: clientBuildOf(mc ? bv(mc) : undefined), want: CLIENT_BUILD, building: clientBuilding, src: fs.existsSync(path.join(__dirname, 'client-src', 'build.gradle')), supported: !mc || mcOk(bv(mc)) ? [bv(mc || '1.21.4')] : CLIENT_MC, cape: hasCape() }));
+ipcMain.handle('clientStatus', (_e, mc) => (mc && make26(bv(mc)), { unlocked: unlocked(), jar: !!clientJar(mc ? bv(mc) : undefined), cosmetics: clientHasCosmetics(mc ? bv(mc) : undefined), have: clientBuildOf(mc ? bv(mc) : undefined), want: CLIENT_BUILD, building: clientBuilding, src: fs.existsSync(path.join(__dirname, 'client-src', 'build.gradle')), supported: !mc || mcOk(bv(mc)) ? [bv(mc || '1.21.4')] : CLIENT_MC, cape: hasCape() }));
 ipcMain.handle('clientUnlock', (_e, code) => {
   const a = crypto.createHash('sha256').update(String(code || '').trim()).digest(), b = Buffer.from(CODE_HASH, 'hex');
   if (!crypto.timingSafeEqual(a, b)) return { ok: false };
@@ -1800,7 +1814,7 @@ function themedSkyZip(accentHex, skyHex) {
   const vn = (x, y, f) => { const gx = Math.floor(x / f), gy = Math.floor(y / f), fx = (x / f) - gx, fy = (y / f) - gy, g = (i, j) => hsh(((gx + i) % (C / f)), ((gy + j) % (C / f))), sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); return (g(0, 0) * (1 - sx) + g(1, 0) * sx) * (1 - sy) + (g(0, 1) * (1 - sx) + g(1, 1) * sx) * sy; };
   const cc = mixc(W, A, .5);
   for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { const v = vn(x, y, 32) * .5 + vn(x, y, 16) * .3 + vn(x, y, 8) * .2, o = (y * C + x) * 4; if (v > .5) { cl[o] = cc[0]; cl[o + 1] = cc[1]; cl[o + 2] = cc[2]; cl[o + 3] = 255; } }
-  const meta = JSON.stringify({ pack: { pack_format: 46, supported_formats: { min_inclusive: 34, max_inclusive: 99 }, min_format: 34, max_format: 99, description: 'Cloudy Theme Sky' } });
+  const meta = JSON.stringify({ pack: { pack_format: 46, supported_formats: { min_inclusive: 34, max_inclusive: 999 }, min_format: 34, max_format: 999, description: 'Cloudy Theme Sky' } });
   return zipStore([{ name: 'pack.mcmeta', data: Buffer.from(meta) }, { name: 'assets/minecraft/textures/environment/sun.png', data: pngRGBA(S, S, sun) },
     { name: 'assets/minecraft/textures/environment/moon_phases.png', data: pngRGBA(mw, M * 2, moon) }, { name: 'assets/minecraft/textures/environment/clouds.png', data: pngRGBA(C, C, cl) }]);
 }
@@ -1890,7 +1904,7 @@ function recolorDark(img) { // dunkles Inventar: Graeue Flaechen abdunkeln, Abst
 function themedGameZip(accentHex, opt) {
   const hex = String((opt.useTheme === false && opt.color) ? opt.color : accentHex || '#4aa3ff').replace('#', ''), n = parseInt(hex, 16) || 0x4aa3ff, C = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   const jp = jarPath(); if (!jp) return null;
-  const jar = fs.readFileSync(jp), ents = zipEntries(jar), files = [{ name: 'pack.mcmeta', data: Buffer.from(JSON.stringify({ pack: { pack_format: 46, supported_formats: { min_inclusive: 34, max_inclusive: 99 }, min_format: 34, max_format: 99, description: 'Cloudy Theme Textures' } })) }];
+  const jar = fs.readFileSync(jp), ents = zipEntries(jar), files = [{ name: 'pack.mcmeta', data: Buffer.from(JSON.stringify({ pack: { pack_format: 46, supported_formats: { min_inclusive: 34, max_inclusive: 999 }, min_format: 34, max_format: 999, description: 'Cloudy Theme Textures' } })) }];
   const add = (name, fn) => { const ent = ents.get(name); if (!ent) return; try { const img = pngDecode(zipRead(jar, ent)); img.C = C; fn(img); files.push({ name, data: pngRGBA(img.w, img.h, img.px) }); } catch {} };
   if (opt.pick !== false) for (const t of ['wooden', 'stone', 'iron', 'golden', 'diamond', 'netherite']) for (const tl of ['pickaxe', 'sword', 'axe', 'shovel', 'hoe']) add(`assets/minecraft/textures/item/${t}_${tl}.png`, img => recolorPick(img, t, tl));
   if (opt.totem !== false) add('assets/minecraft/textures/item/totem_of_undying.png', img => {
@@ -3076,6 +3090,7 @@ async function launchGame({ username, version, type, ram, server, fabric, perf, 
         const hudOn = !safe && hud && Object.values(hud).some(Boolean);
         const explicit = clientMods.length > 0 || (cheats && unlocked()) || Object.keys(cosEq).length > 0 || hudOn || sndOn;
         let clientStale = false; // Client-Mod automatisch bauen/aktualisieren wie die Leistungs-Mods (Jar fehlt oder ist veraltet)
+        make26(bv(version));
         if (mcOk(bv(version)) && (explicit || perf) && !clientHasCosmetics(bv(version)) && isAdminNow() && mrOk && Date.now() - (global.cloudyBuildFail || 0) > 600000 && fs.existsSync(path.join(__dirname, 'client-src', 'build.gradle'))) {
           send('status', 'Cloudy Client wird aktualisiert … (beim ersten Mal einige Minuten)');
           const off = onClientBuild(t => send('status', t)); const r = await buildClient(bv(version)); off();
