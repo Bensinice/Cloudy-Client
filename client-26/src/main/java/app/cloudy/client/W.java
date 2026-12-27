@@ -79,6 +79,12 @@ public final class W {
 		ms.pushPose(); try { ms.translate(x - c.x, y - c.y, z - c.z); ms.rotate(new org.joml.Quaternionf().rotationY(yaw)); ms.translate(0, 0.25 * sc, 0); ms.rotate(new org.joml.Quaternionf().rotationXYZ(pitch, 0, roll)); ms.translate(0, -0.25 * sc, 0); ms.scale(sc, sc, sc); GLB.free(ms, vcp, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, id, emo, start, l); vcp.endBatch(); } finally { ms.popPose(); }
 	}
 
+	/** Bild im Raum: vier Ecken (links oben, links unten, rechts unten, rechts oben), leuchtet von selbst. */
+	public static void picture(Object ctx0, String name, double[] p, float u1, float v1) {
+		WorldRenderContext ctx = (WorldRenderContext) ctx0; if (ctx.matrixStack() == null) return; var c = ctx.camera().position(); PoseStack ms = ctx.matrixStack(); var vcp = new MultiBufferSource(ctx.out()); VertexConsumer v = vcp.getBuffer(RenderType.entityCutoutNoCull(Identifier.fromNamespaceAndPath("cloudy-client", "dyn/" + name)));
+		for (int i = 3; i >= 0; i--) v.addVertex(ms.last().pose(), (float) (p[i * 3] - c.x), (float) (p[i * 3 + 1] - c.y), (float) (p[i * 3 + 2] - c.z)).setColor(-1).setUv(i < 2 ? 0 : u1, i == 0 || i == 3 ? 0 : v1).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(ms.last(), 0, 1, 0); vcp.endBatch();
+	}
+
 	// ---------- Modelle am Koerper ----------
 	private static Identifier white;
 	public static VertexConsumer solid(MultiBufferSource p) { if (white == null) { V.upload("white", new int[] {-1, -1, -1, -1}, 2); white = Identifier.fromNamespaceAndPath("cloudy-client", "dyn/white"); } return p.getBuffer(RenderType.entityCutoutNoCull(white)); }

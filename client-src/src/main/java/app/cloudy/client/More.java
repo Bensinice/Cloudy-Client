@@ -29,7 +29,7 @@ public final class More {
 	public static void tick() {
 		tick++;
 		boolean n = kName.getAsBoolean(), p = kPet.getAsBoolean(), b = kBuild.getAsBoolean(), r = kRecipe.getAsBoolean();
-		Safe.tick(); Life.tick(); Combat.tick(); Builder.tick(); Helper.tick(); Menus.tick(); Mood.tick(); Shots.tick(); Sounds.tick(); PetLife.tick(); Poses.tick(); Friends.tick();
+		Safe.tick(); Life.tick(); Combat.tick(); Builder.tick(); Helper.tick(); Menus.tick(); Mood.tick(); Shots.tick(); Sounds.tick(); PetLife.tick(); Poses.tick(); Friends.tick(); Party.tick();
 		if (!V.inWorld()) { if (!world.isEmpty()) leave(); return; }
 		if (!V.world().equals(world)) join();
 		if (V.noScreen()) {
@@ -72,6 +72,7 @@ public final class More {
 
 	/** Durchsichtige Formen in der Welt. */
 	public static void world(Object ctx) {
+		try { Party.world(ctx); } catch (Throwable t) { Safe.run(() -> { throw new RuntimeException(t); }); }
 		try { PetLife.world(ctx); } catch (Throwable t) { Safe.run(() -> { throw new RuntimeException(t); }); }
 		boolean l = !light.isEmpty() && ModConfig.isOn("spawnlight"), g = Build.visible(), x1 = Life.visible(), x2 = Combat.visible(), x3 = Builder.visible(), x4 = Mood.visible();
 		if (!l && !g && !x1 && !x2 && !x3 && !x4 || !W.begin(ctx)) return;
@@ -152,7 +153,7 @@ public final class More {
 	// ---------- 116 Namensschild ----------
 	public static final String[] PCOL = {"Sky blue", "Mint", "Pink", "Violet", "Orange", "White"}, PSHAPE = {"Plain", "Stars", "Hearts", "Diamonds", "Brackets"};
 	private static final int[] PC = {0x8CCBFF, 0x8CF5C8, 0xFF9ECF, 0xC09CFF, 0xFFB46B, 0xFFFFFF}; private static final String[][] PS = {{"", ""}, {"\u2726 ", " \u2726"}, {"\u2764 ", " \u2764"}, {"\u25C6 ", " \u25C6"}, {"\u300C", "\u300D"}};
-	public static Text plate(String name, Text t) { if (!ModConfig.isOn("nameplate") || !V.inWorld() || !W.me().equals(name)) return t; String[] s = PS[ModConfig.num("plateshape", 1) % PS.length]; return W.plate(t, s[0], s[1], PC[ModConfig.num("platecol", 0) % PC.length]); }
+	public static Text plate(String name, Text t) { int pc = Party.color(name); if (pc >= 0) t = W.plate(t, "\u2758 ", " \u2758", pc); if (!ModConfig.isOn("nameplate") || !V.inWorld() || !W.me().equals(name)) return t; String[] s = PS[ModConfig.num("plateshape", 1) % PS.length]; return W.plate(t, s[0], s[1], PC[ModConfig.num("platecol", 0) % PC.length]); }
 	public static boolean ownName() { return ModConfig.isOn("nameplate") && !W.firstPerson(); }
 
 	// ---------- 86 Sortieren ----------
