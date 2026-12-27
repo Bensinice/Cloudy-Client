@@ -12,7 +12,7 @@ public final class Menus {
 	private Menus() {}
 	public static final java.util.regex.Pattern WORD = java.util.regex.Pattern.compile("[A-Za-z0-9_]{3,16}");
 	private static final long START = System.currentTimeMillis();
-	private static int tick, last = -1; private static String q = "", kind = "", died = ""; private static boolean focus, own; private static long openT, seenT; private static int fx, fy, fw, bx, by, bw; private static double[] grave; private static long graveT; private static java.util.function.BooleanSupplier kRing;
+	private static int tick, last = -1; private static String q = "", kind = ""; private static boolean focus, own; private static long openT; private static int fx, fy, fw, bx, by, bw; private static double[] grave; private static long graveT; private static java.util.function.BooleanSupplier kRing;
 	private static final Map<String, Integer> names = new HashMap<>(); private static final int[] COL = {0x8CCBFF, 0x8CF5C8, 0xFF9EC4, 0xC9A8FF, 0xFFAE8C, 0x7FE8E8, 0xB8E986, 0xF2A0F2};
 	private static final ArrayDeque<int[]> jobs = new ArrayDeque<>();
 
@@ -32,7 +32,6 @@ public final class Menus {
 	public static Text paint(Text t) { synchronized (names) { return names.isEmpty() ? t : N.paint(t, names, ModConfig.isOn("chatheads")); } }
 	public static boolean keepChat() { return ModConfig.isOn("chatkeep"); }
 	/** Letzte Meldung, in der dein Name steht: beim Sterben die Todesnachricht. */
-	public static void chat(String s) { if (V.inWorld() && s.contains(W.me()) && !s.contains(":") && s.length() < 200 && (graveT == 0 || now() - graveT < 3000)) { died = s; seenT = now(); } }
 
 	// ---------- 390 weiche Toene ----------
 	public static boolean chime() { if (!ModConfig.isOn("softclick")) return false; int h = java.time.LocalTime.now().getHour(); float p = h < 6 || h > 21 ? 0.75f : h < 10 ? 1.25f : h > 17 ? 0.95f : 1.1f; W.sound("minecraft:block.amethyst_block.chime", 0.35f, p + (float) (Math.random() * 0.12)); return true; }
@@ -48,7 +47,7 @@ public final class Menus {
 
 	// 373: was passiert ist und wo deine Sachen liegen
 	private static void death(DrawContext c, int w, int h) {
-		if (!ModConfig.isOn("deathhelp") || grave == null) return; List<String> l = new ArrayList<>(); if (Math.abs(graveT - seenT) < 3000 && !died.isEmpty()) l.add(died);
+		if (!ModConfig.isOn("deathhelp") || grave == null) return; List<String> l = new ArrayList<>();
 		l.add(Lang.t("Your things are at") + " " + Math.round(grave[0]) + " / " + Math.round(grave[1]) + " / " + Math.round(grave[2])); l.add(Lang.t("You have about 5 minutes once you are close to them.")); if (ModConfig.isOn("waypoints")) l.add(Lang.t("A waypoint shows you the way back."));
 		int pw = 0; for (String s : l) pw = Math.max(pw, Ui.w(s)); pw = Math.min(w - 16, pw + 24); int ph = l.size() * 12 + 14, y = h - ph - 10; W.lift(c, true); Sky.round(c, w / 2 - pw / 2, y, pw, ph, 9, 0xE00B1530); for (int i = 0; i < l.size(); i++) Ui.ctr(c, Ui.trim(l.get(i), pw - 14), w / 2, y + 8 + i * 12, i == 0 ? 0xFFFFFFFF : 0xFFB8C6E8); W.lift(c, false);
 	}

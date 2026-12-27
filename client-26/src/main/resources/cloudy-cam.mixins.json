@@ -12,7 +12,7 @@
     "NameTagMixin",
     "TabTagMixin",
     "ZoomLookMixin",
-    "CloudsOffMixin",
+    "CloudsOffMixin", "DeathTitleMixin",
     "WorldBinMixin"
   ],
   "injectors": {

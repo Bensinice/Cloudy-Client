@@ -157,7 +157,7 @@ public final class Poses {
 			if (s != null && n < s.end) bubble(c, s.l, a[0], y, a[2], Math.min(1f, Math.min((n - s.t) / 150f, (s.end - n) / 400f)), w, h); else { if (s != null) says.remove(k); if (m > 0 && !N.hudHidden()) sign(c, m, a[0], y, a[2], w, h); }
 		}
 		for (Bye b : byes) { float t = (n - b.t) / 4500f, a = Math.min(1f, Math.min(t * 8, (1 - t) * 4)); if (a <= 0) continue; int[] q = More.screen(b.x, b.y + 1.5 + t * 0.7, b.z, w, h); if (q == null) continue; int off = (int) (Math.sin(n / 110.0) * 3); if (!Ui.sprite(c, "emote-wave", q[0] - 11 + off, q[1] - 26, 22)) Ui.ctr(c, "\u2601", q[0] + off, q[1] - 14, -1); More.tag(c, b.n + " " + Lang.t("waves goodbye"), q[0], q[1] + 6, 0, a); }
-		if (card != null && n < cardT) { float a = Math.min(1f, Math.min((cardT - n) / 300f, (n - cardLast) / 200f)); String t = "[" + key("emotenow") + "] " + Emotes.label(cardEmote); int bw = Math.max(Ui.w(card), Ui.w(t)) + 46, x = w / 2 - bw / 2, y = h - 96, al = Math.max(8, (int) (a * 255)) << 24; Sky.round(c, x, y, bw, 32, 11, Sky.alpha(0x0B1836, 0.88f * a)); Ui.sprite(c, cardEmote, x + 7, y + 4, 24); Ui.txt(c, card, x + 37, y + 7, al | 0xFFFFFF); Ui.txt(c, t, x + 37, y + 18, al | 0x9FD3FF); }
+		if (card != null && n < cardT) { float a = Math.min(1f, Math.min((cardT - n) / 300f, (n - cardLast) / 200f)); String t = "[" + key("emotenow") + "] " + Emotes.label(cardEmote); int bw = Math.max(Ui.w(card), Ui.w(t)) + 46, x = w / 2 - bw / 2, y = h / 2 + 22, al = Math.max(8, (int) (a * 255)) << 24; Sky.round(c, x, y, bw, 32, 11, Sky.alpha(0x0B1836, 0.88f * a)); Ui.sprite(c, cardEmote, x + 7, y + 4, 24); Ui.txt(c, card, x + 37, y + 7, al | 0xFFFFFF); Ui.txt(c, t, x + 37, y + 18, al | 0x9FD3FF); }
 	}
 
 	public static void tick() {

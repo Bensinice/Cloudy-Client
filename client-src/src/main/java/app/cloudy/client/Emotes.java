@@ -109,7 +109,7 @@ public final class Emotes {
 		return l;
 	}
 
-	public static String label(String id) { Emote e = all().get(id); return e == null ? id : e.en; }
+	public static String label(String id) { Emote e = all().get(id); return e == null ? id : Lang.german() ? e.name : e.en; }
 
 	/** Eigenes Emote starten: Kamera kurz nach vorne (man sieht sich selbst), Bewegung bricht ab. */
 	public static void play(String id) {

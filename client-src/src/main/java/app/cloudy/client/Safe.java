@@ -87,7 +87,7 @@ public final class Safe {
 		return bait && link || s.contains("password") && s.contains("http") && link;
 	}
 	private static long warned;
-	public static void chat(String s) { try { Combat.chat(s); Menus.chat(s); } catch (Throwable ignored) {} if (!ModConfig.isOn("scamwarn") || !V.inWorld() || now() - warned < 1500 || s.length() > 1000 || !bad(s)) return; warned = now(); V.msg("Careful! This message looks like a scam. Never enter your password or a code there.", false); W.sound("minecraft:block.note_block.didgeridoo", 0.6f, 0.8f); }
+	public static void chat(String s) { try { Combat.chat(s); } catch (Throwable ignored) {} if (!ModConfig.isOn("scamwarn") || !V.inWorld() || now() - warned < 1500 || s.length() > 1000 || !bad(s)) return; warned = now(); V.msg("Careful! This message looks like a scam. Never enter your password or a code there.", false); W.sound("minecraft:block.note_block.didgeridoo", 0.6f, 0.8f); }
 
 	// ---------- 243, 244 Welten schuetzen ----------
 	/** Vor dem Loeschen einer Welt: 0 = normal loeschen, 1 = erledigt (gesperrt oder im Papierkorb). close loest zuerst die Sperre der Datei. */
