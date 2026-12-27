@@ -688,7 +688,7 @@ const updateMods = async mc => {
 };
 ipcMain.handle('modsUpdate', (_e, mc) => updateMods(mc));
 require('./lib/plus50')({ ipcMain, root, gameDir, modsDir, bv, shell, updateMods, busy: () => !!mcProc || launching });
-const X9 = require('./lib/plus96')({ ipcMain, app, root, gameDir, modsDir, bv, shell, dialog, win: () => win, send, NET: require('./lib/net'), busy: () => !!mcProc || launching, spawnPlay: id => playArg('--cloudy-play=' + id), addSkin: (...a) => addSkin(...a), qstat: () => qstatFile });
+const X9 = require('./lib/plus96')({ ipcMain, app, root, gameDir, modsDir, bv, shell, dialog, win: () => win, send, NET: require('./lib/net'), busy: () => !!mcProc || launching, spawnPlay: id => playArg('--cloudy-play=' + id), addSkin: (...a) => addSkin(...a), qstat: () => qstatFile, server: async mc => { const dir = srvDir(mc, 'vanilla'), jar = path.join(dir, 'server.jar'); if (!fs.existsSync(jar)) { const e = (await getJSON('https://launchermeta.mojang.com/mc/game/version_manifest_v2.json')).versions.find(v => v.id === mc), m = e && await getJSON(e.url); if (!m || !m.downloads || !m.downloads.server) throw new Error('Für diese Version geht das nicht.'); fs.mkdirSync(dir, { recursive: true }); await download(m.downloads.server.url, jar); } let java = await ensureJava(mc); if (IS_WIN) java = java.replace(/javaw\.exe$/i, 'java.exe'); return { java, jar }; } });
 const CLIPS = require('./lib/clips')({ ipcMain, app, root, shell, send, main: () => win });
 // „--cloudy-play=1.21.4“: Start aus der Taskleiste oder von einem Desktop-Symbol
 let pendPlay = '', uiUp = false; function playArg(a) { const m = /^--cloudy-play=([\w.~+ -]{1,60})$/.exec(String(a || '')); if (!m || m[1].includes('..')) return; if (uiUp) send('x9play', m[1]); else pendPlay = m[1]; }
