@@ -322,7 +322,7 @@ void main(){
   // ---------- Einstellungen, die hier anders wirken ----------
   const lay = $('#layout'); if (lay) { [...lay.options].forEach(o => { if (!['cloudy', 'compact'].includes(o.value)) o.remove(); else o.textContent = T(o.value === 'compact' ? 'Höhenmesser schmal' : 'Höhenmesser mit Namen'); }); lay.value = ls('cloudy.layout', '') === 'compact' ? 'compact' : 'cloudy'; lay.onchange = () => { put('cloudy.layout', lay.value); layout(); fly(true); }; }
   const bannerSky = $('#skyOn'); if (bannerSky) bannerSky.closest('label').remove();
-  new MutationObserver(light).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); const ac = $('#accCol'); if (ac) ac.addEventListener('input', () => setTimeout(light));
+  new MutationObserver(light).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); new MutationObserver(gauge).observe(root, { attributes: true, attributeFilter: ['lang'] }); const ac = $('#accCol'); if (ac) ac.addEventListener('input', () => setTimeout(light));
   // Eigenes Banner (Bild, GIF, Video) füllt auf der Startseite das ganze Fenster, beim Abflug übernimmt der Himmel
   const bg = document.createElement('div'); bg.id = 'hzbg'; bg.setAttribute('aria-hidden', 'true'); cv.after(bg); let bgKey = '';
   window.cloudySky = (vis, pair) => {
